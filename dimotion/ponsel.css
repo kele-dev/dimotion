@@ -1,0 +1,32 @@
+@font-face{font-family:"Baloo 2";font-weight:100 900;src:url(/huruf/baloo2.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:400 700;src:url(/huruf/nunito-600.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:701 900;src:url(/huruf/nunito-800.woff2) format("woff2")}
+:root{color-scheme:light;--bg:#ffcf5c;--kartu:#fffdf8;--isi:#fff;--ink:#2b2033;--garis:#2b2033;--redup:#66566f;--aksen:#d8432e;--diAksen:#fff;--pilih:#ffe9b0}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#2b2033;--kartu:#3b2d47;--isi:#2b2033;--ink:#fff3e2;--garis:#8f7ba3;--redup:#c9b9d6;--aksen:#ff8a73;--diAksen:#2b2033;--pilih:#574267}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.15;margin:0}h1{font-size:28px}h2{font-size:23px}h3{font-size:20px}p{margin:0}
+header{padding:14px 16px 6px;max-width:640px;margin:auto}#keadaan{font-weight:800}#keadaan.putus{color:var(--aksen)}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding:8px 16px 96px;max-width:640px;margin:auto}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.kartu{background:var(--kartu);border:2.5px solid var(--garis);border-radius:18px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.kartu.salah{border-color:var(--aksen)}
+.atas{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:start}.atas.polos{grid-template-columns:minmax(0,1fr)}
+.sampul{display:block;padding:0;width:92px;aspect-ratio:9/16;min-height:0;border-radius:12px;overflow:hidden;background:#1b1322}.sampul img{display:block;width:100%;height:100%;object-fit:cover}
+.kata{display:grid;gap:4px}.redup{color:var(--redup);font-size:14px}
+button,textarea,input{font:inherit;color:inherit}
+button,a.tombol{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 16px;border:2.5px solid var(--garis);border-radius:12px;background:var(--kartu);color:var(--ink);font-weight:800;text-decoration:none;text-align:center;cursor:pointer}
+button.utama,a.utama{background:var(--aksen);color:var(--diAksen)}button:disabled{opacity:.5}
+.jajar{display:flex;flex-wrap:wrap;gap:8px}.jajar>*{flex:1 1 130px}.jajar>.penuh{flex-basis:100%}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:800}summary::before{content:"▸";margin-right:8px}details[open]>summary::before{content:"▾"}summary::-webkit-details-marker{display:none}
+video{display:block;width:100%;max-height:78vh;aspect-ratio:9/16;border:2.5px solid var(--garis);border-radius:14px;background:#1b1322;object-fit:contain}
+textarea,input[type=text]{width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--garis);border-radius:10px;background:var(--isi)}textarea{resize:vertical}
+input.kode{font:800 24px/1.2 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;text-align:center}
+label{display:grid;gap:4px;font-weight:800}label.pilih{display:flex;gap:10px;align-items:center;min-height:44px}input[type=radio]{flex:none;width:22px;height:22px;accent-color:var(--aksen);margin:0}
+.caption{white-space:pre-wrap;padding:12px;border:2px solid var(--garis);border-radius:12px;background:var(--isi);font-size:15px;max-height:190px;overflow:auto}
+form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border-top:2px solid var(--garis);padding-top:12px}
+progress{width:100%;height:18px;accent-color:var(--aksen)}
+:focus-visible{outline:3px solid var(--aksen);outline-offset:2px}
+footer{display:grid;gap:10px;font-size:14px}
+#kabar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:92vw;padding:11px 18px;border-radius:14px;background:#1b1322;color:#fff;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#kabar.ada{opacity:1}
+@media(prefers-reduced-motion:reduce){#kabar{transition:none}}

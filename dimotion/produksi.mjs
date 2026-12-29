@@ -1,0 +1,148 @@
+// dimotion: antrean dari topik sampai MP4. Satu klik adalah antrean berisi satu.
+// Tiap pekerjaan disimpan sebagai berkas, jadi tetap ada setelah dimotion ditutup, dan dilanjutkan dari langkah yang belum selesai.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { bacaKunci, buatSuara, berkasSuara, rumah } from './suara-api.mjs';
+import { aturCerita } from './atur-api.mjs';
+import { HASIL, muatMesin, siapkanFolder, render, campur, lengkapi, hookTerakhir, namaBebas, pindah, status } from './film.mjs';
+import { catatSalah } from './periksa.mjs';
+import { tanyaNilai, periksaSuara, periksaGambar, cekVideo } from './nilai.mjs';
+
+const FOLDER = () => path.join(rumah(), 'antrean'), PEMAIN = () => path.join(rumah(), 'pemain.json'), BUKU = () => path.join(rumah(), 'cerita.json'), JEDA = () => path.join(rumah(), 'antrean', '_jeda.json');
+const tulis = (f, o) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.baru', JSON.stringify(o)); fs.renameSync(f + '.baru', f); };
+const baca = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const LANGKAH = ['naskah', 'suara', 'video', 'sampul'];
+let kerja = new Map(), jeda = null, kini = null, jam = null;
+
+// Jatah harian Google terisi lagi tengah malam waktu Pasifik.
+export const jamJatah = () => { const n = new Date(), v = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(n).map(x => [x.type, +x.value])); return new Date(n.getTime() + (1440 - v.hour * 60 - v.minute + 5) * 6e4).toISOString(); };
+const simpan = j => tulis(path.join(FOLDER(), j.id + '.json'), j);
+const urut = () => [...kerja.values()].sort((a, b) => a.urut - b.urut);
+const setJeda = o => { jeda = o; if (o) tulis(JEDA(), o); else fs.rmSync(JEDA(), { force: true }); clearTimeout(jam); if (o && o.sampai) jam = setTimeout(() => { setJeda(null); jalankan(); }, Math.max(1000, Math.min(2 ** 31 - 1, new Date(o.sampai) - Date.now()))); if (jam && jam.unref) jam.unref(); };
+
+// ---------- pemain tetap ----------
+export const bacaPemain = () => { const S = muatMesin(), q = baca(PEMAIN()), o = {}; if (!q) return o; const a = Object.values(q); for (let i = 0; i < a.length; i += 40) try { for (const c of S.bersih({ tokoh: a.slice(i, i + 40), adegan: [] }).tokoh) o[c.name.toLowerCase()] = c; } catch { } return o; };
+const tambahPemain = (o, timpa) => { const S = muatMesin(), k = bacaPemain(); let ada = false; for (const c of o) { const n = String(c.name || '').toLowerCase(); if (n && !/^tokoh \d+$/.test(n) && (timpa || !k[n])) { k[n] = S.salinPemain(c); ada = true; } } if (ada) tulis(PEMAIN(), Object.fromEntries(Object.entries(k).slice(-200))); };
+
+// ---------- buku cerita: yang sudah dibuat, dan keadaan tiap seri ----------
+export const bacaBuku = () => { const S = muatMesin(); try { return S.rapiBuku(baca(BUKU())); } catch { return S.rapiBuku(null); } };
+// Buku yang gagal ditulis tidak boleh menggagalkan videonya.
+const ubahBuku = f => { try { const b = bacaBuku(); f(b, muatMesin()); tulis(BUKU(), b); } catch (e) { catatSalah('buku cerita', e.message); } };
+export const catatKeBuku = (p, id) => ubahBuku((b, S) => S.catatBuku(b, S.bersih(p), id));
+export const lupakanSeri = k => ubahBuku(b => { delete b.seri[k]; }); // ceritanya tetap diingat, supaya tidak dibuat dua kali
+
+// ---------- ditinjau: disetujui, atau diminta ulang ----------
+const TINJAU = () => path.join(rumah(), 'tinjau.json'), HITUNG = () => path.join(rumah(), 'ulang.json');
+export const bacaTinjau = () => { const q = baca(TINJAU()); return q && typeof q === 'object' && !Array.isArray(q) ? q : {}; };
+export const tinjauVideo = (nama, o) => { const t = bacaTinjau(); delete t[nama]; if (o) t[nama] = { keadaan: o.keadaan === 'ulang' ? 'ulang' : 'setuju', catatan: String(o.catatan || '').slice(0, 300), waktu: new Date().toISOString() }; tulis(TINJAU(), Object.fromEntries(Object.entries(t).slice(-600))); };
+export const BATAS_ULANG = { perVideo: 3, perHari: 6, coba: 2 }; // supaya permintaan dari HP tidak menghabiskan jatah Gemini
+const hariIni = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const terpakai = () => { const q = baca(HITUNG()); return q && q.hari === hariIni() ? q.n | 0 : 0; };
+const bisaUlang = j => { const p = j.proyek, ada = !!(p && j.hasil); return { suara: ada && !j.hasil.mainan, cerita: ada && (j.jenis === 'topik' || j.jenis === 'proyek' && !!p.ingatan) }; }; // naskah yang ditulis sendiri tidak diubah AI
+export const ulangVideo = (id, m) => {
+  const j = kerja.get(id), S = muatMesin(), bagian = m.bagian === 'suara' ? 'suara' : 'cerita'; if (!j || !j.hasil || !bisaUlang(j)[bagian]) throw new Error('Video ini tidak bisa diulang dari sini.'); if (!bacaKunci()) throw new Error('Kunci Gemini belum terpasang di laptop.');
+  if ([...kerja.values()].some(x => x.dari === id && ['jalan', 'menunggu'].includes(x.keadaan))) throw new Error('Video ini sedang diulang.'); const ke = (j.ulangKe || 0) + [...kerja.values()].filter(x => x.dari === id).length + 1; if (ke > BATAS_ULANG.perVideo) throw new Error(`Video ini sudah diulang ${BATAS_ULANG.perVideo} kali. Ubah naskahnya di laptop.`); const n = terpakai(); if (n >= BATAS_ULANG.perHari) throw new Error(`Sudah ${n} kali minta ulang hari ini. Lanjutkan besok, supaya jatah Gemini tidak habis.`);
+  const catatan = String(m.catatan || '').trim().slice(0, 300), depan = urut().filter(x => x.keadaan === 'menunggu').map(x => x.urut), b = { id: crypto.randomBytes(6).toString('hex'), urut: depan.length ? Math.min(...depan) - .001 : Math.max(0, ...[...kerja.values()].map(x => x.urut)) + 1, dibuat: new Date().toISOString(), keadaan: 'menunggu', langkah: '', maju: 0, mutu: j.mutu, mainan: false, teliti: j.teliti !== false, jadwal: '', dasar: j.dasar || {}, cek: [], dari: id, ulangKe: ke, judul: j.judul, jenis: j.jenis };
+  if (bagian === 'suara') { b.jenis = j.jenis; b.data = j.data || {}; b.proyek = JSON.parse(JSON.stringify(j.proyek)); b.sejak = Date.now(); b.cek = j.cek || []; if (j.periksa && j.periksa.gambar) b.periksa = { naskah: j.periksa.naskah, nilai: j.periksa.nilai, gambar: j.periksa.gambar, diganti: j.periksa.diganti }; }
+  else { const d = j.data || {}; b.jenis = 'topik'; b.asli = j.proyek; b.data = { panjang: d.panjang || 'd50', nada: d.nada || '', ajakan: d.ajakan || 'tanpa', sumber: d.sumber, ide: d.ide || '', ulang: true, catatan }; }
+  tulis(HITUNG(), { hari: hariIni(), n: n + 1 }); kerja.set(b.id, b); simpan(b); tinjauVideo(j.hasil.nama, { keadaan: 'ulang', catatan }); jalankan(); return b.id;
+};
+
+// ---------- mengerjakan ----------
+class Henti extends Error { }
+const cekHenti = j => { if (j.henti) throw new Henti('dihentikan'); };
+const mulaiLangkah = (j, l) => { j.langkah = l; j.maju = 0; j.info = ''; simpan(j); };
+const kerjakan = async j => {
+  const S = muatMesin(), hitung = n => { j.minta = (j.minta || 0) + (n === undefined ? 1 : n || 0); }, teliti = () => !!j.teliti && !!bacaKunci(), info = t => { j.info = t; };
+  if (!j.proyek) {
+    mulaiLangkah(j, 'naskah'); const pemain = bacaPemain(), dasar = S.bersih(Object.assign(S.proyekBaru(' '), j.dasar)); let q = dasar, cek = [];
+    if (j.jenis === 'topik') {
+      const buku = bacaBuku(); if (j.data.lanjutTerakhir && !j.data.kunciSeri && !j.data.sendiri) { const x = S.seriBuku(buku).find(y => !y.selesai); if (x) j.data.kunciSeri = x.kunci; else j.data.sendiri = true; }
+      const tambah = j.data.ulang ? S.dataUlang(buku, j.asli, j.data.catatan) : j.data.kunciSeri ? S.dataLanjut(buku, j.data.kunciSeri) : j.data.sendiri ? S.dataSendiri(buku) : {}; if (!tambah) throw new Error('Serinya sudah tidak ada di daftar.');
+      const kecil = (j.data.ide || '').toLowerCase(), pemeran = tambah.lanjut || tambah.ulang ? Object.fromEntries((tambah.ulang ? j.asli : buku.seri[j.data.kunciSeri]).tokoh.map(c => [c.name.toLowerCase(), S.salinPemain(c)])) : {}; for (const n in pemeran) if (pemain[n]) pemeran[n] = pemain[n]; Object.assign(pemain, pemeran);
+      const data = Object.assign({}, j.data, tambah, { mode: 'ide', ide: [tambah.ide, j.data.ide].filter(Boolean).join('\n'), hindari: hookTerakhir(), adegan: [], tetap: S.tokohTetap(Object.values(pemain).filter(c => pemeran[c.name.toLowerCase()] || kecil.includes(c.name.toLowerCase()))) });
+      const h = await S.tulisAi({ data, dasar, pemain, buku, tanya: async d => { const x = await aturCerita(S, d); hitung(x.permintaan); return x.jawaban; }, batal: () => j.henti, nilai: teliti() && (async m => { info('AI lain membaca ulang naskahnya'); return tanyaNilai(S, m, hitung); }) }); q = h.q; cek = S.cekFakta(h.j); info(''); if (h.nilai) { j.periksa = { naskah: h.nilai.lewat ? 'lewat' : h.nilai.diperbaiki ? 'diperbaiki' : 'baik', nilai: h.nilai.rata || 0 }; if (h.nilai.lewat) catatSalah('periksa naskah', h.nilai.lewat); if (h.nilai.aman === false && !h.nilai.diperbaiki) cek.push('Menurut AI pemeriksa, ada bagian yang bisa menyinggung. ' + h.nilai.saran.slice(0, 120)); }
+    } else {
+      const h = S.siapkanNaskah(dasar, j.data.naskah, pemain); if (!h.jml) throw new Error('Tidak ada dialog yang terbaca di naskahnya.'); q = h.p;
+      if (bacaKunci()) try { const b = JSON.parse(JSON.stringify(q)); if (S.pakaiJawaban(b, (await aturCerita(S, S.dataAtur(q)).then(x => { hitung(x.permintaan); return x.jawaban; })), 'naskah', pemain)) q = b; } catch (e) { if (['kunci', 'jatah', 'cepat', 'jaringan'].includes(e.kode)) throw e; j.catatan = 'Tokoh dan emosinya ditebak dimotion, karena jawaban AI tidak terbaca.'; }
+    }
+    for (const a of q.adegan) { delete a.tulis; delete a.arah; delete a.tetap; } j.proyek = S.bersih(q); j.cek = cek; j.judul = j.proyek.judul; simpan(j); tambahPemain(j.proyek.tokoh); if (j.jenis === 'topik') { if (j.data.ulang) ubahBuku(b => S.cabutBuku(b, j.dari)); catatKeBuku(j.proyek, j.id); }
+  }
+  cekHenti(j); const p = S.lengkapiTokoh(j.proyek), minta = S.semuaMinta(p), semua = p.adegan.flatMap(a => a.baris), suara = {}; j.jumlah = Object.keys(minta).length;
+  if (!j.mainan && bacaKunci()) {
+    mulaiLangkah(j, 'suara');
+    try {
+      const h = await buatSuara({ S, baris: semua.filter(l => minta[l.id]).map(l => ({ id: l.id, minta: minta[l.id] })), cara: p.caraSuara || 'hemat', sejak: j.sejak, batal: () => j.henti, kabari: k => { j.jadi = Object.keys(k.jadi).length; j.maju = j.jadi / Math.max(1, j.jumlah); j.info = k.tunggu ? `Google meminta jeda ${k.tunggu} detik` : ''; } });
+      for (const id in h.jadi) suara[id] = berkasSuara(h.jadi[id]); hitung(h.permintaan);
+      if (teliti() && !(j.periksa || {}).suara) { info('Mendengarkan lagi suaranya'); const x = await periksaSuara({ S, baris: semua.filter(l => minta[l.id]).map(l => ({ id: l.id, minta: minta[l.id] })), suara, batal: () => j.henti, hitung }); info(''); if (x.lewat) catatSalah('periksa suara', x.lewat); j.periksa = Object.assign({}, j.periksa, { suara: x.ulang ? 'diulang' : x.dengar ? 'baik' : 'lewat', diulang: x.ulang }); simpan(j); }
+    } catch (e) { if (e.kode === 'batal') throw new Henti('dihentikan'); if (e.kode === 'jatah') e.suara = true; throw e; }
+  }
+  cekHenti(j);
+  if (!j.hasil || !fs.existsSync(path.join(HASIL, j.hasil.nama))) {
+    mulaiLangkah(j, 'video'); let { d } = siapkanFolder(p, {});
+    try {
+      j.info = 'Mencampur suara'; let klip = await campur(p, suara, path.join(d, 'suara.wav')); j.info = '';
+      if (teliti() && j.jenis === 'topik' && !(j.periksa || {}).gambar) { info('Melihat potongan gambarnya'); const x = await periksaGambar({ S, p, klip, hitung }); if (x.lewat) catatSalah('periksa gambar', x.lewat); j.periksa = Object.assign({}, j.periksa, { gambar: x.ubah ? 'diganti' : x.lewat ? 'lewat' : 'baik', diganti: x.ubah }); if (x.ubah) { j.proyek = S.bersih(p); klip = await campur(p, suara, path.join(d, 'suara.wav')); } info(''); simpan(j); cekHenti(j); }
+      const f2 = siapkanFolder(p, klip); fs.renameSync(path.join(d, 'suara.wav'), path.join(f2.d, 'suara.wav'));
+      try { cekHenti(j); const jadi = path.join(f2.d, 'film.mp4'), h = render(f2.d, jadi, j.mutu, v => j.maju = v); j.pr = () => h.pr && h.pr.kill(); try { await h.janji; } catch (e) { cekHenti(j); throw e; } finally { delete j.pr; } cekHenti(j); const rusak = await cekVideo(jadi, f2.al.dur); if (rusak) { catatSalah('periksa video', rusak); if (!j.ulangVideo) { j.ulangVideo = true; simpan(j); throw Object.assign(new Error('Video yang jadi rusak: ' + rusak + '.'), { kode: 'ulang' }); } throw new Error('Videonya rusak dua kali: ' + rusak + '. Buka Periksa dimotion di tab Mulai, lalu kirim laporannya.'); } const nama = namaBebas(p.judul); pindah(jadi, path.join(HASIL, nama)); tinjauVideo(nama, null); j.hasil = { nama, klip, detik: Math.round(f2.al.dur), mainan: !Object.keys(suara).length }; simpan(j); }
+      finally { fs.rmSync(f2.d, { recursive: true, force: true }); }
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
+  }
+  mulaiLangkah(j, 'sampul'); const l = await lengkapi(S, p, j.hasil.klip || {}, j.hasil.nama); if (l.gagalSampul) catatSalah('sampul', l.gagalSampul); Object.assign(j.hasil, { sampul: l.sampul, caption: l.caption }); delete j.hasil.klip;
+  catatKeBuku(j.proyek, j.id); j.keadaan = 'selesai'; j.langkah = ''; j.selesai = new Date().toISOString(); simpan(j);
+};
+// Masalah yang akan mengenai semua antrean menghentikan antreannya. Masalah pada satu video hanya melewati video itu.
+const JEDAKAN = { kunci: 0, jatah: 'jatah', cepat: 2, jaringan: 3, server: 5, mesin: 0 };
+const jalankan = async () => {
+  if (kini) return;
+  while (!jeda) {
+    const j = urut().find(x => x.keadaan === 'menunggu'); if (!j) return; kini = j; const utuh = !j.proyek && !j.minta, t0 = Date.now(); j.keadaan = 'jalan'; j.salah = null; j.henti = false;
+    try { const s = status(); if (!s.siap) throw Object.assign(new Error('bloodmotion atau ffmpeg belum terpasang di komputer ini.'), { kode: 'mesin' }); await kerjakan(j); if (utuh) { j.lama = Math.round((Date.now() - t0) / 1000); simpan(j); } }
+    catch (e) {
+      if (e instanceof Henti) { j.keadaan = 'dihentikan'; } else {
+        catatSalah('antrean ' + (j.langkah || 'mulai'), (e.kode ? e.kode + ': ' : '') + e.message);
+        if (e.kode === 'ulang') j.keadaan = 'menunggu';
+        else if (e.kode in JEDAKAN) { const m = JEDAKAN[e.kode]; j.keadaan = 'menunggu'; setJeda({ kode: e.kode, teks: e.message, suara: !!e.suara, id: j.id, sampai: m === 'jatah' ? jamJatah() : m ? new Date(Date.now() + m * 6e4 * (+process.env.DIMOTION_TUNGGU || 1)).toISOString() : '' }); }
+        else { j.keadaan = 'gagal'; j.salah = { kode: e.kode || '', teks: e.message }; }
+      }
+      if (j.henti) { j.keadaan = 'dihentikan'; j.henti = false; } if (kerja.has(j.id)) simpan(j);
+    } finally { kini = null; }
+  }
+};
+
+// ---------- dipakai server ----------
+export const mulaiAntrean = () => {
+  try { for (const f of fs.readdirSync(FOLDER())) if (/^[0-9a-f]{12}\.json$/.test(f)) { const j = baca(path.join(FOLDER(), f)); if (!j || !j.id) continue; if (j.keadaan === 'jalan') j.keadaan = 'menunggu'; j.henti = false; kerja.set(j.id, j); } } catch { }
+  const q = baca(JEDA()); if (q && !(q.sampai && new Date(q.sampai) <= new Date()) && q.kode !== 'mesin') setJeda(q); else if (q) setJeda(null); jalankan();
+};
+export const tambahAntrean = m => {
+  const S = muatMesin(), t = (x, n) => String(x || '').slice(0, n), d = (D, x) => Object.prototype.hasOwnProperty.call(D, x) ? x : '', ids = []; const daftar = (Array.isArray(m.daftar) ? m.daftar : []).slice(0, 30);
+  if (m.pemain && typeof m.pemain === 'object') try { const a = Object.values(m.pemain).slice(0, 200); for (let i = 0; i < a.length; i += 40) tambahPemain(S.bersih({ tokoh: a.slice(i, i + 40), adegan: [] }).tokoh, true); } catch { }
+  const b = m.dasar && typeof m.dasar === 'object' ? m.dasar : {}, dasar = {}; for (const k of ['akun', 'musik', 'volMusik', 'tempo', 'modelSuara', 'caraSuara', 'suaraNarator', 'suaraNaratorApi', 'gayaNarator', 'nadaNarator']) if (b[k] !== undefined) dasar[k] = b[k];
+  let no = Math.max(0, ...[...kerja.values()].map(x => x.urut)); for (const x of daftar) {
+    const j = { id: crypto.randomBytes(6).toString('hex'), urut: ++no, dibuat: new Date().toISOString(), keadaan: 'menunggu', langkah: '', maju: 0, mutu: ['draft', 'standard', 'high'].includes(m.mutu) ? m.mutu : 'standard', mainan: m.bersuara === false, teliti: m.teliti !== false, jadwal: /^\d{4}-\d\d-\d\d$/.test(m.jadwal) ? m.jadwal : '', dasar, cek: [] };
+    if (x.proyek) { j.jenis = 'proyek'; j.data = {}; j.proyek = S.bersih(x.proyek); j.judul = j.proyek.judul; j.cek = (Array.isArray(x.cek) ? x.cek : []).slice(0, 8).map(y => t(y, 160)); if (!j.proyek.adegan.some(a => a.baris.length)) continue; }
+    else if (x.naskah) { j.jenis = 'naskah'; j.data = { naskah: t(x.naskah, 12000) }; j.judul = t(x.naskah.trim().split('\n')[0], 80); if (!j.data.naskah.trim()) continue; }
+    else { j.jenis = 'topik'; j.data = { ide: t(x.ide, 6000).trim(), panjang: d(S.PANJANG, m.panjang), nada: d(S.NADA_CERITA, m.nada), ajakan: d(S.AJAKAN, m.ajakan) || 'tanpa', akhir: d(S.AKHIR, m.akhir) || 'bersambung', bentuk: x.sumber ? 'fakta' : d(S.BENTUK, m.bentuk) || S.bentukTopik(String(x.ide || ''), null) }; if (x.sumber) { const s = S.rapiSumber(x.sumber); if (s) j.data.sumber = Object.assign(s, { isi: t(x.sumber.isi, 9500) }); } j.judul = t(j.data.ide, 80);
+      if (x.seri) { const s = bacaBuku().seri[String(x.seri)]; if (!s) continue; j.data.kunciSeri = String(x.seri); j.data.bentuk = 'cerita'; if (x.tamat) j.data.akhir = 'tamat'; else j.data.akhir = 'bersambung'; j.judul = s.nama + ', episode berikutnya'; }
+      else if (x.lanjut) { j.data.lanjutTerakhir = true; j.data.bentuk = 'cerita'; j.data.akhir = 'bersambung'; j.judul = 'Episode berikutnya'; } else if (x.sendiri) { j.data.sendiri = true; j.data.bentuk = 'cerita'; j.judul = 'Cerita baru'; } else if (!j.data.ide) continue; }
+    kerja.set(j.id, j); simpan(j); ids.push(j.id);
+  }
+  jalankan(); return ids;
+};
+const ringkas = tinjauan => j => ({ id: j.id, jenis: j.jenis, bentuk: j.proyek && j.proyek.bentuk || j.data && j.data.bentuk || '', judul: j.judul, keadaan: j.keadaan, langkah: j.langkah, maju: j.maju || 0, info: j.info || '', jadi: j.jadi || 0, jumlah: j.jumlah || 0, salah: j.salah, cek: j.cek, periksa: j.periksa || null, minta: j.minta || 0, catatan: j.catatan || '', seri: j.proyek && j.proyek.bentuk === 'cerita' && j.proyek.seri || '', episode: j.proyek && j.proyek.episode || 1, otomatis: !!(j.data && (j.data.sendiri || j.data.kunciSeri || j.data.lanjutTerakhir)), jadwal: j.jadwal || '', dari: j.dari || '', ulangKe: j.ulangKe || 0, selesai: j.selesai || '', bisaUlang: bisaUlang(j), tinjau: j.hasil && tinjauan[j.hasil.nama] || null, lama: j.lama || 0, henti: !!j.henti, adaNaskah: !!j.proyek, hook: j.proyek && j.proyek.hook, sumber: j.proyek && j.proyek.sumber || j.data && j.data.sumber && muatMesin().rapiSumber(j.data.sumber) || null, dibaca: j.jenis === 'proyek' || j.jenis === 'naskah', hasil: j.hasil && { nama: j.hasil.nama, sampul: j.hasil.sampul || '', caption: j.hasil.caption || '', detik: j.hasil.detik, mainan: j.hasil.mainan, ada: fs.existsSync(path.join(HASIL, j.hasil.nama)) } });
+export const isiAntrean = () => ({ daftar: urut().map(ringkas(bacaTinjau())), jeda, langkah: LANGKAH, tempat: HASIL });
+export const proyekAntrean = id => { const j = kerja.get(id); return j && j.proyek ? { proyek: j.proyek, cek: j.cek } : null; };
+export const perintahAntrean = (id, apa, hp) => {
+  if (id === 'semua') { if (apa === 'jeda') { setJeda({ kode: 'tangan', teks: 'Antrean dijeda. Video yang sedang dikerjakan diselesaikan dulu.', sampai: '' }); } if (apa === 'lanjut') { setJeda(null); jalankan(); } if (apa === 'bersihkan') for (const j of urut()) if (j.keadaan === 'selesai') { kerja.delete(j.id); fs.rmSync(path.join(FOLDER(), j.id + '.json'), { force: true }); } return true; }
+  const j = kerja.get(id); if (!j) return false;
+  if (apa === 'henti') { if (j.keadaan === 'jalan') { j.henti = true; j.pr && j.pr(); } else if (j.keadaan === 'menunggu') { j.keadaan = 'dihentikan'; simpan(j); if (jeda && jeda.id === id && !urut().some(x => x.keadaan === 'menunggu')) setJeda(null); } }
+  if (hp && apa === 'lanjut') { // dari HP: jeda karena jatah tidak dilewati, dan jumlah percobaannya dibatasi
+    if (j.keadaan !== 'gagal') return false; if ((j.cobaHp || 0) >= BATAS_ULANG.coba) throw new Error('Sudah dicoba lagi 2 kali. Buka dimotion di laptop untuk melihat masalahnya.'); j.cobaHp = (j.cobaHp || 0) + 1; j.keadaan = 'menunggu'; j.salah = null; simpan(j); jalankan(); return true; }
+  if ((apa === 'lanjut' || apa === 'mainan') && j.keadaan !== 'jalan' && j.keadaan !== 'selesai') { if (apa === 'mainan') j.mainan = true; j.keadaan = 'menunggu'; j.salah = null; simpan(j); if (jeda) setJeda(null); jalankan(); }
+  if (apa === 'hapus' && j.keadaan !== 'jalan') { if (j.proyek && !j.hasil) { ubahBuku((b, S) => S.cabutBuku(b, id)); if (j.asli) catatKeBuku(j.asli, j.dari); } kerja.delete(id); fs.rmSync(path.join(FOLDER(), id + '.json'), { force: true }); if (jeda && jeda.id === id) setJeda(null); jalankan(); } // videonya tetap ada di folder hasil
+  return true;
+};
+export const sedangBersuara = () => !!(kini && kini.langkah === 'suara');
+export const sedangKerja = () => !!kini;

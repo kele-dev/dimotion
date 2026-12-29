@@ -1,0 +1,51 @@
+# Perubahan
+
+Nomor versi ditahan di 0.1.x selama dimotion masih tahap awal.
+
+## 0.1.6 (29 Desember 2026)
+
+- Pantau dari HP: tonton hasilnya, setujui, minta ulang dengan catatan, simpan video, dan salin caption dari HP di WiFi yang sama. Mati sampai dinyalakan di tab Antrean.
+- HP dihubungkan lewat kode QR sekali pakai, dan bisa diputuskan kapan saja. HP tidak bisa membuka editor, kunci, atau pengaturan.
+- Minta ulang bisa untuk ceritanya atau suaranya saja, paling banyak 3 kali per video dan 6 kali per hari. Versi lamanya tetap disimpan.
+
+## 0.1.5 (29 Desember 2026)
+
+- Jadwal harian: video, sampul, dan caption disiapkan sebelum jam yang dipilih. Jam yang terlewat disusul hari itu saja, yang gagal dicoba sekali lagi, dan jadwalnya mati sendiri sesudah 3 hari gagal berturut-turut.
+- Perkiraan jumlah permintaan ke Gemini per hari tampil di kartunya.
+- Pilihan untuk membuka dimotion sendiri saat Windows menyala.
+- Membuka dimotion yang sudah berjalan sekarang langsung menampilkan halamannya.
+
+## 0.1.4 (29 Desember 2026)
+
+- Memeriksa sendiri: naskah dinilai dan ditulis ulang sekali bila lemah, suara didengarkan lagi dan dialog yang salah dibuat ulang, dan potongan gambar dilihat sebelum videonya digambar.
+- Pengulangannya dibatasi, dan pemeriksaan yang gagal tidak menghentikan videonya.
+- Video yang rusak digambar sekali lagi.
+- Periksa dimotion juga mencoba mendengarkan suara dan melihat gambar dengan Gemini.
+
+## 0.1.3 (29 Desember 2026)
+
+- Otomatis penuh: tekan satu tombol tanpa mengisi ide. dimotion mencari ceritanya sendiri dan mengingat yang sudah dibuat supaya tidak berulang.
+- Seri lanjut sendiri: tokoh, rupa, dan suaranya tetap. AI diberi ingatan tentang kejadian, fakta, dan pertanyaan yang masih menggantung.
+- Beberapa episode bisa dibuat berurutan sekaligus.
+- Daftar seri di tab Ide, dengan tombol untuk membuat episode terakhir.
+
+## 0.1.2 (29 Desember 2026)
+
+- Bawaannya sekarang cerita sehari-hari: keluarga, tetangga, sekolah, tempat kerja, dan warung. Berita dan fakta tetap bisa dipilih.
+- Tab Ide dengan 46 ide cerita. Berita teknologi pindah ke bagian bawahnya.
+- Cerita berseri: nama seri di awal, layar "Bersambung" atau "Tamat" di akhir, dan tombol untuk menulis episode berikutnya dengan tokoh yang sama.
+- Akting dan kamera: pendengar bereaksi terhadap sindiran dan tuduhan, gambarnya berpindah ke wajah mereka, dan orang banyak berdiri berkerumun.
+- 5 latar (teras, ruang makan, balik jendela, pasar, pos ronda), 8 benda, 4 gerak tangan, 2 rambut, 2 baju, dan emosi menahan tangis.
+- Gambar sisipan jarang dipakai di cerita. Proyek lama tampil dan terdengar sama seperti sebelumnya.
+
+## 0.1.1 (29 Desember 2026)
+
+- Gambar sisipan yang muncul saat tokoh membicarakannya: angka besar, kartu berita dengan sumbernya, dan layar HP (pemberitahuan atau chat).
+- 15 efek suara untuk reaksi dan bagian lucu, 3 bunyi ganti adegan, dan pengatur keras efeknya.
+- Bahan untuk topik tech: 5 latar (ruang server, lab robot, toko gadget, panggung peluncuran, dunia digital), 8 benda, dan 7 gerak tangan.
+- Semuanya dipilih sendiri dari naskah dan bisa diubah. Proyek lama tampil dan terdengar sama seperti sebelumnya.
+- dimotion memeriksa versi baru sendiri dan bisa diperbarui dengan satu tombol.
+
+## 0.1.0 (29 Desember 2026)
+
+- Rilis awal: sekali klik dari topik sampai MP4, naskah dengan 3 pilihan pembuka, tokoh otomatis, suara Gemini, topik berita tech, antrean, sampul, caption, layar periksa, dan pemasang Windows.

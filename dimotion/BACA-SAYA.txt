@@ -1,0 +1,158 @@
+dimotion 0.1.6, versi laptop (29 Desember 2026)
+Nomor versinya juga tampil di samping nama dimotion di layar.
+Penomorannya dimulai lagi dari 0.1.0, yang lebih baru daripada 1.7.
+
+Memasang di Windows
+1. Klik kanan zip dimotion, pilih "Extract All" atau "Ekstrak Semua".
+2. Di folder hasilnya, klik dua kali "Pasang dimotion.bat".
+   Kalau Windows bertanya karena berkasnya dari internet, pilih More info, lalu Run anyway.
+3. Pemasangnya menampilkan dulu apa yang akan dipasang, lalu menunggu jawabanmu.
+4. Sesudahnya, buka dimotion lewat pintasan di Desktop atau menu Start.
+- Yang belum ada diambil dari sumber resminya dan dicocokkan sidiknya: Node.js (nodejs.org),
+  bloodmotion (GitHub bikinmotion), dan ffmpeg (GitHub GyanD). Tanpa hak admin.
+- Semuanya ada di %LOCALAPPDATA%\dimotion dan %LOCALAPPDATA%\bloodmotion.
+
+Memasang di Mac (Apple silicon, macOS 15 ke atas), lewat Terminal
+   brew install node ffmpeg
+   curl -fsSL https://github.com/bikinmotion/bloodmotion/releases/latest/download/install.sh | sh
+   Lalu di folder dimotion ini: sh mulai.command
+
+Menjalankan
+- Editor terbuka di peramban. Biarkan jendela hitamnya terbuka selama dimotion dipakai.
+
+Cara tercepat: tab Mulai
+1. Tempel kunci Gemini di kotak paling atas, lalu tekan Simpan kunci. Cukup sekali.
+2. Isi idenya, atau tekan Pilihkan ide. Pilih panjang, gaya, dan akhir ceritanya. Lalu pilih salah satu:
+   - Langsung jadi MP4: naskah, tokoh, suara, video, sampul, dan caption dikerjakan sampai selesai.
+   - Tulis naskah: naskahnya tampil dulu dengan 3 pilihan pembuka. Baca, ubah, lalu tekan Buat MP4.
+   Sudah punya naskah? Pilih Punya naskah, tempel ("Nama: dialog" per baris).
+- Lanjut ke episode 2 menulis sambungan ceritanya dengan tokoh yang sama.
+- AI bisa keliru. Untuk berita, angka, nama, atau tanggal, cek dulu faktanya sebelum diunggah.
+- Naskah yang kamu tempel sendiri tidak diubah kata-katanya.
+- Tokoh bernama sama tampil dengan rupa dan suara yang sama di video berikutnya.
+
+Otomatis penuh
+- Di tab Mulai, tekan Buatkan videonya. Idenya tidak perlu diisi: dimotion mencari ceritanya,
+  lalu mengerjakan naskah, suara, video, sampul, dan caption.
+- Yang sudah pernah dibuat diingat, supaya ceritanya tidak berulang.
+- Kalau sudah ada serinya, bawaannya melanjutkan ke episode berikutnya. Tokoh, rupa, dan suaranya
+  tetap, dan AI diberi ingatan tentang kejadian dan rahasia di episode sebelumnya.
+- Tiap lima episode masalah utamanya terbongkar, lalu masalah baru dimulai.
+- Daftar serinya ada di tab Ide. Di sana ada juga Buat episode terakhir untuk menamatkannya.
+- Hasilnya belum dibaca siapa pun. Tonton dulu sebelum diunggah.
+
+Jadwal harian
+- Mati sampai kamu menyalakannya di tab Mulai. Pilih jamnya, lalu tekan Nyalakan.
+- Videonya mulai dikerjakan sebelum jam itu, supaya sudah jadi pada waktunya.
+- Laptop harus menyala dan dimotion terbuka. Centang "Buka dimotion sendiri saat Windows menyala"
+  kalau tidak mau membukanya tiap hari. Jendela hitamnya terbuka kecil di bawah layar.
+- Kalau jamnya terlewat, videonya dibuat saat dimotion dibuka lagi hari itu. Hari yang sudah lewat
+  tidak ditumpuk.
+- Kalau jatah Gemini habis, videonya menunggu jatah berikutnya, dan tidak ada yang ditambah.
+- Video yang gagal dicoba sekali lagi. Sesudah 3 hari gagal berturut-turut, jadwalnya mati sendiri.
+- Hasilnya tidak diunggah. Tonton dulu, lalu unggah sendiri.
+
+Pantau dari HP
+- Mati sampai kamu menyalakannya di tab Antrean, kartu Pantau dari HP. HP dan laptop harus di WiFi
+  yang sama, atau laptopnya memakai hotspot HP.
+- Tekan Nyalakan, lalu Hubungkan HP. Pindai kode QR-nya dengan kamera HP. Kodenya berlaku 5 menit,
+  untuk satu HP. Paling banyak 5 HP.
+- Di HP kamu bisa menonton hasilnya, menyetujui, meminta ulang dengan catatan, menyimpan video, dan
+  menyalin caption. Menyetujui tidak mengunggah apa pun.
+- Saat pertama dinyalakan, Windows mungkin bertanya apakah Node.js boleh dipakai di jaringan.
+  Node.js menjalankan dimotion. Pilih hanya jaringan pribadi (Private), lalu Izinkan (Allow).
+- Pakai hanya di WiFi yang kamu percaya. Sambungannya tidak dienkripsi, jadi jangan di WiFi umum.
+- HP tidak bisa membuka editor, kunci Gemini, pengaturan, atau berkas lain di laptop.
+- Minta ulang memakai jatah Gemini: paling banyak 3 kali per video dan 6 kali per hari. Versi lama
+  videonya tetap disimpan.
+- HP bisa diputuskan kapan saja di kartu yang sama. Kalau tidak dipakai 90 hari, terputus sendiri.
+
+Memeriksa hasilnya sendiri
+- Bawaannya menyala untuk Otomatis penuh dan Antrean. Bisa dimatikan lewat centangnya.
+- Naskah dinilai AI lain. Kalau lemah, ditulis ulang sekali.
+- Suara didengarkan lagi. Paling banyak 3 dialog dibuat ulang per video.
+- Potongan gambarnya dilihat sebelum videonya digambar. Emosi, gerak, atau latar yang janggal
+  diganti, paling banyak 4. Yang kamu atur sendiri tidak disentuh.
+- Video yang jadi dibaca ulang. Kalau rusak, digambar sekali lagi.
+- Kalau jatah pemeriksanya habis, videonya tetap jadi dan yang belum diperiksa disebutkan.
+
+Cerita sehari-hari
+- Bawaannya drama keluarga, tetangga, sekolah, tempat kerja, dan warung. Tab Ide berisi 46 ide.
+- Nama serinya tampil besar di awal, dan videonya ditutup layar "Bersambung" atau "Tamat".
+  Mengubahnya: tab Video, bagian Seri dan layar akhir.
+- Saat seseorang disindir atau dituduh, gambarnya berpindah sebentar ke wajah orang itu.
+- Orang yang ada di adegan tapi tidak bicara ditulis di Naskah: "Hadir: Bu Wati, Sari".
+- Untuk berita, tips, atau fakta, pilih Jenis video di tab Mulai.
+
+Gambar sisipan dan efek suara
+- Di cerita, gambar besar di layar hampir tidak dipakai. Di video berita atau fakta, gambarnya
+  muncul saat tokoh menyebut angka, berita, atau isi HP.
+- Mengubahnya: tab Adegan, buka satu dialog, lalu lihat Gambar sisipan dan Efek suara.
+- Di tab Naskah, gambarnya ditulis di bawah dialognya:
+     [Angka: 9,4 juta | akun bocor]
+     [Berita: judul dengan kata-katamu sendiri | nama media]
+     [HP: Ada login baru | Keamanan akun]
+     [Chat: isi pesan | nama pengirim]
+- Kalau efek suaranya terlalu ramai, kecilkan di tab Suara.
+- Proyek lama tetap sama. Untuk memakai irama cerita yang baru, buka tab Video.
+
+Topik berita
+- Di bagian bawah tab Ide, buka Dari berita teknologi. Isinya dari RSS Antara, CNN Indonesia, Jagat Review,
+  dan TechCrunch, 3 hari terakhir.
+  Tiap berita tampil dengan sumber dan waktunya. Yang diberitakan lebih dari satu media ada di atas.
+- Naskahnya hanya memakai fakta dari beritanya. Sumbernya tersimpan di proyek dan ikut di caption.
+- dimotion mengingatkan kalau sumbernya baru satu, atau ada angka yang tidak ada di beritanya.
+
+Antrean
+- Tab Antrean mengerjakan banyak ide satu per satu. Bisa dijeda, dihentikan, dan dilanjutkan.
+- Kalau satu gagal, yang lain tetap jalan. Kalau jatah Gemini habis, antreannya berhenti dengan
+  keterangan, lalu lanjut sendiri saat jatahnya terisi lagi, selama dimotion terbuka.
+- Antrean tetap ada setelah dimotion ditutup. Yang sudah jadi tidak diulang.
+
+Hasilnya
+- Videonya ada di folder Videos, di dalam folder "dimotion". Kalau folder "hasil" dari versi lama
+  masih ada isinya di folder aplikasi ini, folder itu yang tetap dipakai.
+- Di samping tiap MP4 ada sampulnya (.jpg) dan captionnya (.txt).
+- _log.md mencatat formula hook tiap video. Kolom Hold 3s, Share, dan Follow diisi sendiri dari
+  Insight Instagram.
+
+Ada yang tidak jalan?
+- Di bagian bawah tab Mulai, buka "Periksa dimotion", tekan Periksa sekarang, lalu Salin laporan.
+  Laporannya tidak berisi kunci.
+
+Memperbarui dimotion
+- Saat dibuka, dimotion menanyakan versi terbaru ke github.com/kele-dev/dimotion. Kalau ada,
+  kotaknya muncul di tab Mulai. Tekan Perbarui: yang diganti hanya aplikasinya, dan berkasnya
+  dicocokkan dulu sidiknya. Tidak ada yang dipasang tanpa kamu tekan.
+- Cara lain: ekstrak zip yang baru, lalu jalankan "Pasang dimotion.bat" di dalamnya.
+- Proyek, kunci, suara, dan video yang sudah jadi tetap ada.
+- Pakai peramban yang sama supaya proyeknya tetap terlihat.
+
+Pindah dari versi lama (Studio Sketsa)
+- Tutup dulu jendela Studio Sketsa, baru jalankan dimotion.
+- Proyek, kunci, dan suara yang sudah jadi terbawa sendiri, asalkan perambannya sama.
+- Video lama ada di folder "hasil" di dalam folder Studio Sketsa. Pindahkan dulu yang
+  masih dipakai sebelum folder itu dihapus.
+
+Kunci Gemini untuk membaca cerita dan suara orang (opsional)
+1. Buka https://aistudio.google.com/apikey, masuk dengan akun Google, buat kunci API, lalu salin.
+2. Di dimotion buka tab Mulai, tempel kuncinya di kotak paling atas, tekan Simpan kunci.
+   Satu kunci dipakai untuk menulis naskah, memilih tokoh, dan membuat suara.
+3. Suara tiap tokoh dipilih di tab Tokoh, dan bisa dibuat ulang di tab Suara.
+- Kunci tersimpan di folder .dimotion di folder pengguna komputer ini. Tidak pernah masuk
+  berkas proyek atau video. Jangan kirim kuncinya ke siapa pun.
+- Suara yang sudah jadi disimpan di folder yang sama dan dipakai lagi tanpa biaya.
+- Teks naskah dikirim ke Google. Kalau pemeriksaan sendiri menyala, suara dan potongan gambar
+  kartunya ikut dikirim. Di akun gratis, Google memakainya untuk mengembangkan produknya.
+- Jatah gratisnya kecil. Kalau habis, lanjutkan besok atau aktifkan pembayaran di Google AI Studio.
+- Untuk membuka di HP: simpan proyek di laptop, lalu buka berkasnya di versi web. Suaranya ikut.
+
+Tanpa editor
+   node dimotion.mjs buat contoh-naskah.txt -o video.mp4
+   node dimotion.mjs buat contoh-naskah.txt -o video.mp4 --suara
+
+Lisensi bagian orang lain
+- bloodmotion (Ginanjar Noviawan): Apache-2.0, dipasang terpisah.
+- Node.js: MIT, dan ffmpeg (GPL, paket Gyan Doshi): dipasang terpisah oleh pemasang.
+- Huruf Baloo 2 dan Nunito: SIL Open Font License 1.1, teksnya di folder huruf.
+- Mediabunny (hanya dipakai versi web): MPL-2.0.

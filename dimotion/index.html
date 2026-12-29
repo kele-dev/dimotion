@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>dimotion</title>
+<meta name="claude:search" content="Aplikasi pembuat video sketsa kartun tegak 9:16. Naskah dialog diubah menjadi adegan dengan tokoh berkepala besar, mulut bergerak, kamera mendekat, dan teks berwarna, lalu diunduh sebagai MP4. Editor adegan, tokoh, suara, dan pratinjau langsung. Mirip pembuat animasi kartun atau storyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="gaya.css">
+</head><body>
+<header>
+  <h1>dimotion <small id="versi"></small></h1>
+  <input id="judul" aria-label="Judul video" maxlength="80">
+  <div class="alat"><button id="urung" title="Urungkan">Urungkan</button><button id="ulang" title="Ulangi">Ulangi</button></div>
+</header>
+<main>
+  <section id="panggung" aria-label="Pratinjau">
+    <div class="layar"><canvas id="layar" width="540" height="960"></canvas><p id="muat" hidden>Menyiapkan suara…</p></div>
+    <div class="kendali">
+      <button id="putar" class="utama">Putar</button>
+      <input id="geser" type="range" min="0" max="1000" value="0" aria-label="Posisi video">
+      <span id="waktu">0:00 / 0:00</span>
+    </div>
+  </section>
+  <section id="kerja">
+    <nav role="tablist" id="tab">
+      <button role="tab" data-tab="mulai">Mulai</button><button role="tab" data-tab="ide">Ide</button><button role="tab" data-tab="antrean" hidden>Antrean</button><button role="tab" data-tab="adegan">Adegan</button><button role="tab" data-tab="naskah">Naskah</button><button role="tab" data-tab="tokoh">Tokoh</button><button role="tab" data-tab="suara">Suara</button><button role="tab" data-tab="video">Video</button>
+    </nav>
+    <div id="panel"></div>
+  </section>
+</main>
+<p id="kabar" role="status" aria-live="polite"></p>
+<input type="file" id="berkasSuara" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm" hidden><input type="file" id="berkasProyek" accept=".json,application/json" hidden>
+<script src="data.js"></script><script src="otomatis.js"></script><script src="alur.js"></script><script src="tokoh.js"></script><script src="latar.js"></script><script src="sisipan.js"></script><script src="tampil.js"></script><script src="suara.js"></script><script src="ekspor.js"></script><script src="aplikasi.js"></script>
+</body></html>

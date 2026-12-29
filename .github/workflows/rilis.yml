@@ -1,0 +1,36 @@
+# Membuat rilis sendiri saat nomor versi di dimotion/data.js naik di main, sesudah lolos uji Windows.
+name: Rilis
+on:
+  push:
+    branches: [main]
+    paths: [dimotion/data.js]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: rilis
+jobs:
+  windows:
+    uses: ./.github/workflows/uji-windows.yml
+  rilis:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji dan bungkus
+        id: versi
+        run: |
+          set -eu
+          V=$(sed -n "s/.*S\.VERSI = '\([0-9.]*\)'.*/\1/p" dimotion/data.js)
+          test -n "$V"
+          node dimotion/dimotion.mjs uji-diri | grep -qx "dimotion $V"
+          awk -v v="## $V " 'index($0, v) == 1 { a = 1; next } /^## / { a = 0 } a' CHANGELOG.md > catatan.md
+          test -s catatan.md
+          zip -qr dimotion.zip "Pasang dimotion.bat" dimotion
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+      - name: Rilis bila belum ada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.versi.outputs.v }}
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V sudah ada"; exit 0; fi
+          gh release create "v$V" dimotion.zip --target "$GITHUB_SHA" --title "dimotion $V" --notes-file catatan.md --latest

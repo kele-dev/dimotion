@@ -1,0 +1,31 @@
+# Memasang dimotion di Windows sungguhan, membuat satu video, dan mencoba memperbaruinya.
+name: Uji Windows
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ['uji/**']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bungkus
+        shell: pwsh
+        run: Compress-Archive -Path 'Pasang dimotion.bat', dimotion -DestinationPath dimotion.zip
+      - name: Pasang dan coba
+        shell: pwsh
+        env:
+          PYTHONUTF8: 1
+        run: |
+          python -m pip install -q pywinpty
+          python uji/windows.py dimotion.zip bukti
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bukti-windows
+          path: bukti
+          retention-days: 7
