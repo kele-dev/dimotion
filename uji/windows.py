@@ -27,7 +27,8 @@ def tunggu(f, detik, jeda=1):
 def potret(nama): # gambar layar Windows, untuk melihat jendela dan pertanyaannya
     print(ps("Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $g=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($g).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $g.Save('" + os.path.join(BUKTI, nama + '.png') + "')"))
 def jalankan(bat, jawab, batas=600): # jendela perintah sungguhan, dijawab sesuai pertanyaannya
-    p = PtyProcess.spawn(['cmd.exe', '/c', bat], cwd=os.path.dirname(bat), dimensions=(40, 160), env=LINGKUNGAN); teks = ''; t = time.time(); jawab = list(jawab)
+    os.makedirs('C:\\uji', exist_ok=True); open('C:\\uji\\klik.cmd', 'w').write('@call "' + bat + '"\n') # seperti diklik dua kali, walau jalurnya berisi spasi
+    p = PtyProcess.spawn(['cmd.exe', '/c', 'C:\\uji\\klik.cmd'], cwd=os.path.dirname(bat), dimensions=(40, 160), env=LINGKUNGAN); teks = ''; t = time.time(); jawab = list(jawab)
     while p.isalive() and time.time() - t < batas:
         try: teks += p.read(4096)
         except EOFError: break
@@ -46,6 +47,8 @@ jalankan.i = 0; t0 = time.time()
 teks, sisa = jalankan(bat, [('Tekan Y untuk ya', 'Y'), ('Tekan Enter untuk ya, atau ketik t', '\r'), ('Buka dimotion sekarang?', '\r'), ('any key', '\r')])
 open(os.path.join(BUKTI, 'pasang.txt'), 'w', encoding='utf8').write(teks); print(teks[-3000:])
 cek('pemasang selesai, semua pertanyaannya terjawab', not sisa and 'Selesai.' in teks, sisa); print('lama pemasangan', round(time.time() - t0), 'detik')
+NODE = os.path.join(LOKAL, 'dimotion', 'node', 'node.exe')
+if not os.path.exists(NODE): cek('Node.js diambil', False, os.listdir(LOKAL)); sys.exit(1)
 cek('Node.js diambil dan bisa dijalankan', subprocess.run([os.path.join(LOKAL, 'dimotion', 'node', 'node.exe'), '--version'], capture_output=True, text=True).stdout.startswith('v26'))
 pintas = [os.path.join(ps("[Environment]::GetFolderPath('" + d + "')"), 'dimotion.lnk') for d in ('Desktop', 'Programs')]
 for p in pintas: cek('pintasan ' + p, os.path.exists(p) and ps(f"(New-Object -ComObject WScript.Shell).CreateShortcut('{p}').TargetPath").endswith('Mulai dimotion.bat'))
