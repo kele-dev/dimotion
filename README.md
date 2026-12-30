@@ -41,7 +41,7 @@ Pemasangnya mengambil Node.js, [bloodmotion](https://github.com/bikinmotion/bloo
 | Gemini | Menulis naskah, memilih tokoh, dan membuat suara | Ya, untuk naskah otomatis |
 | ElevenLabs | Membuat suara, sebagai pengganti suara Gemini | Tidak |
 
-Keduanya milikmu sendiri, diisi di tab **Mulai**, disimpan hanya di komputermu, dan tidak pernah masuk ke proyek, laporan, atau repo ini. Kartu **Suara video** menentukan siapa yang membuat suaranya, dan menampilkan sisa jatah ElevenLabs. dimotion tidak pernah membeli atau mengganti paket. Paket gratis ElevenLabs tidak boleh dipakai untuk video yang menghasilkan uang, dan suara Voice Library-nya tidak terbuka lewat API. Tanpa kunci, naskah buatanmu tetap bisa dijadikan video dengan suara mainan.
+Keduanya milikmu sendiri, diisi di **Mulai > Kunci Gemini** atau **Mulai > Kunci ElevenLabs**, disimpan hanya di komputermu, dan tidak pernah masuk ke proyek, laporan, atau repo ini. Kartu **Suara video** menentukan siapa yang membuat suaranya, dan menampilkan sisa jatah ElevenLabs. dimotion tidak pernah membeli atau mengganti paket. Paket gratis ElevenLabs tidak boleh dipakai untuk video yang menghasilkan uang, dan suara Voice Library-nya tidak terbuka lewat API. Tanpa kunci, naskah buatanmu tetap bisa dijadikan video dengan suara mainan.
 
 ## Memperbarui
 

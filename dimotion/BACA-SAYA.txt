@@ -21,18 +21,21 @@ Menjalankan
 - Editor terbuka di peramban. Biarkan jendela hitamnya terbuka selama dimotion dipakai.
 
 Cara tercepat: tab Mulai
-1. Tempel kunci Gemini di kotak paling atas, lalu tekan Simpan kunci. Cukup sekali.
-2. Isi idenya, atau tekan Pilihkan ide. Pilih panjang, gaya, dan akhir ceritanya. Lalu pilih salah satu:
+- Tanpa kunci: pilih Punya naskah, tempel satu "Nama: dialog" per baris, lalu tekan Langsung jadi MP4.
+  Video, sampul, dan caption muncul di Antrean.
+- Dengan AI:
+1. Buka Kunci Gemini, tempel kuncinya, lalu tekan Simpan kunci. Cukup sekali.
+2. Pilih Tulis dengan AI. Isi idenya atau tekan Pilihkan ide. Pilih panjang, gaya, dan akhir ceritanya. Lalu pilih salah satu:
    - Langsung jadi MP4: naskah, tokoh, suara, video, sampul, dan caption dikerjakan sampai selesai.
    - Tulis naskah: naskahnya tampil dulu dengan 3 pilihan pembuka. Baca, ubah, lalu tekan Buat MP4.
-   Sudah punya naskah? Pilih Punya naskah, tempel ("Nama: dialog" per baris).
+   Untuk melihat daftar ide, buka Mulai > Ide.
 - Lanjut ke episode 2 menulis sambungan ceritanya dengan tokoh yang sama.
 - AI bisa keliru. Untuk berita, angka, nama, atau tanggal, cek dulu faktanya sebelum diunggah.
 - Naskah yang kamu tempel sendiri tidak diubah kata-katanya.
 - Tokoh bernama sama tampil dengan rupa dan suara yang sama di video berikutnya.
 
 Otomatis penuh
-- Di tab Mulai, tekan Buatkan videonya. Idenya tidak perlu diisi: dimotion mencari ceritanya,
+- Di Mulai > Otomatis penuh, tekan Buatkan videonya. Idenya tidak perlu diisi: dimotion mencari ceritanya,
   lalu mengerjakan naskah, suara, video, sampul, dan caption.
 - Yang sudah pernah dibuat diingat, supaya ceritanya tidak berulang.
 - Kalau sudah ada serinya, bawaannya melanjutkan ke episode berikutnya. Tokoh, rupa, dan suaranya
@@ -42,7 +45,7 @@ Otomatis penuh
 - Hasilnya belum dibaca siapa pun. Tonton dulu sebelum diunggah.
 
 Jadwal harian
-- Mati sampai kamu menyalakannya di tab Mulai. Pilih jamnya, lalu tekan Nyalakan.
+- Mati sampai kamu menyalakannya di Mulai > Jadwal harian. Pilih jamnya, lalu tekan Nyalakan.
 - Videonya mulai dikerjakan sebelum jam itu, supaya sudah jadi pada waktunya.
 - Laptop harus menyala dan dimotion terbuka. Centang "Buka dimotion sendiri saat Windows menyala"
   kalau tidak mau membukanya tiap hari. Jendela hitamnya terbuka kecil di bawah layar.
@@ -122,7 +125,7 @@ Topik berita
 - dimotion mengingatkan kalau sumbernya baru satu, atau ada angka yang tidak ada di beritanya.
 
 Antrean
-- Tab Antrean mengerjakan banyak ide satu per satu. Bisa dijeda, dihentikan, dan dilanjutkan.
+- Di Antrean, buka Tambah ke antrean untuk memasukkan banyak ide sekaligus. Bisa dijeda, dihentikan, dan dilanjutkan.
 - Kalau satu gagal, yang lain tetap jalan. Kalau jatah Gemini habis, antreannya berhenti dengan
   keterangan, lalu lanjut sendiri saat jatahnya terisi lagi, selama dimotion terbuka.
 - Antrean tetap ada setelah dimotion ditutup. Yang sudah jadi tidak diulang.
@@ -154,7 +157,7 @@ Pindah dari versi lama (Studio Sketsa)
 
 Kunci Gemini untuk membaca cerita dan suara orang (opsional)
 1. Buka https://aistudio.google.com/apikey, masuk dengan akun Google, buat kunci API, lalu salin.
-2. Di dimotion buka tab Mulai, tempel kuncinya di kotak paling atas, tekan Simpan kunci.
+2. Buka Mulai > Kunci Gemini, tempel kuncinya, lalu tekan Simpan kunci.
    Satu kunci dipakai untuk menulis naskah, memilih tokoh, dan membuat suara.
 3. Suara tiap tokoh dipilih di Edit > Tokoh, dan bisa dibuat ulang di Edit > Suara.
 - Kunci tersimpan di folder .dimotion di folder pengguna komputer ini. Tidak pernah masuk
