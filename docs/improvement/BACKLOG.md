@@ -1,7 +1,7 @@
 # Improvement Backlog
 
 Project: dimotion
-Last updated: 2026-12-30 (cycle 001)
+Last updated: 2026-12-30 (cycle 002)
 
 Score = Impact × Confidence / Effort, adjusted for hotspots.
 
@@ -15,6 +15,9 @@ Score = Impact × Confidence / Effort, adjusted for hotspots.
 | IC-006 | P1 | 12.0 | UX & accessibility | Meet light-theme text contrast on both surfaces | dimotion/gaya.css:4,15 and dimotion/ponsel.css:4,19: white on #d8432e is 4.41:1 at 16px, accent on card 4.34:1; std: WCAG 2.2 SC 1.4.3; goal: G2: readable controls | S | done | 001 |
 | IC-007 | P1 | 9.0 | UX & accessibility | Honor the character AI opt-out in direct MP4 | dimotion/aplikasi.js:295,344,348 and dimotion/produksi.mjs:137,73: manual queue discards the unchecked option and calls Gemini with a configured key; hotspot x1.5; std: practice: Nielsen heuristic 3; goal: Must not fail: preserve creator control over paid work | M | done | 001 |
 | IC-008 | P1 | 9.0 | UX & accessibility | Explain opening suggestions using actual view evidence | dimotion/aplikasi.js:161,245-248 and dimotion/otomatis.js:412,466: stats are separate from choice; only an AI badge at selection, no matched evidence or insufficient-signal note; hotspot x1.5; std: practice: Nielsen heuristic 6; goal: G5: informed experimentation | M | done | 001 |
+| IC-009 | P1 | 9.0 | UI | Group editing tools and story ideas by task | dimotion/index.html:23-24, dimotion/aplikasi.js:384-406,621: seven web or eight desktop peer tabs; two rows at 390px. Keep four desktop destinations, move Ideas under Start and four tools into Edit; hotspot x1.5; std: none: judgement; goal: G6: simplify the first export path | M | done | 002 |
+| IC-010 | P1 | 9.0 | UX & accessibility | Keep the creation form above optional settings | dimotion/aplikasi.js:308-314: AI flow puts credentials, services, automatic creation and schedule before writing. Collapse setup and automation, preserving visible errors and key shortcuts; hotspot x1.5; std: practice: Nielsen heuristic 8; goal: G6: prioritize creation over setup | M | done | 002 |
+| IC-011 | P1 | 15.0 | UX & accessibility | Show queued jobs and results before batch tools | dimotion/aplikasi.js:190,207-214: direct export navigates to a batch form and phone controls before progress and results. Put jobs first and fold batch input when populated; hotspot x1.5; std: practice: Nielsen heuristic 1; goal: G6: find the first export | S | done | 002 |
 
 ## Archive
 

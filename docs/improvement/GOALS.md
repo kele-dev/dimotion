@@ -15,7 +15,7 @@
 ## Targets
 | ID | Target | Kind | Verify / Signal | Status | Evidence |
 |----|--------|------|-----------------|--------|----------|
-| G6 | Make the first export self-explanatory | quality | With a fresh profile and installed tools, paste dialogue and find the MP4, cover and caption in at most three clicks without an AI key | unmet | pending |
+| G6 | Make the first export self-explanatory | quality | With a fresh profile and installed tools, paste dialogue and find the MP4, cover and caption in at most three clicks without an AI key | met | Cycle 002: fresh keyless Chromium session, one direct export click after entering dialogue. MP4 served, 1080x1920 cover decoded and caption visible in Antrean. |
 | G7 | Understand the budget before running production | capability | For batches of 1 and 5, show providers, estimated usage and data sent before starting. Cancelling makes zero production requests | unmet | pending |
 | G8 | Keep series continuity under creator control | capability | Preview the recap and returning cast before the next episode and undo unintended appearance or voice changes before rendering | unmet | pending |
 | G9 | Compare revisions on a phone without losing versions | capability | Show the original, revised video and revision note. Selecting the original triggers neither a new render nor new cost | unmet | pending |
@@ -51,3 +51,4 @@
 | 2026-12-30 | 001 | Target G8 | unset | Keep series continuity under creator control (unmet) |
 | 2026-12-30 | 001 | Target G9 | unset | Compare revisions on a phone without losing versions (unmet) |
 | 2026-12-30 | 001 | Target G10 | unset | Compare opening experiments within one series (unmet) |
+| 2026-12-30 | 002 | Target G6 | unmet | met: verified a one-click export without keys and all three outputs |
