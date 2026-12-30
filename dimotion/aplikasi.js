@@ -290,7 +290,7 @@
       ${v.q.bentuk === 'cerita' && !(v.cek && v.cek.length) ? '' : `<div class="ingat"><b>Cek faktanya dulu.</b><p>AI bisa keliru soal berita, angka, nama, atau tanggal. Periksa sebelum videonya diunggah.</p>${v.cek && v.cek.length ? `<ul>${v.cek.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`}
       ${bersuaraHtml()}<div class="jajar"><button class="utama" data-aksi="drafMp4" ${sibukMulai()}>Buat MP4</button><button data-aksi="jadikan" ${sibukMulai()}>Atur dulu di editor</button>${batalHtml()}</div>${kerjaHtml()}
       <label>Mau diubah apanya? Boleh dikosongkan<input id="catatan" maxlength="300" value="${esc(kini.catatan)}" placeholder="Misalnya: lebih lucu, tambah tokoh nenek"></label><div class="jajar"><button data-aksi="versiLain" ${sibukMulai()}>Tulis versi lain</button>${v.q.bentuk === 'cerita' ? `<button data-aksi="episodeLanjut" ${sibukMulai()}>Lanjut ke episode ${(v.q.episode || 1) + 1}</button>` : ''}</div></div>`; };
-  const punyaHtml = () => `<label>Naskahmu<textarea id="tempel" rows="8" maxlength="12000" placeholder="Bu Ani: Kamu dari mana, Dek?&#10;Tono: Dari warung, Bu">${esc(kini.tempel)}</textarea></label>
+  const punyaHtml = () => `<label>Naskahmu<textarea id="tempel" rows="8" maxlength="12000" placeholder="Bu Ani: Kamu dari mana, Dek?&#10;Tono: Dari warung, Bu">\n${esc(kini.tempel)}</textarea></label>
       <p class="redup" id="infoTeks">${esc(infoTeks())}</p>
       ${adaAi() ? `<label class="cek"><input type="checkbox" data-pilih="pakaiAi" ${kini.pakaiAi !== false ? 'checked' : ''}>Pakai ${namaAi()} untuk memilih tokoh dan emosinya</label>` : ''}${bersuaraHtml()}
       <div class="jajar"><button class="utama" data-aksi="otomatis" ${sibukMulai()}>Buat otomatis</button>${server ? `<button data-aksi="naskahMp4" ${sibukMulai()}>Langsung jadi MP4</button>` : ''}${batalHtml()}</div>${kerjaHtml()}
@@ -309,6 +309,22 @@
   };
   // Draf naskah disimpan sendiri, supaya tulisan AI tidak hilang saat halaman dimuat ulang.
   const DRAF = 'dimotion-draf';
+  const simpanManual = () => {
+    try { localStorage.setItem('dimotion-manual', JSON.stringify({ tempel: kini.tempel, naskah: kini.naskah })); }
+    catch { kabar('Draf belum tersimpan. Salin naskah sebelum menutup halaman.', 7000); }
+  };
+  const bacaManual = () => {
+    try {
+      const d = JSON.parse(localStorage.getItem('dimotion-manual'));
+      if (typeof d?.tempel === 'string') kini.tempel = d.tempel.slice(0, 12000);
+      if (typeof d?.naskah?.teks === 'string' && typeof d.naskah.asal === 'string') kini.naskah = d.naskah;
+    } catch { kabar('Draf manual tidak bisa dibaca.'); }
+  };
+  const kolomNaskah = () => {
+    const asal = S.tulisNaskah(p), d = kini.naskah;
+    return `<textarea id="teksNaskah" rows="16" spellcheck="false">\n${esc(d ? d.teks : asal)}</textarea>
+      <div id="infoManual" class="ingat" ${d ? '' : 'hidden'}><p>${d && d.asal !== asal ? 'Proyek berubah. Periksa draf lama ini sebelum menerapkannya.' : 'Draf belum diterapkan.'}</p><button data-aksi="buangDraf">Kembali ke naskah proyek</button></div>`;
+  };
   const simpanDraf = () => { try { localStorage.setItem(DRAF, JSON.stringify({ cara: kini.cara, ide: kini.ide, panjang: kini.panjang, nada: kini.nada, ajakan: kini.ajakan, bentuk: kini.bentuk, akhir: kini.akhir, sumber: kini.sumber, topik: kini.topik, mutuAntre: kini.mutuAntre, ke: kini.ke, versi: kini.versi })); } catch (e) { } };
   const bacaDraf = () => { try { const d = JSON.parse(localStorage.getItem(DRAF)); if (!d) return; const t = (x, n) => typeof x === 'string' ? x.slice(0, n) : ''; kini.cara = d.cara === 'punya' ? 'punya' : 'tulis'; kini.ide = t(d.ide, 6000); if (S.PANJANG[d.panjang]) kini.panjang = d.panjang; if (S.NADA_CERITA[d.nada]) kini.nada = d.nada; if (S.AJAKAN[d.ajakan] && d.akhir) kini.ajakan = d.ajakan; if (S.BENTUK[d.bentuk]) kini.bentuk = d.bentuk; if (S.AKHIR[d.akhir]) kini.akhir = d.akhir; kini.topik = t(d.topik, 6000); { const x = S.rapiSumber(d.sumber); kini.sumber = x ? Object.assign(x, { isi: t(d.sumber.isi, 9500) }) : null; } if (['standard', 'high', 'draft'].includes(d.mutuAntre)) kini.mutuAntre = d.mutuAntre; const pb = v => { const a = (Array.isArray(v.pembuka) ? v.pembuka : []).slice(0, 4), q = bersih({ tokoh: [], adegan: a }); return { pembuka: q.adegan.map((x, i) => ({ jenis: S.HOOK[a[i].jenis] ? a[i].jenis : 'kejadian', baris: x.baris })), pembukaKe: a[v.pembukaKe] ? v.pembukaKe : 0, saran: v.saran | 0, panjang: S.PANJANG[v.panjang] ? v.panjang : '', ajakan: v.ajakan === 'follow' ? 'follow' : 'tanpa', hindari: Array.isArray(v.hindari) ? v.hindari.filter(x => S.HOOK[x]) : [] }; }; kini.versi = (Array.isArray(d.versi) ? d.versi : []).slice(-8).map(v => ({ teks: t(v.teks, 12000), asli: t(v.asli, 12000), judul: t(v.judul, 80), oleh: t(v.oleh, 20), cek: Array.isArray(v.cek) ? v.cek.map(x => t(x, 160)) : [], ...pb(v), q: bersih(v.q) })); kini.ke = S.clamp(d.ke | 0, 0, Math.max(0, kini.versi.length - 1)); } catch (e) { kini.versi = []; kini.ke = 0; } };
   // Bagian akhir yang sama untuk semua jalan: pasang ke proyek, catat sekali untuk Urungkan, lalu buat suaranya.
@@ -344,7 +360,7 @@
   const naskahMp4 = async () => { const t = kini.tempel.trim(); if (!t) { kabar('Tempel dulu naskahnya.'); return $('#tempel').focus(); } const ide = S.jenisTeks(t) === 'ide' && !kini.bacakan; await masukAntre([ide ? { ide: t } : { naskah: t }], { butuhAi: ide }); };
   const otomatis = async () => {
     const teks = kini.tempel.trim(); if (kerjaOto || kerjaSuara) return; if (!teks) { kabar('Tempel dulu naskahnya.'); return $('#tempel') && $('#tempel').focus(); }
-    if (S.jenisTeks(teks) === 'ide' && !kini.bacakan) { kini.cara = 'tulis'; kini.ide = teks.slice(0, 6000); kini.tempel = ''; simpanDraf(); return tulis(); }
+    if (S.jenisTeks(teks) === 'ide' && !kini.bacakan) { kini.cara = 'tulis'; kini.ide = teks.slice(0, 6000); simpanDraf(); return tulis(); }
     const ai = adaAi() && kini.pakaiAi !== false, k = mulaiKerja({}); let q = null, pesan = 'Tokoh dan adegannya siap.', masalah = null;
     try {
       const h = S.siapkanNaskah(p, teks, pemain, kini.ulang); if (!h.jml) throw new Error('Tidak ada dialog yang terbaca.'); q = h.p;
@@ -361,7 +377,7 @@
       <div class="kisi">${pilih('Latar', `adegan.${i}.latar`, S.LATAR, a.latar)}${pilih('Waktu', `adegan.${i}.waktu`, S.WAKTU, a.waktu)}<label>Urutan dari kiri<input data-ubah="adegan.${i}.hadir" value="${esc(S.hadir(a).join(', '))}"></label>${i ? pilih('Bunyi pergantian adegan', `adegan.${i}.efek`, S.EFEK_ADEGAN, a.efek || 'tanpa') : ''}</div>
       ${a.baris.map((b, j) => barisHtml(a, b, i, j)).join('')}
       <button data-aksi="tambahBaris" data-i="${i}">Tambah dialog</button></article>`).join('') + '<button data-aksi="tambahAdegan">Tambah adegan</button>',
-    naskah: () => `<div class="kartu"><h2>Naskah</h2><p class="redup">Tempel naskahmu di sini. Setiap # membuka adegan baru, dan tanda kurung mengatur emosi, gerak tangan, benda, kamera, atau efek suara. Gambar sisipan ditulis di bawah dialognya, misalnya [Angka: 9,4 juta | akun bocor].</p><textarea id="teksNaskah" rows="16" spellcheck="false">${esc(S.tulisNaskah(p))}</textarea><div class="jajar"><button class="utama" data-aksi="terapkan">Pakai naskah ini</button><button data-aksi="salinFormat">Salin petunjuk untuk AI</button></div></div>
+    naskah: () => `<div class="kartu"><h2>Naskah</h2><p class="redup">Tempel naskahmu di sini. Setiap # membuka adegan baru, dan tanda kurung mengatur emosi, gerak tangan, benda, kamera, atau efek suara. Gambar sisipan ditulis di bawah dialognya, misalnya [Angka: 9,4 juta | akun bocor].</p>${kolomNaskah()}<div class="jajar"><button class="utama" data-aksi="terapkan">Pakai naskah ini</button><button data-aksi="salinFormat">Salin petunjuk untuk AI</button></div></div>
       <details class="kartu"><summary>Kata yang bisa dipakai di tanda kurung</summary><pre>${esc(kamus())}</pre></details>`,
     tokoh: () => p.tokoh.map((c, i) => `<article class="kartu tokoh"><canvas width="240" height="340" data-tokoh="${i}" aria-label="Gambar ${esc(c.name)}"></canvas><div class="rinci" style="border:0;padding:0"><div class="jajar"><label class="tumbuh">Nama<input data-ubah="tokoh.${i}.name" value="${esc(c.name)}" maxlength="28"></label><button class="kecil" data-aksi="hapusTokoh" data-i="${i}">Hapus</button></div>
       <div class="kisi">${pilih('Jenis', `tokoh.${i}.jenis`, S.JENIS, c.jenis, 'Bebas')}${pilih('Usia', `tokoh.${i}.usia`, S.USIA, c.usia, 'Bebas')}</div><div class="jajar"><button data-aksi="rupaLain" data-i="${i}">Rupa lain</button></div>
@@ -422,7 +438,12 @@
     if (s[0] === 'tokoh') document.querySelectorAll(`canvas[data-tokoh="${s[1]}"]`).forEach(lukisTokoh);
     if (s[2] === 'baris') { const b = o, el = document.getElementById('b-' + b.id); if (el) { el.querySelector('button span').textContent = b.teks; el.querySelector('button small').textContent = RINGKAS(b); } const d = al.dialog.find(x => x.id === b.id); if (d && k !== 'teks') { const x = k.startsWith('sisip') && al.sisip.find(y => y.no === d.no); kini.t = x ? Math.min(x.t1 - .25, x.t0 + 1.1) : d.t + Math.min(.45, d.dur / 2); lukis(); } }
   };
-  $('#panel').addEventListener('input', e => { const d = e.target.dataset; if (e.target.id === 'caption' || e.target.id === 'tagar') { p.keterangan = { caption: $('#caption').value, tagar: S.rapiTagar($('#tagar').value) }; clearTimeout(ubah.t); ubah.t = setTimeout(catat, 350); return; } if (e.target.id === 'ide' || e.target.id === 'catatan' || e.target.id === 'topik') { kini[e.target.id] = e.target.value; clearTimeout(kini.tungguDraf); kini.tungguDraf = setTimeout(simpanDraf, 400); return; } if (e.target.id === 'draf') { kini.versi[kini.ke].teks = e.target.value; clearTimeout(kini.tungguDraf); kini.tungguDraf = setTimeout(() => { simpanDraf(); const i = $('#infoDraf'); if (i) i.textContent = infoDraf(); }, 400); return; } if (e.target.id === 'tempel') { kini.tempel = e.target.value; clearTimeout(kini.tunggu); kini.tunggu = setTimeout(() => { const i = $('#infoTeks'); if (i) i.textContent = infoTeks(); }, 250); return; } if (d.ubah && !e.target.matches('select')) taruh(d.ubah, e.target.value, false); });
+  $('#panel').addEventListener('input', e => { const d = e.target.dataset; if (e.target.id === 'caption' || e.target.id === 'tagar') { p.keterangan = { caption: $('#caption').value, tagar: S.rapiTagar($('#tagar').value) }; clearTimeout(ubah.t); ubah.t = setTimeout(catat, 350); return; } if (e.target.id === 'ide' || e.target.id === 'catatan' || e.target.id === 'topik') { kini[e.target.id] = e.target.value; clearTimeout(kini.tungguDraf); kini.tungguDraf = setTimeout(simpanDraf, 400); return; } if (e.target.id === 'draf') { kini.versi[kini.ke].teks = e.target.value; clearTimeout(kini.tungguDraf); kini.tungguDraf = setTimeout(() => { simpanDraf(); const i = $('#infoDraf'); if (i) i.textContent = infoDraf(); }, 400); return; } if (e.target.id === 'teksNaskah') {
+      const asal = kini.naskah?.asal ?? S.tulisNaskah(p), teks = e.target.value;
+      kini.naskah = teks === asal ? null : { asal, teks };
+      $('#infoManual').hidden = !kini.naskah; simpanManual(); return;
+    }
+    if (e.target.id === 'tempel') { kini.tempel = e.target.value; simpanManual(); clearTimeout(kini.tunggu); kini.tunggu = setTimeout(() => { const i = $('#infoTeks'); if (i) i.textContent = infoTeks(); }, 250); return; } if (d.ubah && !e.target.matches('select')) taruh(d.ubah, e.target.value, false); });
   $('#panel').addEventListener('change', e => { const d = e.target.dataset; if (d.tayang !== undefined) return void catatTayang(e.target); if (e.target.id === 'jaringanHp') return mintaKode(e.target.value); if (e.target.id === 'bukaSendiri') return kirimJadwal({ bukaSendiri: e.target.checked }, e.target.checked ? 'dimotion ikut terbuka saat Windows menyala.' : 'dimotion tidak lagi terbuka sendiri.'); if (d.jadwal !== undefined) { if (jadwal && jadwal.nyala) kirimJadwal(isianJadwal(), 'Jadwalnya diganti.'); return; } if (d.pilih) { kini[d.pilih] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; const i = $('#infoTeks'); if (i) i.textContent = infoTeks(); simpanDraf(); if (d.pilih === 'bentuk') panel(); return; } if (d.centang) { p[d.centang] = e.target.checked; return ubah(); } if (d.ubah) taruh(d.ubah, e.target.value, true); if (d.aks !== undefined) { const c = p.tokoh[d.aks]; c.aks = c.aks.filter(x => x !== e.target.value); if (e.target.checked) c.aks.push(e.target.value); S.tandai(c, 'aks', 't'); ingat(c); ubah(); document.querySelectorAll(`canvas[data-tokoh="${d.aks}"]`).forEach(lukisTokoh); } });
   $('#judul').oninput = e => { p.judul = e.target.value; S.tandai(p, 'judul', 't'); clearTimeout(ubah.t); ubah.t = setTimeout(catat, 350); };
   $('#tab').onclick = e => { const b = e.target.closest('button'); if (b) { kini.tab = b.dataset.tab; panel(); } };
@@ -430,7 +451,7 @@
   $('#urung').onclick = () => { clearTimeout(ubah.t); catat(); if (mundur.length > 1) pulihkan(mundur, majuLagi); };
   $('#ulang').onclick = () => { if (majuLagi.length) pulihkan(majuLagi, mundur); };
   const tukar = (a, i, j) => { [a[i], a[j]] = [a[j], a[i]]; };
-  const pakaiNaskah = teks => { const h = S.bacaNaskah(teks); if (!h.adegan.length) return kabar('Naskahnya masih kosong.'); const lama = p.adegan; S.samakan(p, h.adegan); if (lama.length === h.adegan.length) h.adegan.forEach((a, i) => { for (const k of ['latar', 'waktu']) if (a[k] === lama[i][k] && lama[i].asal) S.tandai(a, k, lama[i].asal[k]); if (lama[i].efek) { a.efek = lama[i].efek; S.tandai(a, 'efek', (lama[i].asal || {}).efek || 't'); } }); p.adegan = h.adegan; if (h.judul) { p.judul = h.judul.slice(0, 80); S.tandai(p, 'judul', 't'); } S.lengkapiTokoh(p, pemain); kini.t = 1.2; ubah(true); kabar(h.asing.length ? 'Naskah dipakai. Kata ini tidak dikenal: ' + h.asing.slice(0, 4).join(', ') : 'Naskah dipakai.'); };
+  const pakaiNaskah = teks => { const h = S.bacaNaskah(teks); if (!h.adegan.length) return kabar('Naskahnya masih kosong.'); kini.naskah = null; const lama = p.adegan; S.samakan(p, h.adegan); if (lama.length === h.adegan.length) h.adegan.forEach((a, i) => { for (const k of ['latar', 'waktu']) if (a[k] === lama[i][k] && lama[i].asal) S.tandai(a, k, lama[i].asal[k]); if (lama[i].efek) { a.efek = lama[i].efek; S.tandai(a, 'efek', (lama[i].asal || {}).efek || 't'); } }); p.adegan = h.adegan; if (h.judul) { p.judul = h.judul.slice(0, 80); S.tandai(p, 'judul', 't'); } S.lengkapiTokoh(p, pemain); kini.t = 1.2; ubah(true); clearTimeout(ubah.t); catat(); simpanManual(); kabar(h.asing.length ? 'Naskah dipakai. Kata ini tidak dikenal: ' + h.asing.slice(0, 4).join(', ') : 'Naskah dipakai.'); };
   const namaBerkas = () => (p.judul.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'video');
 
   const simpanBerkas = async (nama, data) => {
@@ -495,6 +516,7 @@
     naikAdegan: d => { tukar(p.adegan, +d.i, d.i - 1); ubah(true); }, turunAdegan: d => { tukar(p.adegan, +d.i, +d.i + 1); ubah(true); },
     tambahTokoh: () => { let n = 1; while (S.tokoh(p, 'Tokoh ' + n)) n++; const c = S.tokohBaru('Tokoh ' + n, p.tokoh.length); p.tokoh.push(c); ubah(true); },
     hapusTokoh: d => { const n = p.tokoh[d.i].name; if (p.adegan.some(a => S.hadir(a).some(x => x.toLowerCase() === n.toLowerCase()))) return kabar(n + ' masih ada di adegan. Ganti dulu dialognya.'); p.tokoh.splice(d.i, 1); ubah(true); },
+    buangDraf: () => { if (confirm('Buang perubahan draf dan tampilkan naskah proyek?')) { kini.naskah = null; simpanManual(); panel(); $('#teksNaskah').focus(); } },
     terapkan: () => pakaiNaskah($('#teksNaskah').value),
     salinFormat: () => navigator.clipboard.writeText(petunjuk()).then(() => kabar('Petunjuk disalin.'), () => kabar('Belum bisa menyalin di sini.')),
     otomatis, tulis: () => tulis(), langsungMp4, drafMp4, naskahMp4, pilihPembuka: d => pilihPembuka(+d.i), versiLain: () => tulis(false, true), jadikan,
@@ -541,7 +563,7 @@
     batalOtomatis: () => { if (kerjaOto) kerjaOto.henti.abort(); },
     rupaLain: d => { const c = p.tokoh[d.i]; S.rupaLain(p, c); ingat(c); ubah(true); },
     lupakan: d => { delete pemain[d.nama]; ubah(true); },
-    isiSekarang: () => { kini.cara = 'punya'; kini.tempel = S.tulisNaskah(p); panel(); },
+    isiSekarang: () => { kini.cara = 'punya'; kini.tempel = S.tulisNaskah(p); simpanManual(); panel(); },
     dengar: async d => { const q = al.dialog.find(x => x.id === d.id); if (q) putar(Math.max(0, q.t - .1), q.t + q.dur + .2); },
     simpanKunci: async () => {
       const i = $('#kunciApi'), v = i.value.trim(); if (!v) return kabar('Tempel dulu kuncinya.'); i.value = ''; kini.cekKunci = true; kini.masalah = null; panel();
@@ -573,7 +595,7 @@
   // ---------- mulai ----------
   const mulai = async (bawaan) => {
     try { p = bersih((bawaan && bawaan.p) || JSON.parse(localStorage.getItem(KUNCI))); if (!p.adegan.length) throw 0; } catch (e) { p = S.proyekBaru(); }
-    $('#versi').textContent = S.VERSI; $('#versi').title = 'Versi ' + S.VERSI + ', ' + S.TANGGAL_VERSI; bacaDraf(); pemain = bacaPemain(); if (!pemain) { pemain = {}; p.tokoh.filter(c => c.pilihan).forEach(ingat); } for (const c of p.tokoh) delete c.pilihan;
+    $('#versi').textContent = S.VERSI; $('#versi').title = 'Versi ' + S.VERSI + ', ' + S.TANGGAL_VERSI; bacaDraf(); bacaManual(); pemain = bacaPemain(); if (!pemain) { pemain = {}; p.tokoh.filter(c => c.pilihan).forEach(ingat); } for (const c of p.tokoh) delete c.pilihan;
     susun(); kini.baris = p.adegan[0].baris[Math.min(1, p.adegan[0].baris.length - 1)]?.id; const d = al.dialog[Math.min(1, al.dialog.length - 1)]; if (d) kini.t = d.t + Math.min(.45, d.dur / 2); $('#judul').value = p.judul; catat(); panel(); lukis();
     try { document.fonts.load('800 80px "Baloo 2"').then(() => { lukis(); document.querySelectorAll('canvas[data-tokoh]').forEach(lukisTokoh); }); } catch (e) { }
     gudang = await bukaGudang();
