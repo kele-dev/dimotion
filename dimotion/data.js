@@ -2,7 +2,7 @@
 // Berkas ini tidak menyentuh halaman, jadi bisa dipakai di peramban maupun di Node.
 (function (root) {
   const S = root.dimotion = root.dimotion || {};
-  S.VERSI = '0.1.7'; S.TANGGAL_VERSI = '30 Desember 2026';
+  S.VERSI = '0.1.8'; S.TANGGAL_VERSI = '30 Desember 2026';
 
   // Pilihan saat AI menulis naskah. PANJANG: [tulisan di layar, jumlah baris, jumlah adegan, detik paling pendek, paling panjang]
   S.PANJANG = { d15: ['Sekitar 15 detik', '5 sampai 6', '1', 12, 19], d30: ['Sekitar 30 detik', '11 sampai 12', '1 atau 2', 25, 36], d50: ['40 sampai 60 detik', '18 sampai 21', '2 atau 3', 40, 60], d60: ['Sekitar 1 menit', '22 sampai 24', '2 sampai 4', 52, 70], d90: ['Sekitar 1,5 menit', '33 sampai 36', '3 sampai 5', 78, 104], d120: ['Sekitar 2 menit', '44 sampai 48', '4 sampai 6', 105, 138], d180: ['Sekitar 3 menit', '66 sampai 72', '5 sampai 8', 158, 205] };

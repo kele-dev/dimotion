@@ -30,6 +30,7 @@ export const bacaBuku = () => { const S = muatMesin(); try { return S.rapiBuku(b
 // Buku yang gagal ditulis tidak boleh menggagalkan videonya.
 const ubahBuku = f => { try { const b = bacaBuku(); f(b, muatMesin()); tulis(BUKU(), b); } catch (e) { catatSalah('buku cerita', e.message); } };
 export const catatKeBuku = (p, id) => ubahBuku((b, S) => S.catatBuku(b, S.bersih(p), id));
+export const catatTayang = (kunci, n) => { let ada = false; const S = muatMesin(), v = typeof n === 'string' ? S.bacaTayang(n) : n; if (Number.isNaN(v)) throw new Error('Angkanya tidak terbaca. Contohnya 12.345 atau 12 rb.'); ubahBuku((b, S) => { ada = S.isiTayang(b, kunci, v); }); return ada; }; // jumlah tayangan diisi tangan dari Instagram
 export const lupakanSeri = k => ubahBuku(b => { delete b.seri[k]; }); // ceritanya tetap diingat, supaya tidak dibuat dua kali
 
 // ---------- ditinjau: disetujui, atau diminta ulang ----------

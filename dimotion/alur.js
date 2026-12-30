@@ -103,6 +103,9 @@
     // Tiga orang atau lebih berdiri dua lapis: yang di belakang sedikit lebih jauh, di sela yang depan. Jadi kelompoknya rapat dan semua mulut tetap terlihat.
     const j = { 3: 280, 4: 218, 5: 190 }[n] || 168, s = { 3: .94, 4: .88, 5: .82 }[n] || .8; return { x: Array.from({ length: n }, (_, i) => 540 + (i - (n - 1) / 2) * j), s, z: 1, dalam: Array.from({ length: n }, (_, i) => (n % 2 ? i % 2 : (i + 1) % 2) ? 1 : 0) };
   };
+  S.NAIK = 238; // lapis belakang digambar setinggi ini lebih jauh
+  // Siapa yang di belakang: yang paling sedikit bicara. Yang bicara, datang, atau pergi berdiri di depan. Kalau seimbang, yang berkonde tidak di depan orang lain.
+  const lapis = (ad, a) => { const T = ad.tokoh; if (T.length < 3) return; const n = k => k.nama.toLowerCase(), peran = k => a.baris.reduce((v, b) => v + (b.siapa.toLowerCase() === n(k) ? 1 + (b.gerak === 'masuk' || b.gerak === 'keluar' ? 1.5 : 0) + (b.beri ? 1.5 : 0) : (b.beri || '').toLowerCase() === n(k) ? 1.5 : 0), 0) - (k.c.rambut === 'konde' ? .6 : 0), jml = p => T.reduce((v, k, i) => v + (i % 2 === p ? peran(k) : 0), 0) / T.filter((k, i) => i % 2 === p).length, p = jml(1) <= jml(0) ? 1 : 0; T.forEach((k, i) => { k.dalam = i % 2 === p ? 1 : 0; }); };
   // Letak tokoh pada waktu t, dalam piksel dunia. jalur: potongan perjalanannya, urut waktu.
   S.posisi = (k, t) => { let x = k.x; if (!k.jalur) return x; for (const j of k.jalur) { if (t < j.t0) { if (j === k.jalur[0]) x = j.x0; break; } x = lerp(j.x0, j.x1, halus((t - j.t0) / (j.t1 - j.t0))); } return x; };
   S.adaDi = (k, t) => { let a = 0; for (const q of k.tampil) if (t >= q.t) a = q.ke; return a; };
@@ -143,7 +146,7 @@
         const telat = barisku.some(b => b.gerak === 'masuk');
         ad.tokoh.push({ c, nama: n, i, x: tl.x[i], s: tl.s * (c.tinggi || 1), arah, kunci: [{ t: -1, emosi: 'netral', pose: 'santai', benda: 'tanpa' }], tampil: telat ? [] : [{ t: -9, ke: 1 }], lihat: [] }); if (hidup) Object.assign(ad.tokoh[i], { hidup: true, jalur: [], bicara: [], dalam: tl.dalam ? tl.dalam[i] : 0 });
       });
-      if (hidup) ad.hidup = true;
+      if (hidup) { ad.hidup = true; if (tl.dalam) lapis(ad, a); }
       const cari = n => ad.tokoh.find(k => k.nama.toLowerCase() === n.toLowerCase());
       // jalan(k, ke, t): tokoh melangkah ke titik lain. keTepi: titik di luar bingkai, di sisi yang terdekat.
       const adaKini = t => ad.tokoh.filter(l => S.adaDi(l, t));

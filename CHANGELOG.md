@@ -2,6 +2,12 @@
 
 Nomor versi ditahan di 0.1.x selama dimotion masih tahap awal.
 
+## 0.1.8 (30 Desember 2026)
+
+- Belajar dari tayangan: isi jumlah tayangan tiap video di tab Ide, tab Antrean, atau HP. Sesudah 6 video, dimotion condong ke jenis cerita dan pembuka yang paling ditonton, dan separuhnya tetap beragam.
+- Kartunya mengatakan bila videonya masih terlalu sedikit untuk disimpulkan. Pertumbuhan akun dan satu video yang meledak ikut diperhitungkan.
+- Adegan ramai: tidak ada lagi wajah yang tertutup tokoh lain atau tanda tanya. Yang paling banyak bicara berdiri di depan.
+
 ## 0.1.7 (30 Desember 2026)
 
 - Akting: tokoh masuk dan keluar adegan, menoleh ke lawan bicara, maju saat marah, dan menyerahkan barang. Dipilih sendiri dari naskahnya, dan bisa diubah di tab Adegan.

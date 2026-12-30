@@ -13,6 +13,7 @@ Pembuat video cerita kartun tegak (9:16): drama keluarga, tetangga, sekolah, tem
 - **Otomatis penuh:** dimotion mencari ceritanya sendiri tanpa mengulang yang sudah dibuat, atau melanjutkan serinya ke episode berikutnya.
 - **Jadwal harian:** video, sampul, dan caption sudah jadi pada jam pilihanmu, selama komputernya menyala dan dimotion terbuka. Mati sampai kamu menyalakannya.
 - **Pantau dari HP:** tonton, setujui, atau minta ulang dari HP di WiFi yang sama, lewat kode QR. Mati sampai kamu menyalakannya, dan tidak ada yang diunggah.
+- **Belajar dari tayangan:** isi jumlah tayangannya, lalu dimotion condong ke jenis cerita dan pembuka yang paling ditonton. Tidak perlu masuk ke Instagram.
 - **Memeriksa sendiri:** naskah, suara, dan gambarnya diperiksa, lalu yang lemah diulang dengan batas supaya jatah Gemini tidak habis.
 - **Sekali klik:** dari ide sampai MP4, bisa dihentikan dan dilanjutkan.
 - **Naskah dengan 3 pilihan pembuka:** dibaca dan diubah dulu, atau langsung dikerjakan.

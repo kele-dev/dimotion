@@ -1,4 +1,4 @@
-dimotion 0.1.7, versi laptop (30 Desember 2026)
+dimotion 0.1.8, versi laptop (30 Desember 2026)
 Nomor versinya juga tampil di samping nama dimotion di layar.
 Penomorannya dimulai lagi dari 0.1.0, yang lebih baru daripada 1.7.
 
@@ -94,6 +94,14 @@ Akting dan kamera
 - Di tab Naskah: "Sari (senang, rantang, masuk, beri Nenek Ijah): Nek, ini makan siangnya".
 - Proyek lama tampil seperti dulu. Untuk memakai akting baru, buka tab Video, bagian Seri dan
   layar akhir, lalu tekan Pakai akting dan kamera baru.
+
+Belajar dari tayangan
+- Sekitar 3 hari sesudah mengunggah, isi jumlah tayangannya: di tab Ide, di tab Antrean, atau di HP
+  sesudah videonya kamu setujui. Boleh ditulis 12.345, 12 rb, atau 1,2 jt.
+- Sesudah 6 video terisi, sekitar separuh cerita yang dicari sendiri condong ke jenis yang paling
+  ditonton, dan pembuka yang paling ditonton ikut ditawarkan. Sisanya tetap bergantian.
+- 6 sampai 14 video baru petunjuk awal dan bisa saja kebetulan. Kartunya mengatakan itu apa adanya.
+- Angkanya hanya ada di komputer ini. dimotion tidak masuk ke Instagram.
 
 Gambar sisipan dan efek suara
 - Di cerita, gambar besar di layar hampir tidak dipakai. Di video berita atau fakta, gambarnya

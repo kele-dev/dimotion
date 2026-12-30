@@ -21,7 +21,7 @@
     if (c.jenis === 'lebar' || !k) {
       // Yang sedang masuk dihitung di tempat tujuannya, yang pergi di tempat asalnya.
       const d = T.filter(x => S.adaDi(x, u) || S.adaDi(x, Math.min(akhir, u + 1.6))), xs = d.map(x => { const j = x.jalur.filter(y => y.t1 > u && y.t0 < akhir && y.x0 !== y.x1).pop(); return x.i === c.pergi ? S.posisi(x, u) : j ? j.x1 : pos(x); });
-      const judul = al.judulLayar && u < 3, tinggi = Math.max(...d.map(x => (S.tinggiKepala(x.c) + 250) * x.s + (x.dalam ? 176 : 0)), 700), x0 = Math.min(...d.map((x, i) => xs[i] - JARI(x))), x1 = Math.max(...d.map((x, i) => xs[i] + JARI(x)));
+      const judul = al.judulLayar && u < 3, tinggi = Math.max(...d.map(x => (S.tinggiKepala(x.c) + 250) * x.s + (x.dalam ? S.NAIK : 0)), 700), x0 = Math.min(...d.map((x, i) => xs[i] - JARI(x))), x1 = Math.max(...d.map((x, i) => xs[i] + JARI(x)));
       if (ad.latar === 'jendela' && d.length === 1) { o.z = 1.32; o.x = lerp(xs[0], 540, .25); o.y = kepala(d[0]) + 60 / o.z; return o; }
       if (!d.length || ad.latar === 'jendela') { o.x = 540; o.z = 1.05; o.y = d.length ? 905 : 960; return o; }
       const kaki = judul ? 1780 : 1690, atas = judul ? (al.episode ? 590 : 500) : 330; o.z = Math.min(1080 / (x1 - x0 + 64), (kaki - atas) / tinggi, 1.42); o.x = (x0 + x1) / 2; o.y = S.LANTAI + 24 - (kaki - 960) / o.z; o.dalam = true; return o;
@@ -71,7 +71,7 @@
   // Irama 3: teks dialog turun ke bawah dagu yang paling rendah, supaya mulut tokoh pendek tidak tertutup. Dihitung sekali per teks, jadi tidak melompat saat kamera berpindah.
   const tinggiTeks = (al, k) => {
     if (k.y) return k.y; const ad = S.adeganPada(al, k.t0 + .01); let y = 1244;
-    for (const c of ad.kamera) { if (c.t1 <= k.t0 || c.t >= k.t1 || c.jenis === 'sisip' || c.jenis === 'sisipHp') continue; const u = Math.max(k.t0, c.t) + .02, m = S.kamera(ad, u, al); for (const l of ad.tokoh) { if (l.i === m.bahu || !S.adaDi(l, u)) continue; for (let v = u; v < Math.min(k.t1, c.t1); v += .15) if (S.keadaan(ad, l, v).tuju) { y = Math.max(y, 960 + (S.LANTAI - 400 * l.s + 170 - m.y) * m.z + 20 + k.baris.length * 44); break; } const x = 540 + (S.posisi(l, u) + ((m.geser || {})[l.i] || 0) - m.x) * m.z; if (x < 0 || x > W) continue; y = Math.max(y, 960 + (S.LANTAI - (m.dalam && l.dalam && !al.dialog.some(d => d.tokoh === l.i && d.adegan === ad.no && d.t < k.t1 && d.t + d.dur > k.t0) ? 176 : 0) - (S.tinggiKepala(l.c) - 172) * l.s - m.y) * m.z + 34 + k.baris.length * 44); } }
+    for (const c of ad.kamera) { if (c.t1 <= k.t0 || c.t >= k.t1 || c.jenis === 'sisip' || c.jenis === 'sisipHp') continue; const u = Math.max(k.t0, c.t) + .02, m = S.kamera(ad, u, al); for (const l of ad.tokoh) { if (l.i === m.bahu || !S.adaDi(l, u)) continue; for (let v = u; v < Math.min(k.t1, c.t1); v += .15) if (S.keadaan(ad, l, v).tuju) { y = Math.max(y, 960 + (S.LANTAI - 400 * l.s + 170 - m.y) * m.z + 20 + k.baris.length * 44); break; } const x = 540 + (S.posisi(l, u) + ((m.geser || {})[l.i] || 0) - m.x) * m.z; if (x < 0 || x > W) continue; y = Math.max(y, 960 + (S.LANTAI - (m.dalam && l.dalam ? S.NAIK : 0) - (S.tinggiKepala(l.c) - 172) * l.s - m.y) * m.z + 34 + k.baris.length * 44); } }
     return k.y = Math.min(1500, y);
   };
 
@@ -105,13 +105,12 @@
     const dlg = al.dialog.find(d => d.adegan === ad.no && t >= d.t - .02 && t <= d.t + d.dur);
     // yang sedang bicara digambar paling depan
     const urut = ad.tokoh.slice().sort((a, b) => (dlg && dlg.tokoh === a.i ? 1 : 0) - (dlg && dlg.tokoh === b.i ? 1 : 0));
-    const maju = k => { let m = 0; for (const d of al.dialog) if (d.adegan === ad.no && d.tokoh === k.i && !d.hening) m = Math.max(m, Math.min(halus((t - d.t + .2) / .3), 1 - halus((t - d.t - d.dur - .1) / .3))); return clamp(m, 0, 1); }; // yang bicara di lapis belakang melangkah maju supaya wajahnya terlihat
     if (ad.hidup) { // yang berjalan di depan yang berdiri; tokoh di balik bahu paling depan
-      const w = k => { if (c.dalam && k.dalam && maju(k) < .5) return -1; const j = k.jalur.find(q => t >= q.t0 && t < q.t1); return k.i === c.bahu ? 9 : j && Math.abs(j.x1 - j.x0) > 200 ? 2 : dlg && dlg.tokoh === k.i ? 1 : 0; }; urut.sort((a, b) => w(a) - w(b));
+      const w = k => { if (c.dalam && k.dalam) return -1; const j = k.jalur.find(q => t >= q.t0 && t < q.t1); return k.i === c.bahu ? 9 : j && Math.abs(j.x1 - j.x0) > 200 ? 2 : dlg && dlg.tokoh === k.i ? 1 : 0; }; urut.sort((a, b) => w(a) - w(b)); if (o && o.atas !== undefined) urut.push(...urut.splice(urut.findIndex(k => k.i === o.atas), 1)); // hanya untuk pemeriksa wajah tertutup
     }
     for (const k of urut) {
       const milik = dlg && dlg.tokoh === k.i && !dlg.hening, bicara = milik ? clamp(Math.min((t - dlg.t) / .08, (dlg.t + dlg.dur - t) / .08), 0, 1) : 0;
-      const st = S.keadaan(ad, k, t); if (ad.hidup) { if (c.bahu === k.i) Object.assign(st, { x: c.xBahu, dy: c.yBahu, skala: c.sBahu, belakang: true }); else { st.x += c.geser[k.i] || 0; if (c.dalam && k.dalam) { const m = maju(k); st.dy = lerp(-176, 0, m); st.skala = lerp(.95, 1, m); } const temu = u => { if (!u) return null; const [a, b] = u.map(i => ad.tokoh[i]); return { x: (S.posisi(a, t) + (c.geser[a.i] || 0) + S.posisi(b, t) + (c.geser[b.i] || 0)) / 2, y: S.LANTAI - 400 * Math.min(a.s, b.s) - (c.dalam && (a.dalam || b.dalam) ? 80 : 0) }; }; st.tuju = temu(st.tuju); st.tuju0 = temu(st.tuju0); } }
+      const st = S.keadaan(ad, k, t); if (ad.hidup) { if (c.bahu === k.i) Object.assign(st, { x: c.xBahu, dy: c.yBahu, skala: c.sBahu, belakang: true }); else { st.x += c.geser[k.i] || 0; st.tandaAtas = !!c.dalam; if (c.dalam && k.dalam) { st.dy = -S.NAIK; st.skala = .95; } const temu = u => { if (!u) return null; const [a, b] = u.map(i => ad.tokoh[i]); return { x: (S.posisi(a, t) + (c.geser[a.i] || 0) + S.posisi(b, t) + (c.geser[b.i] || 0)) / 2, y: S.LANTAI - 400 * Math.min(a.s, b.s) - (c.dalam && (a.dalam || b.dalam) ? 80 : 0) }; }; st.tuju = temu(st.tuju); st.tuju0 = temu(st.tuju0); } }
       S.gambarTokoh(g, k, st, t, milik ? S.mulut(dlg, t - dlg.t) : [0, .6], bicara);
     }
     if (S.gambarDepan) S.gambarDepan(g, ad.latar, ad.waktu, t);

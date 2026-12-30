@@ -74,3 +74,4 @@ summary{cursor:pointer;font-weight:800;min-height:32px}
 .seri{display:grid;gap:4px;padding:10px 0;border-top:2px solid var(--garis)}.kerjaan h3 small{display:block;font:600 14px/1.4 Nunito,sans-serif}
 .hubung{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;align-items:start}.qr{display:block;width:100%;max-width:280px;border:2.5px solid var(--garis);border-radius:12px}.kodeHp{font:800 26px/1.2 ui-monospace,monospace;letter-spacing:.06em}
 .kotakHp{display:grid;gap:8px}
+.tayang{max-width:260px}.belajar{margin:0;padding-left:18px;display:grid;gap:4px}
