@@ -141,6 +141,9 @@
     desir: (L, R, t) => { derau(L, R, t - .12, .55, 420, 2600, 1.6, .36, 'lewat', .15, .85); },
     detak: (L, R, t) => { derau(L, R, t - .12, .4, 500, 2200, 1.6, .1, 'lewat', .8, .2); for (let k = 0; k < 4; k++) { sapu(L, R, t + .02 + k * .17, .05, k % 2 ? 1500 : 2100, k % 2 ? 1200 : 1700, .16, { redam: 3, naik: .001, pan: k % 2 ? .6 : .4 }); } },
     lonceng: (L, R, t) => { lonceng(L, R, t, 76, .07, 1.2, .4); lonceng(L, R, t + .22, 72, .07, 1.3, .6); },
+    // langkah kaki tokoh yang berjalan, dan barang yang berpindah tangan
+    langkah: (L, R, t, e) => { const n = Math.max(2, Math.round((e && e.lama || .8) / .23)); for (let k = 0; k < n; k++) { const p = e && e.pan !== undefined ? lerp(e.pan, .5, k / n) : .5; sapu(L, R, t + k * .23, .07, 150, 70, .075, { redam: 2.4, naik: .002, pan: p }); derau(L, R, t + k * .23, .045, 1300, 700, 1, .045, 'pukul', p, p); } },
+    serah: (L, R, t) => { derau(L, R, t - .05, .12, 1100, 2300, 1.4, .08, 'lewat', .4, .6); sapu(L, R, t + .03, .09, 300, 210, .08, { redam: 2.2, naik: .002 }); },
     // pengiring gambar sisipan
     naik: (L, R, t) => { for (let k = 0; k < 7; k++) sapu(L, R, t + k * .06, .045, 520 + k * 75, 560 + k * 75, .05, { warna: [1, .3], redam: 1.4, naik: .002 }); lonceng(L, R, t + .46, 91, .08, .7, .5); sapu(L, R, t + .46, .2, 150, 70, .12, { redam: 2, naik: .003 }); },
     kertas: (L, R, t) => { derau(L, R, t, .24, 1300, 4200, 1.3, .17, 'lewat', .85, .45); sapu(L, R, t + .21, .16, 170, 80, .17, { redam: 2.2, naik: .002 }); derau(L, R, t + .21, .07, 2400, 1500, 1, .12, 'pukul'); },
@@ -148,7 +151,7 @@
     pesan: (L, R, t) => { sapu(L, R, t + .42, .09, 520, 860, .17, { warna: [1, .2], redam: 1.2 }); sapu(L, R, t + .52, .12, 780, 1180, .15, { warna: [1, .2], redam: 1.4 }); }
   };
   S.JENIS_EFEK = Object.keys(EFEK);
-  const efek = (L, R, e) => { const s = Math.floor(e.t * SR); if (s < 0) return; if (e.jenis === 'pop') { const n = Math.min(Math.floor(.09 * SR), L.length - s); let f = 0; for (let i = 0; i < n; i++) { const u = i / n; f += TAU * lerp(420, 980, u) / SR; const v = Math.sin(f) * (1 - u) * (1 - u) * .11; L[s + i] += v; R[s + i] += v; } } if (e.jenis === 'kaget') { petik(L, R, e.t, 79, .13, .4, .7); petik(L, R, e.t + .07, 84, .15, .6, .9); petik(L, R, e.t, 55, .13, .5, .8); } if (EFEK[e.jenis]) EFEK[e.jenis](L, R, e.t); };
+  const efek = (L, R, e) => { const s = Math.floor(e.t * SR); if (s < 0) return; if (e.jenis === 'pop') { const n = Math.min(Math.floor(.09 * SR), L.length - s); let f = 0; for (let i = 0; i < n; i++) { const u = i / n; f += TAU * lerp(420, 980, u) / SR; const v = Math.sin(f) * (1 - u) * (1 - u) * .11; L[s + i] += v; R[s + i] += v; } } if (e.jenis === 'kaget') { petik(L, R, e.t, 79, .13, .4, .7); petik(L, R, e.t + .07, 84, .15, .6, .9); petik(L, R, e.t, 55, .13, .5, .8); } if (EFEK[e.jenis]) EFEK[e.jenis](L, R, e.t, e); };
 
   // rekaman: { [id baris]: { pcm } }. simpan: Map untuk suara yang sudah pernah dihitung.
   S.campurSuara = (p, al, rekaman, simpan) => {

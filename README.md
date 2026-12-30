@@ -4,6 +4,8 @@ Pembuat video cerita kartun tegak (9:16): drama keluarga, tetangga, sekolah, tem
 
 > Masih versi awal (0.1.x). Pemasang dan pembuatan videonya diuji otomatis di Windows sebelum tiap rilis, tapi belum banyak dipakai orang, jadi wajar kalau masih ada yang tersendat.
 
+![Potongan video contoh](gambar/cerita.jpg)
+
 ![Layar dimotion](gambar/layar.jpg)
 
 ## Yang bisa dilakukan
@@ -15,7 +17,7 @@ Pembuat video cerita kartun tegak (9:16): drama keluarga, tetangga, sekolah, tem
 - **Sekali klik:** dari ide sampai MP4, bisa dihentikan dan dilanjutkan.
 - **Naskah dengan 3 pilihan pembuka:** dibaca dan diubah dulu, atau langsung dikerjakan.
 - **Cerita berseri:** tokoh dan suaranya tetap, kejadian episode sebelumnya diingat, dan ada layar "Bersambung" di akhir.
-- **Akting dan kamera:** pendengar ikut bereaksi, dan gambarnya berpindah ke wajah yang disindir.
+- **Akting dan kamera:** tokoh masuk, pergi, menoleh ke lawan bicara, dan menyerahkan barang. Gambarnya berpindah ke wajah yang disindir, dan wajah di tepi tidak terpotong.
 - **46 ide cerita:** buatan sendiri, dikelompokkan menurut tempatnya.
 - **Tokoh otomatis:** rupa, suara, emosi, dan latar dipilih dari ceritanya.
 - **Berita dan fakta juga bisa:** topik dari RSS media lengkap dengan sumbernya, angka besar, dan kartu berita di layar.

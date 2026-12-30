@@ -1,4 +1,4 @@
-dimotion 0.1.6, versi laptop (29 Desember 2026)
+dimotion 0.1.7, versi laptop (30 Desember 2026)
 Nomor versinya juga tampil di samping nama dimotion di layar.
 Penomorannya dimulai lagi dari 0.1.0, yang lebih baru daripada 1.7.
 
@@ -84,6 +84,17 @@ Cerita sehari-hari
 - Orang yang ada di adegan tapi tidak bicara ditulis di Naskah: "Hadir: Bu Wati, Sari".
 - Untuk berita, tips, atau fakta, pilih Jenis video di tab Mulai.
 
+Akting dan kamera
+- Tokohnya masuk dan keluar adegan, menoleh ke lawan bicaranya, maju saat marah, dan menyerahkan
+  barang. dimotion memilihnya sendiri dari dialognya, misalnya "Permisi, saya pulang dulu" membuat
+  tokohnya pergi, dan "Ini uang buat Ibu" membuat uangnya berpindah tangan.
+- Kameranya menjaga supaya wajah tidak terpotong, dan mengambil adegan ramai lebih dekat.
+- Mengubahnya: tab Adegan, buka satu dialog, lalu lihat Berjalan, Bicara ke, dan Menyerahkan
+  barang ke. Yang kamu atur sendiri tidak ditimpa.
+- Di tab Naskah: "Sari (senang, rantang, masuk, beri Nenek Ijah): Nek, ini makan siangnya".
+- Proyek lama tampil seperti dulu. Untuk memakai akting baru, buka tab Video, bagian Seri dan
+  layar akhir, lalu tekan Pakai akting dan kamera baru.
+
 Gambar sisipan dan efek suara
 - Di cerita, gambar besar di layar hampir tidak dipakai. Di video berita atau fakta, gambarnya
   muncul saat tokoh menyebut angka, berita, atau isi HP.
@@ -94,7 +105,6 @@ Gambar sisipan dan efek suara
      [HP: Ada login baru | Keamanan akun]
      [Chat: isi pesan | nama pengirim]
 - Kalau efek suaranya terlalu ramai, kecilkan di tab Suara.
-- Proyek lama tetap sama. Untuk memakai irama cerita yang baru, buka tab Video.
 
 Topik berita
 - Di bagian bawah tab Ide, buka Dari berita teknologi. Isinya dari RSS Antara, CNN Indonesia, Jagat Review,

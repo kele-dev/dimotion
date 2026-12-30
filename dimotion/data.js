@@ -2,7 +2,7 @@
 // Berkas ini tidak menyentuh halaman, jadi bisa dipakai di peramban maupun di Node.
 (function (root) {
   const S = root.dimotion = root.dimotion || {};
-  S.VERSI = '0.1.6'; S.TANGGAL_VERSI = '29 Desember 2026';
+  S.VERSI = '0.1.7'; S.TANGGAL_VERSI = '30 Desember 2026';
 
   // Pilihan saat AI menulis naskah. PANJANG: [tulisan di layar, jumlah baris, jumlah adegan, detik paling pendek, paling panjang]
   S.PANJANG = { d15: ['Sekitar 15 detik', '5 sampai 6', '1', 12, 19], d30: ['Sekitar 30 detik', '11 sampai 12', '1 atau 2', 25, 36], d50: ['40 sampai 60 detik', '18 sampai 21', '2 atau 3', 40, 60], d60: ['Sekitar 1 menit', '22 sampai 24', '2 sampai 4', 52, 70], d90: ['Sekitar 1,5 menit', '33 sampai 36', '3 sampai 5', 78, 104], d120: ['Sekitar 2 menit', '44 sampai 48', '4 sampai 6', 105, 138], d180: ['Sekitar 3 menit', '66 sampai 72', '5 sampai 8', 158, 205] };
@@ -130,6 +130,7 @@
     angkat: ['Angkat tangan', 'hore', 'tangan ke atas'],
     lambai: ['Melambai', 'dadah', 'halo'],
     mohon: ['Memohon', 'memohon', 'maaf'],
+    ulur: ['Mengulurkan tangan', 'menyodorkan', 'ulurkan tangan'],
     dekap: ['Mendekap', 'dekap', 'memeluk barang', 'tangan di dada'],
     bisik: ['Berbisik', 'berbisik', 'bisik-bisik'],
     usap: ['Mengusap mata', 'usap mata', 'usap air mata'],
@@ -155,8 +156,8 @@
   S.EFEK = { tanpa: ['Tanpa efek'], pop: ['Pop'], dentang: ['Dentang kaget', 'dentang'], ting: ['Ting', 'ide'], kilau: ['Kilau', 'gemerlap'], tanya: ['Nada tanya'], boing: ['Boing', 'pegas'], dentum: ['Dentuman', 'gebrak'], merinding: ['Merinding', 'horor'], gores: ['Piringan digores', 'gores'], benar: ['Ting tung', 'benar'], salah: ['Tetot', 'salah'], drum: ['Drum lucu', 'ba dum tss'], trombon: ['Trombon sedih', 'trombon'], jangkrik: ['Jangkrik', 'krik krik'], tegang: ['Dum dum dum', 'jeng jeng'] };
   S.EFEK_AKHIR = { drum: .5, trombon: .75, jangkrik: .5, tegang: .7 }; // dibunyikan sesudah kalimatnya selesai, dengan jeda tambahan sekian detik
   S.EFEK_ADEGAN = { tanpa: ['Tanpa efek'], desir: ['Desir angin'], detak: ['Detak jam'], lonceng: ['Lonceng'] };
-  S.KAMERA = { otomatis: ['Otomatis', 'auto'], lebar: ['Lebar', 'jauh'], sedang: ['Sedang'], dekat: ['Dekat', 'close up', 'closeup'], sangat: ['Sangat dekat', 'zoom'] };
-  S.GERAK = { diam: ['Tetap'], masuk: ['Masuk', 'datang'], keluar: ['Keluar', 'pergi'] };
+  S.KAMERA = { otomatis: ['Otomatis', 'auto'], lebar: ['Lebar', 'jauh'], sedang: ['Sedang'], dekat: ['Dekat', 'close up', 'closeup'], sangat: ['Sangat dekat', 'zoom'], berdua: ['Berdua'], bahu: ['Dari balik bahu', 'balik bahu'] };
+  S.GERAK = { diam: ['Tetap'], masuk: ['Masuk', 'datang'], keluar: ['Keluar', 'pergi'], hampiri: ['Menghampiri', 'mendekat', 'maju'], mundur: ['Mundur', 'menjauh'] };
 
   S.KEPALA = { bulat: 'Bulat', lonjong: 'Lonjong', kotak: 'Kotak tumpul' };
   S.RAMBUT = { pendek: 'Pendek', belah: 'Belah samping', jambul: 'Jambul', ikal: 'Ikal', bob: 'Bob', panjang: 'Panjang', kuncir: 'Kuncir', cepol: 'Dua cepol', konde: 'Konde', kepang: 'Kepang dua', hijab: 'Hijab', peci: 'Peci', topi: 'Topi', botak: 'Botak' };
@@ -196,7 +197,7 @@
   };
 
   let nomor = 0;
-  const barisBaru = o => Object.assign({ id: 'b' + Date.now().toString(36) + (nomor++).toString(36), siapa: '', teks: '', emosi: '', pose: '', benda: '', kamera: '', gerak: '', sisip: '', sisipTeks: '', sisipKet: '', efek: '' }, o);
+  const barisBaru = o => Object.assign({ id: 'b' + Date.now().toString(36) + (nomor++).toString(36), siapa: '', teks: '', emosi: '', pose: '', benda: '', kamera: '', gerak: '', ke: '', beri: '', sisip: '', sisipTeks: '', sisipKet: '', efek: '' }, o);
   S.barisBaru = barisBaru;
 
   // Naskah teks menjadi adegan. Format:
@@ -248,7 +249,8 @@
       if (BUKAN_TOKOH.test(b.siapa)) b.siapa = 'Narator';
       if (tag) for (const kata of tag.split(/[,|]/)) {
         const k = [['emosi', S.EMOSI], ['pose', S.POSE], ['benda', S.BENDA], ['kamera', S.KAMERA], ['gerak', S.GERAK], ['efek', S.EFEK]].find(([f, d]) => { const v = S.cari(d, kata); if (v) { b[f] = v; (b.asal = b.asal || {})[f] = 't'; } return v; });
-        if (!k && kata.trim()) asing.push(kata.trim());
+        const q = k ? null : /^\s*(?:(memberi|beri|menyerahkan|serahkan|kasih|menyodorkan)\s+(?:ke\s+|kepada\s+)?|(?:ke|kepada|menoleh ke|bicara ke)\s+)(.{1,28}?)\s*$/i.exec(kata); if (q) { const f = q[1] ? 'beri' : 'ke'; b[f] = /^(penonton|kamera)$/i.test(q[2]) ? 'penonton' : q[2]; (b.asal = b.asal || {})[f] = 't'; }
+        else if (!k && kata.trim()) asing.push(kata.trim());
       }
       buka().baris.push(b);
     }
@@ -259,7 +261,7 @@
     const kepala = '# ' + S.LATAR[a.latar][0] + ', ' + S.WAKTU[a.waktu][0].toLowerCase();
     const hadir = a.hadir.length ? ['Hadir: ' + a.hadir.join(', ')] : [];
     return [kepala].concat(hadir, a.baris.map(b => {
-      const tag = [b.emosi && S.EMOSI[b.emosi].label, b.pose && S.POSE[b.pose][0], b.benda && b.benda !== 'tanpa' && S.BENDA[b.benda][0], b.kamera && b.kamera !== 'otomatis' && S.KAMERA[b.kamera][0], b.gerak && b.gerak !== 'diam' && S.GERAK[b.gerak][0], b.efek && S.EFEK[b.efek][0]].filter(Boolean).join(', ').toLowerCase();
+      const tag = [b.emosi && S.EMOSI[b.emosi].label, b.pose && S.POSE[b.pose][0], b.benda && b.benda !== 'tanpa' && S.BENDA[b.benda][0], b.kamera && b.kamera !== 'otomatis' && S.KAMERA[b.kamera][0], b.gerak && b.gerak !== 'diam' && S.GERAK[b.gerak][0], b.efek && S.EFEK[b.efek][0]].filter(Boolean).map(x => x.toLowerCase()).concat(b.beri ? 'beri ' + b.beri : [], b.ke ? 'ke ' + b.ke : []).join(', ');
       const sisip = b.sisip && b.sisip !== 'tanpa' && b.sisipTeks ? '\n[' + { angka: 'Angka', berita: 'Berita', hp: 'HP', chat: 'Chat' }[b.sisip] + ': ' + [b.sisipTeks, b.sisipKet].filter(Boolean).map(x => x.replace(/[|()\[\]\n]/g, ' ')).join(' | ') + ']' : '';
       return b.siapa + (tag ? ' (' + tag + ')' : '') + ': ' + b.teks + sisip;
     })).join('\n');
@@ -288,25 +290,25 @@ Bu Ratmi (sinis, kipas-kipas): Loh, Sari bawa apa malam-malam?
 Bu Ratmi (kaget, tutup mulut): Itu kan rantang hijauku!
 
 # Jalan kampung, siang
-Hadir: Bu Wati, Bu Ratmi, Sari, Pak Darmo
+Hadir: Bu Wati, Bu Ratmi, Pak Darmo, Sari
 Bu Ratmi (sinis, berbisik): Rantangku hilang tiga hari, Bu Wati
 Bu Wati (kaget): Astaga, siapa yang tega?
 Bu Ratmi (sinis, kipas-kipas): Itu, yang jalan sambil nunduk
-Sari (bingung): Maksudnya saya, Bu?
+Sari (bingung, masuk): Maksudnya saya, Bu?
 Bu Ratmi (marah, tolak pinggang): Semalam kamu bawa ke mana?
 Sari (menahan tangis, dekap): Saya nggak bisa bilang, Bu
 Pak Darmo (bingung): Kenapa nggak bisa, Sari?
-Sari (menahan tangis): ...
+Sari (sedih, keluar): Permisi, saya pulang dulu
 
 # Teras rumah, sore
 Hadir: Sari, Nenek Ijah
-Nenek Ijah (senang, rantang): Masakanmu habis lagi, Nak
-Sari (sedih, berbisik): Jangan bilang siapa-siapa ya, Nek
-Nenek Ijah (bingung, amplop): Lalu surat di dasar rantang ini?
+Sari (senang, rantang, masuk, beri Nenek Ijah): Nek, ini makan siangnya
+Nenek Ijah (senang): Masakanmu selalu habis, Nak
+Nenek Ijah (bingung, amplop, beri Sari): Tapi surat di dasarnya ini buat siapa?
 Sari (kaget): Surat apa, Nek?
 Narator: Rantang itu ternyata tidak pernah benar-benar kosong`;
 
   // Tokoh video contoh selalu memakai rupa bawaannya.
   const bawaan = () => S.TOKOH_AWAL.map(c => { const o = Object.assign({}, c, { aks: c.aks.slice(), asal: {} }); for (const k of S.RUPA || []) o.asal[k] = 'p'; return [c.name.toLowerCase(), o]; });
-  S.proyekBaru = (teks) => S.lengkapiTokoh({ v: 1, judul: teks ? 'Tanpa judul' : 'Rantang hijau yang hilang', seri: teks ? '' : 'Rumah Nomor 7', episode: 1, akhir: teks ? '' : 'bersambung', irama: 2, bentuk: teks ? '' : 'cerita', akun: '@kele.dev', musik: teks ? 'hangat' : 'tegang', volMusik: .5, tempo: 1, tokoh: [], adegan: S.bacaNaskah(teks || S.CONTOH).adegan }, teks || !S.tebakTokoh ? null : Object.fromEntries(bawaan()));
+  S.proyekBaru = (teks) => S.lengkapiTokoh({ v: 1, judul: teks ? 'Tanpa judul' : 'Rantang hijau yang hilang', seri: teks ? '' : 'Rumah Nomor 7', episode: 1, akhir: teks ? '' : 'bersambung', irama: 3, bentuk: teks ? '' : 'cerita', akun: '@kele.dev', musik: teks ? 'hangat' : 'tegang', volMusik: .5, tempo: 1, tokoh: [], adegan: S.bacaNaskah(teks || S.CONTOH).adegan }, teks || !S.tebakTokoh ? null : Object.fromEntries(bawaan()));
 })(typeof globalThis !== 'undefined' ? globalThis : window);

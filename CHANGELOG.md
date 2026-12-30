@@ -2,6 +2,15 @@
 
 Nomor versi ditahan di 0.1.x selama dimotion masih tahap awal.
 
+## 0.1.7 (30 Desember 2026)
+
+- Akting: tokoh masuk dan keluar adegan, menoleh ke lawan bicara, maju saat marah, dan menyerahkan barang. Dipilih sendiri dari naskahnya, dan bisa diubah di tab Adegan.
+- Kamera: wajah di tepi layar tidak terpotong lagi, adegan ramai diambil lebih dekat, dan ada gambar berdua serta dari balik bahu.
+- Kelompok berdiri dua lapis, dan yang bicara melangkah maju supaya wajahnya terlihat.
+- Teks dialog turun bila akan menutupi mulut tokoh yang pendek atau barang yang diserahkan.
+- Suara langkah kaki dan serah terima barang.
+- Proyek lama tampil sama seperti sebelumnya. Akting barunya bisa dinyalakan di tab Video.
+
 ## 0.1.6 (29 Desember 2026)
 
 - Pantau dari HP: tonton hasilnya, setujui, minta ulang dengan catatan, simpan video, dan salin caption dari HP di WiFi yang sama. Mati sampai dinyalakan di tab Antrean.
