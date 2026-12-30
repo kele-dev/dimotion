@@ -8,11 +8,20 @@
 - Users: Solo Indonesian-speaking creators using a laptop, optionally reviewing on a phone.
 - Risk tier: prototype
 - Must not fail: Keyless creation, recovery without retyping or duplicate paid work, protection of projects, keys and rendered videos.
-- Success measure: Creators can find the keyless route, operate the editor across screen sizes and input methods, recover interrupted work, and understand why an opening is suggested.
+- Success measure: Creators can publish a consistent series while retaining control of cost and quality, from a guided first export to evidence-based iteration.
 - Out of scope: Automatic publishing, social account integration, replacing the renderer and paid tests.
 - Constraints: Keep the current HTML/CSS/JS stack. Include readiness, recovery, quota and feedback in UI/UX work.
 
 ## Targets
+| ID | Target | Kind | Verify / Signal | Status | Evidence |
+|----|--------|------|-----------------|--------|----------|
+| G6 | Make the first export self-explanatory | quality | With a fresh profile and installed tools, paste dialogue and find the MP4, cover and caption in at most three clicks without an AI key | unmet | pending |
+| G7 | Understand the budget before running production | capability | For batches of 1 and 5, show providers, estimated usage and data sent before starting. Cancelling makes zero production requests | unmet | pending |
+| G8 | Keep series continuity under creator control | capability | Preview the recap and returning cast before the next episode and undo unintended appearance or voice changes before rendering | unmet | pending |
+| G9 | Compare revisions on a phone without losing versions | capability | Show the original, revised video and revision note. Selecting the original triggers neither a new render nor new cost | unmet | pending |
+| G10 | Compare opening experiments within one series | capability | Compare two opening types by sample count and median views. Do not declare a winner if either has fewer than two samples | unmet | pending |
+
+## Completed targets — cycle 001
 | ID | Target | Kind | Verify / Signal | Status | Evidence |
 |----|--------|------|-----------------|--------|----------|
 | G1 | Discover the manual route to MP4 without an AI key | capability | From a fresh editor find own script, preview and MP4 controls without credentials | met | Cycle 001: Fresh keyless editor → manual dialog → preview → enabled MP4 action. |
@@ -22,6 +31,7 @@
 | G5 | Learn from earlier episodes | capability | Below six view-count entries show missing data; after six show a justified opening suggestion and let creators choose or experiment | met | Cycle 001: 0/5/6 observations tested, including ties, absent matches, a median and manual override. |
 
 ## Sources
+- G6–G10 and revised success measure: user selection after cycle 001, 2026-12-30; README.md:14-26, CHANGELOG.md:7-17, dimotion/produksi.mjs:50.
 - Purpose, users and risk: README.md:3-5, README.md:14-20; user confirmation 2026-12-30.
 - Must not fail, scope and constraints: README.md:43, dimotion/produksi.mjs:2, user confirmation 2026-12-30.
 - Success and targets: first local setup session, dimotion/aplikasi.js:300-313, CHANGELOG.md:15-17, user confirmation 2026-12-30.
@@ -35,3 +45,9 @@
 | 2026-12-30 | 001 | Target G3 | unmet | met |
 | 2026-12-30 | 001 | Target G4 | unmet | met |
 | 2026-12-30 | 001 | Target G5 | unmet | met |
+| 2026-12-30 | 001 | Success measure | Creators can find the keyless route, operate the editor across screen sizes and input methods, recover interrupted work, and understand why an opening is suggested. | Creators can publish a consistent series while retaining control of cost and quality, from a guided first export to evidence-based iteration. |
+| 2026-12-30 | 001 | Target G6 | unset | Make the first export self-explanatory (unmet) |
+| 2026-12-30 | 001 | Target G7 | unset | Understand the budget before running production (unmet) |
+| 2026-12-30 | 001 | Target G8 | unset | Keep series continuity under creator control (unmet) |
+| 2026-12-30 | 001 | Target G9 | unset | Compare revisions on a phone without losing versions (unmet) |
+| 2026-12-30 | 001 | Target G10 | unset | Compare opening experiments within one series (unmet) |
