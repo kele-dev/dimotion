@@ -1,6 +1,6 @@
 # Uji di Windows sungguhan (dijalankan GitHub Actions): pasang lewat "Pasang dimotion.bat" seperti orang biasa,
 # buka lewat pintasan, buat satu video, lalu perbarui sendiri dari rilis. Tanpa kunci Gemini.
-import glob, json, os, re, shutil, subprocess, sys, time, urllib.request, zipfile
+import glob, json, os, re, shutil, subprocess, sys, threading, time, urllib.request
 from winpty import PtyProcess
 
 ZIP, BUKTI = sys.argv[1], os.path.abspath(sys.argv[2]); os.makedirs(BUKTI, exist_ok=True)
@@ -27,15 +27,20 @@ def tunggu(f, detik, jeda=1):
     return None
 def potret(nama): # gambar layar Windows, untuk melihat jendela dan pertanyaannya
     print(ps("Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $g=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($g).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $g.Save('" + os.path.join(BUKTI, nama + '.png') + "')"))
-def jalankan(bat, jawab, batas=600): # jendela perintah sungguhan, dijawab sesuai pertanyaannya
+POLA = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07')
+def jalankan(bat, jawab, batas=420): # jendela perintah sungguhan, dijawab sesuai pertanyaannya
     os.makedirs('C:\\uji', exist_ok=True); open('C:\\uji\\klik.cmd', 'w').write('@call "' + bat + '"\n') # seperti diklik dua kali, walau jalurnya berisi spasi
-    p = PtyProcess.spawn(['cmd.exe', '/c', 'C:\\uji\\klik.cmd'], cwd=os.path.dirname(bat), dimensions=(40, 160), env=LINGKUNGAN); teks = ''; t = time.time(); jawab = list(jawab)
+    p = PtyProcess.spawn(['cmd.exe', '/c', 'C:\\uji\\klik.cmd'], cwd=os.path.dirname(bat), dimensions=(40, 160), env=LINGKUNGAN); t = time.time(); jawab = list(jawab); isi = []
+    def baca(): # dibaca terpisah, karena pembacaannya bisa menunggu selamanya sesudah jendelanya ditutup
+        try:
+            while True: isi.append(p.read(4096))
+        except Exception: pass
+    threading.Thread(target=baca, daemon=True).start(); lihat = 0
     while p.isalive() and time.time() - t < batas:
-        try: teks += p.read(4096)
-        except EOFError: break
-        bersih = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07', '', teks)
-        if jawab and jawab[0][0] in bersih[jalankan.i:]: jalankan.i = bersih.index(jawab[0][0], jalankan.i) + len(jawab[0][0]); time.sleep(.5); p.write(jawab.pop(0)[1])
-    return re.sub(r'\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07', '', teks), jawab
+        time.sleep(.3); bersih = POLA.sub('', ''.join(isi))
+        if jawab and jawab[0][0] in bersih[lihat:]: lihat = bersih.index(jawab[0][0], lihat) + len(jawab[0][0]); print('menjawab:', jawab[0][0], round(time.time() - t), 'detik', flush=True); time.sleep(.5); p.write(jawab.pop(0)[1])
+    if p.isalive(): print('masih berjalan sesudah', batas, 'detik'); p.terminate(force=True)
+    return POLA.sub('', ''.join(isi)), jawab
 
 print(ps('(Get-CimInstance Win32_OperatingSystem).Caption + " " + [Environment]::OSVersion.Version + ", " + (Get-Culture).Name'))
 # komputer uji sudah punya Node.js; disembunyikan supaya pemasangnya mengambil sendiri seperti di laptop baru
@@ -44,7 +49,7 @@ cek('Node.js bawaan disembunyikan', shutil.which('node', path=LINGKUNGAN['PATH']
 
 unduhan = os.path.join(RUMAH, 'Downloads', 'dimotion laptop'); shutil.rmtree(unduhan, ignore_errors=True)
 print(ps(f"Expand-Archive -LiteralPath '{os.path.abspath(ZIP)}' -DestinationPath '{unduhan}'")); bat = os.path.join(unduhan, 'Pasang dimotion.bat')
-jalankan.i = 0; t0 = time.time()
+t0 = time.time()
 teks, sisa = jalankan(bat, [('Tekan Y untuk ya', 'Y'), ('Tekan Enter untuk ya, atau ketik t', '\r'), ('Buka dimotion sekarang?', '\r'), ('any key', '\r')])
 open(os.path.join(BUKTI, 'pasang.txt'), 'w', encoding='utf8').write(teks); print(teks[-3000:])
 cek('pemasang selesai, semua pertanyaannya terjawab', not sisa and 'Selesai.' in teks, sisa); print('lama pemasangan', round(time.time() - t0), 'detik')
