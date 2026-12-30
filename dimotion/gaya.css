@@ -1,7 +1,7 @@
 @font-face{font-family:"Baloo 2";font-weight:100 900;src:url(huruf/baloo2.woff2) format("woff2")}
 @font-face{font-family:Nunito;font-weight:400 700;src:url(huruf/nunito-600.woff2) format("woff2")}
 @font-face{font-family:Nunito;font-weight:701 900;src:url(huruf/nunito-800.woff2) format("woff2")}
-:root{color-scheme:light dark;--bg:light-dark(#ffcf5c,#2b2033);--kartu:light-dark(#fffdf8,#3b2d47);--isi:light-dark(#fff,#2b2033);--ink:light-dark(#2b2033,#fff3e2);--garis:light-dark(#2b2033,#8f7ba3);--redup:light-dark(#66566f,#c9b9d6);--aksen:light-dark(#d8432e,#ff8a73);--diAksen:light-dark(#fff,#2b2033);--pilih:light-dark(#ffe9b0,#574267)}
+:root{color-scheme:light dark;--bg:light-dark(#ffcf5c,#2b2033);--kartu:light-dark(#fffdf8,#3b2d47);--isi:light-dark(#fff,#2b2033);--ink:light-dark(#2b2033,#fff3e2);--garis:light-dark(#2b2033,#8f7ba3);--redup:light-dark(#66566f,#c9b9d6);--aksen:light-dark(#a83120,#ff8a73);--diAksen:light-dark(#fff,#2b2033);--pilih:light-dark(#ffe9b0,#574267)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
