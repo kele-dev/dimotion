@@ -20,8 +20,13 @@
     </div>
   </section>
   <section id="kerja">
-    <nav role="tablist" id="tab">
-      <button role="tab" data-tab="mulai">Mulai</button><button role="tab" data-tab="ide">Ide</button><button role="tab" data-tab="antrean" hidden>Antrean</button><button role="tab" data-tab="adegan">Adegan</button><button role="tab" data-tab="naskah">Naskah</button><button role="tab" data-tab="tokoh">Tokoh</button><button role="tab" data-tab="suara">Suara</button><button role="tab" data-tab="video">Video</button>
+    <nav id="tab" aria-label="Menu editor">
+      <div class="menu" role="group" aria-label="Menu utama">
+        <button data-tab="mulai">Mulai</button><button data-tab="edit">Edit</button><button data-tab="video">Video</button><button data-tab="antrean" hidden>Antrean</button>
+      </div>
+      <div class="menu" id="alatEdit" role="group" aria-label="Alat edit" hidden>
+        <button data-tab="adegan">Adegan</button><button data-tab="naskah">Naskah</button><button data-tab="tokoh">Tokoh</button><button data-tab="suara">Suara</button>
+      </div>
     </nav>
     <div id="panel"></div>
   </section>
