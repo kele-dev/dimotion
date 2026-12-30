@@ -326,7 +326,7 @@
   };
   const kolomNaskah = () => {
     const asal = S.tulisNaskah(p), d = kini.naskah;
-    return `<textarea id="teksNaskah" rows="16" spellcheck="false">\n${esc(d ? d.teks : asal)}</textarea>
+    return `<textarea id="teksNaskah" aria-labelledby="judulNaskah" aria-describedby="petunjukNaskah" rows="16" spellcheck="false">\n${esc(d ? d.teks : asal)}</textarea>
       <div id="infoManual" class="ingat" ${d ? '' : 'hidden'}><p>${d && d.asal !== asal ? 'Proyek berubah. Periksa draf lama ini sebelum menerapkannya.' : 'Draf belum diterapkan.'}</p><button data-aksi="buangDraf">Kembali ke naskah proyek</button></div>`;
   };
   const simpanDraf = () => { try { localStorage.setItem(DRAF, JSON.stringify({ cara: kini.cara, ide: kini.ide, panjang: kini.panjang, nada: kini.nada, ajakan: kini.ajakan, bentuk: kini.bentuk, akhir: kini.akhir, sumber: kini.sumber, topik: kini.topik, mutuAntre: kini.mutuAntre, ke: kini.ke, versi: kini.versi })); } catch (e) { } };
@@ -381,7 +381,7 @@
       <div class="kisi">${pilih('Latar', `adegan.${i}.latar`, S.LATAR, a.latar)}${pilih('Waktu', `adegan.${i}.waktu`, S.WAKTU, a.waktu)}<label>Urutan dari kiri<input data-ubah="adegan.${i}.hadir" value="${esc(S.hadir(a).join(', '))}"></label>${i ? pilih('Bunyi pergantian adegan', `adegan.${i}.efek`, S.EFEK_ADEGAN, a.efek || 'tanpa') : ''}</div>
       ${a.baris.map((b, j) => barisHtml(a, b, i, j)).join('')}
       <button data-aksi="tambahBaris" data-i="${i}">Tambah dialog</button></article>`).join('') + '<button data-aksi="tambahAdegan">Tambah adegan</button>',
-    naskah: () => `<div class="kartu"><h2>Naskah</h2><p class="redup">Tempel naskahmu di sini. Setiap # membuka adegan baru, dan tanda kurung mengatur emosi, gerak tangan, benda, kamera, atau efek suara. Gambar sisipan ditulis di bawah dialognya, misalnya [Angka: 9,4 juta | akun bocor].</p>${kolomNaskah()}<div class="jajar"><button class="utama" data-aksi="terapkan">Pakai naskah ini</button><button data-aksi="salinFormat">Salin petunjuk untuk AI</button></div></div>
+    naskah: () => `<div class="kartu"><h2 id="judulNaskah">Naskah</h2><p id="petunjukNaskah" class="redup">Tempel naskahmu di sini. Setiap # membuka adegan baru, dan tanda kurung mengatur emosi, gerak tangan, benda, kamera, atau efek suara. Gambar sisipan ditulis di bawah dialognya, misalnya [Angka: 9,4 juta | akun bocor].</p>${kolomNaskah()}<div class="jajar"><button class="utama" data-aksi="terapkan">Pakai naskah ini</button><button data-aksi="salinFormat">Salin petunjuk untuk AI</button></div></div>
       <details class="kartu"><summary>Kata yang bisa dipakai di tanda kurung</summary><pre>${esc(kamus())}</pre></details>`,
     tokoh: () => p.tokoh.map((c, i) => `<article class="kartu tokoh"><canvas width="240" height="340" data-tokoh="${i}" aria-label="Gambar ${esc(c.name)}"></canvas><div class="rinci" style="border:0;padding:0"><div class="jajar"><label class="tumbuh">Nama<input data-ubah="tokoh.${i}.name" value="${esc(c.name)}" maxlength="28"></label><button class="kecil" data-aksi="hapusTokoh" data-i="${i}">Hapus</button></div>
       <div class="kisi">${pilih('Jenis', `tokoh.${i}.jenis`, S.JENIS, c.jenis, 'Bebas')}${pilih('Usia', `tokoh.${i}.usia`, S.USIA, c.usia, 'Bebas')}</div><div class="jajar"><button data-aksi="rupaLain" data-i="${i}">Rupa lain</button></div>
