@@ -2,6 +2,15 @@
 
 Nomor versi ditahan di 0.1.x selama dimotion masih tahap awal.
 
+## 0.1.9 (30 Desember 2026)
+
+- Suara ElevenLabs sebagai pilihan di samping Gemini. Kuncinya diisi di tab Mulai, tepat di bawah kunci Gemini, dan disimpan hanya di komputermu. Naskah tetap ditulis Gemini.
+- Suara tiap tokoh dipilihkan menurut jenis dan usianya dari suara yang bisa dipakai akunmu, tetap sama di episode berikutnya, dan bisa diganti di tab Tokoh.
+- Pilihan layanannya berlaku untuk sekali klik, seri, jadwal harian, minta ulang dari HP, dan pemeriksaan suara sendiri.
+- Sisa jatah dan perkiraan huruf tiap video ditampilkan. dimotion berhenti sebelum jatahnya terlewati, dan tidak pernah membeli atau mengganti paket.
+- Kalau penyebabnya batas paket ElevenLabs, dimotion mengatakannya. Suara yang sudah dihapus dari ElevenLabs diganti sendiri dengan yang mirip.
+- Cerita baru tidak lagi bisa berjenis sama tiga kali berturut-turut.
+
 ## 0.1.8 (30 Desember 2026)
 
 - Belajar dari tayangan: isi jumlah tayangan tiap video di tab Ide, tab Antrean, atau HP. Sesudah 6 video, dimotion condong ke jenis cerita dan pembuka yang paling ditonton, dan separuhnya tetap beragam.

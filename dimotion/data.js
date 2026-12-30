@@ -2,7 +2,7 @@
 // Berkas ini tidak menyentuh halaman, jadi bisa dipakai di peramban maupun di Node.
 (function (root) {
   const S = root.dimotion = root.dimotion || {};
-  S.VERSI = '0.1.8'; S.TANGGAL_VERSI = '30 Desember 2026';
+  S.VERSI = '0.1.9'; S.TANGGAL_VERSI = '30 Desember 2026';
 
   // Pilihan saat AI menulis naskah. PANJANG: [tulisan di layar, jumlah baris, jumlah adegan, detik paling pendek, paling panjang]
   S.PANJANG = { d15: ['Sekitar 15 detik', '5 sampai 6', '1', 12, 19], d30: ['Sekitar 30 detik', '11 sampai 12', '1 atau 2', 25, 36], d50: ['40 sampai 60 detik', '18 sampai 21', '2 atau 3', 40, 60], d60: ['Sekitar 1 menit', '22 sampai 24', '2 sampai 4', 52, 70], d90: ['Sekitar 1,5 menit', '33 sampai 36', '3 sampai 5', 78, 104], d120: ['Sekitar 2 menit', '44 sampai 48', '4 sampai 6', 105, 138], d180: ['Sekitar 3 menit', '66 sampai 72', '5 sampai 8', 158, 205] };
@@ -55,6 +55,13 @@
   ].map(([n, j, k]) => [n, [n + ' (' + (j === 'L' ? 'laki-laki' : 'perempuan') + ', ' + k + ')', j]]));
   S.MODEL_SUARA = { 'gemini-3.8-flash-tts': 'Gemini Flash, paling bagus', 'gemini-3.8-flash-lite-tts': 'Gemini Flash-Lite, lebih murah' };
   S.CARA_SUARA = { hemat: 'Hemat jatah: banyak dialog sekali minta', satu: 'Satu per satu: paling rapi, butuh akun berbayar' };
+  // ElevenLabs: hanya di versi laptop. Daftar suaranya dibaca dari akun pemakai, jadi tidak ada nama suara yang ditulis di sini.
+  S.LAYANAN_SUARA = { gemini: 'Gemini', eleven: 'ElevenLabs' };
+  S.MODEL_ELEVEN = { eleven_v4: 'Eleven v4, paling hidup', eleven_v4_turbo: 'Eleven v4 Turbo, setengah biaya' };
+  S.hurufEleven = (model, n) => Math.ceil(n * (model === 'eleven_v4_turbo' ? .5 : 1)); // huruf yang dipotong dari jatah
+  S.kiraHuruf = panjang => { const r = S.PANJANG[panjang] || S.PANJANG.d50; return Math.round((r[3] + r[4]) / 2 * 11.5 / 50) * 50; }; // sekitar 11 huruf per detik, sedikit lebih dengan tanda emosi
+  const TANDA_ELEVEN = { senang: '[happy] ', tawa: '[laughing] ', sedih: '[sad] ', nangis: '[crying] ', tahan: '[sad] ', marah: '[angry] ', kaget: '[surprised] ', capek: '[sighs] ', sinis: '[sarcastic] ' };
+  S.tanpaTanda = t => String(t || '').replace(/<[^>]*>|\[[^\]]*\]/g, ' '); // tanda suara seperti <laugh> dan [laughing] bukan kata yang diucapkan
   const GAYA_EMOSI = { netral: 'natural', senang: 'cheerful, smiling', tawa: 'laughing while talking', sedih: 'sad, soft voice', nangis: 'crying, voice trembling', tahan: 'holding back tears, quiet trembling voice', marah: 'angry, raised voice', kaget: 'shocked, high energy', bingung: 'confused, hesitant', capek: 'exhausted, low energy', sinis: 'sarcastic, dry', malu: 'embarrassed, awkward', takut: 'scared, breathless' };
   const TANDA_EMOSI = { tawa: '<laugh> ', kaget: '<gasp> ', capek: '<sigh> ' };
   S.suaraBawaan = c => { const d = { raka: 'Puck', sari: 'Kore', 'pak darmo': 'Algenib', 'bu wati': 'Sulafat', 'bu ratmi': 'Pulcherrima', 'nenek ijah': 'Gacrux', dimas: 'Iapetus', nayla: 'Leda' }[c.name.toLowerCase()]; if (d) return d; const j = c.nada < 1.2 ? 'L' : 'P', n = Object.keys(S.SUARA_API).filter(k => S.SUARA_API[k][1] === j); let h = 0; for (const x of c.name) h = (h * 31 + x.charCodeAt(0)) >>> 0; return n[h % n.length]; };
@@ -65,13 +72,14 @@
     const c = b.siapa === 'Narator' ? null : S.tokoh(p, b.siapa), tempo = p.tempo || 1;
     if ((c ? c.suara : p.suaraNarator) === 'diam') return null;
     const gaya = ['casual spoken Indonesian', (c ? c.gaya : p.gayaNarator) || (c ? '' : 'storyteller'), GAYA_EMOSI[c ? emosi : 'netral'], tempo > 1.15 ? 'fast pace' : tempo < .85 ? 'slow pace' : ''].filter(Boolean).join(', ');
+    if (p.layananSuara === 'eleven') return { layanan: 'eleven', model: S.MODEL_ELEVEN[p.modelEleven] ? p.modelEleven : 'eleven_v4', suara: (c ? c.suaraEleven : p.suaraNaratorEleven) || '', gaya: '', teks: (b.pose === 'bisik' ? '[whispering] ' : c && TANDA_ELEVEN[emosi] || '') + b.teks.replace(/[<>|[\]]/g, ' ').replace(/\d{5,}|\b0\d+/g, x => x.split('').join(' ')).trim() };
     // Deretan angka panjang (kata sandi, nomor) dibaca satu per satu.
     const teks = (c && TANDA_EMOSI[emosi] || '') + b.teks.replace(/[<>|]/g, ' ').replace(/\d{5,}|\b0\d+/g, x => x.split('').join(' ')).trim();
     return { model: p.modelSuara || 'gemini-3.8-flash-tts', suara: (c ? c.suaraApi || S.suaraBawaan(c) : p.suaraNaratorApi) || 'Charon', gaya, teks };
   };
   // Permintaan suara untuk semua dialog: { [id baris]: permintaan }. Emosi terbawa di satu adegan, sama seperti gambarnya.
   S.semuaMinta = p => { const o = {}; for (const a of p.adegan) { const kini = {}; for (const b of a.baris) { const n = b.siapa.toLowerCase(); if (b.emosi) kini[n] = b.emosi; const m = S.mintaSuara(p, b, kini[n] || 'netral'); if (m) o[b.id] = m; } } return o; };
-  S.tandaSuara = m => m && [m.model, m.suara, m.gaya, m.teks].join('\u241f');
+  S.tandaSuara = m => m && (m.layanan ? [m.layanan] : []).concat(m.model, m.suara, m.gaya, m.teks).join('\u241f');
 
   S.LATAR = {
     kampung: ['Jalan kampung', 'gang', 'jalan', 'komplek', 'halaman'],

@@ -1,4 +1,4 @@
-dimotion 0.1.8, versi laptop (30 Desember 2026)
+dimotion 0.1.9, versi laptop (30 Desember 2026)
 Nomor versinya juga tampil di samping nama dimotion di layar.
 Penomorannya dimulai lagi dari 0.1.0, yang lebih baru daripada 1.7.
 
@@ -63,7 +63,7 @@ Pantau dari HP
   Node.js menjalankan dimotion. Pilih hanya jaringan pribadi (Private), lalu Izinkan (Allow).
 - Pakai hanya di WiFi yang kamu percaya. Sambungannya tidak dienkripsi, jadi jangan di WiFi umum.
 - HP tidak bisa membuka editor, kunci Gemini, pengaturan, atau berkas lain di laptop.
-- Minta ulang memakai jatah Gemini: paling banyak 3 kali per video dan 6 kali per hari. Versi lama
+- Minta ulang memakai jatah AI-mu: paling banyak 3 kali per video dan 6 kali per hari. Versi lama
   videonya tetap disimpan.
 - HP bisa diputuskan kapan saja di kartu yang sama. Kalau tidak dipakai 90 hari, terputus sendiri.
 
@@ -164,6 +164,24 @@ Kunci Gemini untuk membaca cerita dan suara orang (opsional)
   kartunya ikut dikirim. Di akun gratis, Google memakainya untuk mengembangkan produknya.
 - Jatah gratisnya kecil. Kalau habis, lanjutkan besok atau aktifkan pembayaran di Google AI Studio.
 - Untuk membuka di HP: simpan proyek di laptop, lalu buka berkasnya di versi web. Suaranya ikut.
+
+Kunci ElevenLabs untuk suara (tidak wajib)
+1. Buka https://elevenlabs.io/app/developers/api-keys, masuk, buat kunci API, lalu salin.
+   Di sana kamu bisa memberi batas huruf untuk kunci itu, supaya biayanya terjaga.
+2. Di dimotion buka tab Mulai, buka kotak Kunci ElevenLabs tepat di bawah Kunci Gemini,
+   tempel, lalu tekan Simpan kunci.
+3. Kartu "Suara video" di bawahnya menentukan siapa yang membuat suara: Gemini atau ElevenLabs.
+   Pilihannya berlaku untuk sekali klik, seri, jadwal harian, dan yang diulang dari HP.
+- ElevenLabs hanya membuat suara. Naskah dan pemilihan tokoh tetap memakai kunci Gemini.
+- Suara tiap tokoh dipilihkan menurut jenis dan usianya, lalu diingat untuk episode berikutnya.
+  Menggantinya di tab Tokoh. Yang ditawarkan hanya suara yang bisa dipakai akunmu.
+- Satu video 40 sampai 60 detik memakai sekitar 600 huruf. Sisa jatahnya tampil di kartu itu.
+  dimotion berhenti sebelum jatahnya terlewati, dan tidak pernah membeli atau mengganti paket.
+- Paket gratis: suaranya tidak boleh untuk video yang menghasilkan uang, judul videonya harus
+  mencantumkan elevenlabs.io, dan suara Voice Library tidak terbuka lewat API. Paket berbayar
+  termurahnya Starter, $6 per bulan sebelum pajak untuk 75.000 huruf (harga 30 Desember 2026).
+- Yang dikirim ke ElevenLabs hanya teks dialognya. Kuncinya disimpan seperti kunci Gemini.
+- Kalau pemeriksaan sendiri menyala, paling banyak 3 dialog dibuat ulang, dan itu ikut dihitung.
 
 Tanpa editor
    node dimotion.mjs buat contoh-naskah.txt -o video.mp4

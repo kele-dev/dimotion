@@ -6,7 +6,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { Worker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { bacaKunci, rumah } from './suara-api.mjs';
+import { bacaKunci, bacaLayanan, rumah } from './suara-api.mjs';
 import { pakaiAlat } from './berkas.mjs';
 
 pakaiAlat();
@@ -29,7 +29,7 @@ export const ffmpegAda = () => { try { return spawnSync('ffmpeg', ['-version'], 
 export const status = () => {
   const b = cari(), ff = ffmpegAda();
   const perintah = [!b && (WIN ? 'irm https://github.com/bikinmotion/bloodmotion/releases/latest/download/install.ps1 | iex' : 'curl -fsSL https://github.com/bikinmotion/bloodmotion/releases/latest/download/install.sh | sh'), !ff && (WIN ? 'winget install Gyan.FFmpeg' : process.platform === 'darwin' ? 'brew install ffmpeg' : 'sudo apt install ffmpeg')].filter(Boolean).join('\n');
-  return { studio: true, app: APP || (APP = muatMesin().VERSI), hasil: HASIL, kunci: !!bacaKunci(), siap: !!(b && ff), versi: b?.v || '', pesan: 'Pasang dulu ' + [!b && 'bloodmotion', !ff && 'ffmpeg'].filter(Boolean).join(' dan ') + (WIN ? ': tutup dimotion, lalu jalankan "Pasang dimotion.bat" dari zip dimotion. Atau pasang sendiri lewat PowerShell:' : ' lewat Terminal, lalu jalankan dimotion lagi:'), perintah };
+  return { studio: true, app: APP || (APP = muatMesin().VERSI), hasil: HASIL, kunci: !!bacaKunci(), kunciEleven: !!bacaKunci('eleven'), layanan: bacaLayanan().layanan, modelEleven: bacaLayanan().model, siap: !!(b && ff), versi: b?.v || '', pesan: 'Pasang dulu ' + [!b && 'bloodmotion', !ff && 'ffmpeg'].filter(Boolean).join(' dan ') + (WIN ? ': tutup dimotion, lalu jalankan "Pasang dimotion.bat" dari zip dimotion. Atau pasang sendiri lewat PowerShell:' : ' lewat Terminal, lalu jalankan dimotion lagi:'), perintah };
 };
 
 // ---------- membuat film ----------

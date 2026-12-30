@@ -14,7 +14,7 @@ Pembuat video cerita kartun tegak (9:16): drama keluarga, tetangga, sekolah, tem
 - **Jadwal harian:** video, sampul, dan caption sudah jadi pada jam pilihanmu, selama komputernya menyala dan dimotion terbuka. Mati sampai kamu menyalakannya.
 - **Pantau dari HP:** tonton, setujui, atau minta ulang dari HP di WiFi yang sama, lewat kode QR. Mati sampai kamu menyalakannya, dan tidak ada yang diunggah.
 - **Belajar dari tayangan:** isi jumlah tayangannya, lalu dimotion condong ke jenis cerita dan pembuka yang paling ditonton. Tidak perlu masuk ke Instagram.
-- **Memeriksa sendiri:** naskah, suara, dan gambarnya diperiksa, lalu yang lemah diulang dengan batas supaya jatah Gemini tidak habis.
+- **Memeriksa sendiri:** naskah, suara, dan gambarnya diperiksa, lalu yang lemah diulang dengan batas supaya jatahnya tidak habis.
 - **Sekali klik:** dari ide sampai MP4, bisa dihentikan dan dilanjutkan.
 - **Naskah dengan 3 pilihan pembuka:** dibaca dan diubah dulu, atau langsung dikerjakan.
 - **Cerita berseri:** tokoh dan suaranya tetap, kejadian episode sebelumnya diingat, dan ada layar "Bersambung" di akhir.
@@ -34,9 +34,14 @@ Pembuat video cerita kartun tegak (9:16): drama keluarga, tetangga, sekolah, tem
 
 Pemasangnya mengambil Node.js, [bloodmotion](https://github.com/bikinmotion/bloodmotion), dan ffmpeg dari sumber resminya bila belum ada, tanpa hak admin. Cara untuk Mac ada di [BACA-SAYA.txt](dimotion/BACA-SAYA.txt).
 
-## Kunci Gemini
+## Kunci API
 
-Menulis naskah dan membuat suara orang butuh kunci API Gemini milikmu sendiri. Kuncinya diisi di tab **Mulai**, disimpan hanya di komputermu, dan tidak pernah masuk ke proyek, laporan, atau repo ini. Tanpa kunci, naskah buatanmu tetap bisa dijadikan video dengan suara mainan.
+| Kunci | Untuk apa | Wajib? |
+|---|---|---|
+| Gemini | Menulis naskah, memilih tokoh, dan membuat suara | Ya, untuk naskah otomatis |
+| ElevenLabs | Membuat suara, sebagai pengganti suara Gemini | Tidak |
+
+Keduanya milikmu sendiri, diisi di tab **Mulai**, disimpan hanya di komputermu, dan tidak pernah masuk ke proyek, laporan, atau repo ini. Kartu **Suara video** menentukan siapa yang membuat suaranya, dan menampilkan sisa jatah ElevenLabs. dimotion tidak pernah membeli atau mengganti paket. Paket gratis ElevenLabs tidak boleh dipakai untuk video yang menghasilkan uang, dan suara Voice Library-nya tidak terbuka lewat API. Tanpa kunci, naskah buatanmu tetap bisa dijadikan video dengan suara mainan.
 
 ## Memperbarui
 

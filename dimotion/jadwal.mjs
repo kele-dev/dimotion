@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bacaKunci, rumah } from './suara-api.mjs';
+import { bacaKunci, bacaLayanan, rumah } from './suara-api.mjs';
 import { muatMesin } from './film.mjs';
 import { catatSalah } from './periksa.mjs';
 import { tambahAntrean, isiAntrean, perintahAntrean, bacaBuku } from './produksi.mjs';
@@ -55,7 +55,10 @@ export const detakJadwal = kini => {
 let jam = null; export const mulaiJadwal = () => { const jalan = () => { try { detakJadwal(); } catch (e) { catatSalah('jadwal', e.message); } }; clearInterval(jam); jam = setInterval(jalan, 30000); setTimeout(jalan, 4000); }; // 30 detik sekali, supaya tetap benar sesudah laptop bangun dari tidur
 
 // ---------- pemakaian Gemini ----------
-export const perkiraan = (j, daftar) => { const m = daftar.filter(x => x.keadaan === 'selesai' && x.otomatis && x.minta > 0).slice(-5).map(x => x.minta), suara = j.pilihan.bersuara ? { d15: 1, d30: 2, d50: 3, d60: 3, d90: 4, d120: 6, d180: 8 }[j.pilihan.panjang] || 3 : 0, kecil = 1 + suara + (j.pilihan.teliti ? (suara ? 3 : 2) : 0), besar = 3 + suara * 2 + (j.pilihan.teliti ? 7 : 0); return m.length ? { dari: Math.min(...m) * j.banyak, sampai: Math.max(...m) * j.banyak, nyata: true } : { dari: kecil * j.banyak, sampai: besar * j.banyak, nyata: false }; };
+export const perkiraan = (j, daftar) => { const m = daftar.filter(x => x.keadaan === 'selesai' && x.otomatis && x.minta > 0 && (!j.pilihan.bersuara || (x.layanan || 'gemini') === bacaLayanan().layanan)).slice(-5).map(x => x.minta), suara = j.pilihan.bersuara && bacaLayanan().layanan === 'gemini' ? { d15: 1, d30: 2, d50: 3, d60: 3, d90: 4, d120: 6, d180: 8 }[j.pilihan.panjang] || 3 : 0, kecil = 1 + suara + (j.pilihan.teliti ? (suara ? 3 : 2) : 0), besar = 3 + suara * 2 + (j.pilihan.teliti ? 7 : 0); return m.length ? { dari: Math.min(...m) * j.banyak, sampai: Math.max(...m) * j.banyak, nyata: true } : { dari: kecil * j.banyak, sampai: besar * j.banyak, nyata: false }; };
+
+// Huruf ElevenLabs per hari: dari video terakhir, atau dikira-kira dari panjangnya.
+const hurufHarian = (j, daftar) => { const S = muatMesin(), m = daftar.filter(x => x.keadaan === 'selesai' && x.otomatis && x.huruf > 0).slice(-5).map(x => x.huruf); return (m.length ? Math.max(...m) : S.hurufEleven(bacaLayanan().model, S.kiraHuruf(j.pilihan.panjang))) * j.banyak; };
 
 // ---------- buka sendiri saat Windows menyala ----------
 const STARTUP = () => process.platform === 'win32' && process.env.APPDATA ? path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'dimotion.cmd') : '';
@@ -63,7 +66,7 @@ const lokal = f => { const l = process.env.LOCALAPPDATA || ''; return l && f.toL
 export const bukaSendiri = nyala => { const f = STARTUP(); if (!f) return null; if (nyala === true) { const bat = lokal(fileURLToPath(new URL('./Mulai dimotion.bat', import.meta.url))); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, '@echo off\r\nif not exist "' + bat + '" exit\r\nset "TANPA_BUKA=1"\r\nstart "dimotion" /min "' + bat + '"\r\n'); } if (nyala === false) fs.rmSync(f, { force: true }); return fs.existsSync(f); };
 
 // ---------- dipakai server ----------
-export const isiJadwal = kini => { const j = bacaJadwal(), a = isiAntrean(), menit = kiraLama(a.daftar, j.banyak), g = giliran(j, kini || new Date(), menit), b = g.berikut || g.sekarang; return { nyala: j.nyala, jam: j.jam, hari: j.hari, cerita: j.cerita, banyak: j.banyak, pilihan: j.pilihan, mati: j.mati, menit, berikut: b ? { mulai: b.mulai.toISOString(), siap: b.siap.toISOString() } : null, riwayat: j.riwayat.slice(-5).reverse(), kira: perkiraan(j, a.daftar), bukaSendiri: bukaSendiri() }; };
+export const isiJadwal = kini => { const j = bacaJadwal(), a = isiAntrean(), menit = kiraLama(a.daftar, j.banyak), eleven = j.pilihan.bersuara && bacaLayanan().layanan === 'eleven', g = giliran(j, kini || new Date(), menit), b = g.berikut || g.sekarang; return { nyala: j.nyala, jam: j.jam, hari: j.hari, cerita: j.cerita, banyak: j.banyak, pilihan: j.pilihan, mati: j.mati, menit, berikut: b ? { mulai: b.mulai.toISOString(), siap: b.siap.toISOString() } : null, riwayat: j.riwayat.slice(-5).reverse(), kira: Object.assign(perkiraan(j, a.daftar), { huruf: eleven ? hurufHarian(j, a.daftar) : 0 }), bukaSendiri: bukaSendiri() }; };
 export const ubahJadwal = (m, kini) => {
   kini = kini || new Date(); const j = bacaJadwal(), n = rapi(Object.assign({}, j, Object.fromEntries(['nyala', 'jam', 'hari', 'cerita', 'banyak'].filter(k => m[k] !== undefined).map(k => [k, m[k]])), m.pilihan ? { pilihan: Object.fromEntries(PILIHAN.map(k => [k, m.pilihan[k]])) } : {}, m.dasar && typeof m.dasar === 'object' ? { dasar: m.dasar } : {}));
   // Baru dinyalakan atau jamnya diganti: giliran yang jam siapnya sudah lewat hari ini tidak langsung dikerjakan.
