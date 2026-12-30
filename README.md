@@ -2,7 +2,7 @@
 
 Pembuat video cerita kartun tegak (9:16): drama keluarga, tetangga, sekolah, tempat kerja, dan warung. Tulis idenya, lalu dimotion mengerjakan naskah, tokoh, suara, video, sampul, dan caption sampai jadi MP4. Videonya dibuat di komputer sendiri; naskah dan suaranya memakai Gemini dengan kuncimu.
 
-> Masih versi awal (0.1.x). Belum banyak dicoba di Windows, jadi wajar kalau masih ada yang tersendat.
+> Masih versi awal (0.1.x). Pemasang dan pembuatan videonya diuji otomatis di Windows sebelum tiap rilis, tapi belum banyak dipakai orang, jadi wajar kalau masih ada yang tersendat.
 
 ![Layar dimotion](gambar/layar.jpg)
 
