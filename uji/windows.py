@@ -11,7 +11,7 @@ def cek(nama, ok, ket=''):
     print(('ok     ' if ok else 'GAGAL  ') + nama + ('' if ok and not ket else ' | ' + str(ket)[:600]), flush=True)
     if not ok: gagal.append(nama)
 def ps(perintah):
-    r = subprocess.run(['powershell', '-NoProfile', '-Command', perintah], capture_output=True, text=True, errors='replace'); return (r.stdout + r.stderr).strip()
+    r = subprocess.run(['powershell', '-NoProfile', '-Command', perintah], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors='replace'); return (r.stdout + r.stderr).strip()
 def minta(jalan, badan=None, cara=None):
     q = urllib.request.Request('http://127.0.0.1:4173/api/' + jalan, method=cara or ('GET' if badan is None else 'POST'), headers={'x-studio': '1', 'content-type': 'application/json'}, data=None if badan is None else json.dumps(badan).encode())
     try: return json.loads(urllib.request.urlopen(q, timeout=60).read())
@@ -41,15 +41,17 @@ def tekan(huruf):
     h = W.HANDLE(K.CreateFileW('CONIN$', 0xC0000000, 3, None, 3, 0, None)); n = W.DWORD(); kode = 13 if huruf == '\r' else ord(huruf.upper())
     for turun in (True, False): e = Masukan(1, Tombol(turun, 1, kode, 28 if kode == 13 else 21, huruf, 0)); K.WriteConsoleInputW(h, ctypes.byref(e), 1, ctypes.byref(n))
     K.CloseHandle(h)
-def jalankan(bat, jawab, batas=300):
-    p = subprocess.Popen('cmd.exe /c ""' + bat + '""', cwd=os.path.dirname(bat), env=LINGKUNGAN, creationflags=subprocess.CREATE_NEW_CONSOLE); t = time.time(); jawab = list(jawab); teks = ''; lihat = 0
+def jalankan(bat, jawab, batas=400):
+    p = subprocess.Popen('cmd.exe /c ""' + bat + '""', cwd=os.path.dirname(bat), env=LINGKUNGAN, creationflags=subprocess.CREATE_NEW_CONSOLE); t = time.time(); jawab = list(jawab); teks = ''; lapor = 0
     time.sleep(1.5); K.FreeConsole(); K.AttachConsole(p.pid) or print('konsol tidak tersambung', ctypes.get_last_error())
     while p.poll() is None and time.time() - t < batas:
         teks = baca_layar() or teks
-        if jawab and jawab[0][0] in teks[lihat:]: lihat = teks.index(jawab[0][0], lihat) + len(jawab[0][0]); print('menjawab:', jawab[0][0], round(time.time() - t), 'detik', flush=True); time.sleep(1); tekan(jawab.pop(0)[1])
+        akhir = '\n'.join(teks.rstrip().split('\n')[-3:])
+        if jawab and jawab[0][0] in akhir: print('menjawab:', jawab[0][0], round(time.time() - t), 'detik', flush=True); time.sleep(1); tekan(jawab.pop(0)[1]); time.sleep(1)
+        if time.time() - t > lapor + 60: lapor += 60; print('--- layar pada detik', lapor, '\n' + '\n'.join(teks.rstrip().split('\n')[-12:]), flush=True)
         time.sleep(.25)
     K.FreeConsole()
-    if p.poll() is None: print('masih berjalan sesudah', batas, 'detik'); subprocess.run(['taskkill', '/f', '/t', '/pid', str(p.pid)], capture_output=True)
+    if p.poll() is None: print('masih berjalan sesudah', batas, 'detik'); subprocess.run(['taskkill', '/f', '/t', '/pid', str(p.pid)], stdin=subprocess.DEVNULL, capture_output=True)
     return teks, jawab
 
 print(ps('(Get-CimInstance Win32_OperatingSystem).Caption + " " + [Environment]::OSVersion.Version + ", " + (Get-Culture).Name'))
@@ -65,7 +67,7 @@ open(os.path.join(BUKTI, 'pasang.txt'), 'w', encoding='utf8').write(teks); print
 cek('pemasang selesai, semua pertanyaannya terjawab', not sisa and 'Selesai.' in teks, sisa); print('lama pemasangan', round(time.time() - t0), 'detik')
 NODE = os.path.join(LOKAL, 'dimotion', 'node', 'node.exe')
 if not os.path.exists(NODE): cek('Node.js diambil', False, os.listdir(LOKAL)); sys.exit(1)
-cek('Node.js diambil dan bisa dijalankan', subprocess.run([os.path.join(LOKAL, 'dimotion', 'node', 'node.exe'), '--version'], capture_output=True, text=True).stdout.startswith('v26'))
+cek('Node.js diambil dan bisa dijalankan', subprocess.run([os.path.join(LOKAL, 'dimotion', 'node', 'node.exe'), '--version'], stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout.startswith('v26'))
 pintas = [os.path.join(ps("[Environment]::GetFolderPath('" + d + "')"), 'dimotion.lnk') for d in ('Desktop', 'Programs')]
 for p in pintas: cek('pintasan ' + p, os.path.exists(p) and ps(f"(New-Object -ComObject WScript.Shell).CreateShortcut('{p}').TargetPath").endswith('Mulai dimotion.bat'))
 s = tunggu(lambda: minta('status'), 60); cek('terbuka sendiri sesudah dipasang', bool(s and s.get('siap')), s); versi = s and s.get('app'); print('versi', versi); time.sleep(6); potret('1 sesudah dipasang')
@@ -76,7 +78,7 @@ t0 = time.time(); j = tunggu(lambda: next((x for x in minta('antrean')['daftar']
 cek('video jadi', bool(j.get('hasil')) and j.get('keadaan') == 'selesai', j); print('lama membuat video', round(time.time() - t0), 'detik')
 if j.get('hasil'):
     v = os.path.join(RUMAH, 'Videos', 'dimotion', j['hasil']['nama']); ff = os.path.join(LOKAL, 'dimotion', 'ffmpeg')
-    ukur = subprocess.run([os.path.join(ff, 'ffprobe.exe'), '-v', 'error', '-show_entries', 'stream=codec_name,width,height', '-show_entries', 'format=duration', '-of', 'csv=p=0', v], capture_output=True, text=True).stdout.split(); cek('MP4 1080x1920 dengan suara', any('1080,1920' in x for x in ukur) and any('aac' in x for x in ukur), ukur); print(ukur)
+    ukur = subprocess.run([os.path.join(ff, 'ffprobe.exe'), '-v', 'error', '-show_entries', 'stream=codec_name,width,height', '-show_entries', 'format=duration', '-of', 'csv=p=0', v], stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout.split(); cek('MP4 1080x1920 dengan suara', any('1080,1920' in x for x in ukur) and any('aac' in x for x in ukur), ukur); print(ukur)
     for f in (v, v[:-4] + '.jpg', v[:-4] + '.txt'): cek('ada ' + os.path.basename(f), os.path.exists(f)); os.path.exists(f) and shutil.copy(f, BUKTI)
 
 # ikut terbuka saat Windows menyala
