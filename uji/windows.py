@@ -1,7 +1,7 @@
 # Uji di Windows sungguhan (dijalankan GitHub Actions): pasang lewat "Pasang dimotion.bat" seperti orang biasa,
 # buka lewat pintasan, buat satu video, lalu perbarui sendiri dari rilis. Tanpa kunci Gemini.
-import glob, json, os, re, shutil, subprocess, sys, threading, time, urllib.request
-from winpty import PtyProcess
+import glob, json, os, re, shutil, subprocess, sys, time, urllib.request
+import ctypes, ctypes.wintypes as W
 
 ZIP, BUKTI = sys.argv[1], os.path.abspath(sys.argv[2]); os.makedirs(BUKTI, exist_ok=True)
 LOKAL, RUMAH = os.environ['LOCALAPPDATA'], os.environ['USERPROFILE']; APP = os.path.join(LOKAL, 'dimotion', 'aplikasi')
@@ -27,20 +27,30 @@ def tunggu(f, detik, jeda=1):
     return None
 def potret(nama): # gambar layar Windows, untuk melihat jendela dan pertanyaannya
     print(ps("Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $g=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($g).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $g.Save('" + os.path.join(BUKTI, nama + '.png') + "')"))
-POLA = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07')
-def jalankan(bat, jawab, batas=420): # jendela perintah sungguhan, dijawab sesuai pertanyaannya
-    os.makedirs('C:\\uji', exist_ok=True); open('C:\\uji\\klik.cmd', 'w').write('@call "' + bat + '"\n') # seperti diklik dua kali, walau jalurnya berisi spasi
-    p = PtyProcess.spawn(['cmd.exe', '/c', 'C:\\uji\\klik.cmd'], cwd=os.path.dirname(bat), dimensions=(40, 160), env=LINGKUNGAN); t = time.time(); jawab = list(jawab); isi = []
-    def baca(): # dibaca terpisah, karena pembacaannya bisa menunggu selamanya sesudah jendelanya ditutup
-        try:
-            while True: isi.append(p.read(4096))
-        except Exception: pass
-    threading.Thread(target=baca, daemon=True).start(); lihat = 0
-    while p.isalive() and time.time() - t < batas:
-        time.sleep(.3); bersih = POLA.sub('', ''.join(isi))
-        if jawab and jawab[0][0] in bersih[lihat:]: lihat = bersih.index(jawab[0][0], lihat) + len(jawab[0][0]); print('menjawab:', jawab[0][0], round(time.time() - t), 'detik', flush=True); time.sleep(.5); p.write(jawab.pop(0)[1])
-    if p.isalive(): print('masih berjalan sesudah', batas, 'detik'); p.terminate(force=True)
-    return POLA.sub('', ''.join(isi)), jawab
+# Jendela perintah sungguhan: layarnya dibaca dan tombolnya ditekan lewat fungsi konsol Windows, sama seperti orang mengetik.
+K = ctypes.WinDLL('kernel32', use_last_error=True); K.CreateFileW.restype = W.HANDLE
+class Tombol(ctypes.Structure): _fields_ = [('turun', W.BOOL), ('ulang', W.WORD), ('kode', W.WORD), ('pindai', W.WORD), ('huruf', W.WCHAR), ('tahan', W.DWORD)]
+class Masukan(ctypes.Structure): _fields_ = [('jenis', W.WORD), ('tombol', Tombol)]
+class Layar(ctypes.Structure): _fields_ = [('ukuran', W._COORD), ('kursor', W._COORD), ('warna', W.WORD), ('jendela', W.SMALL_RECT), ('maks', W._COORD)]
+def baca_layar():
+    h = W.HANDLE(K.CreateFileW('CONOUT$', 0xC0000000, 3, None, 3, 0, None)); i = Layar(); teks = ''
+    if K.GetConsoleScreenBufferInfo(h, ctypes.byref(i)):
+        n = i.ukuran.X * (i.kursor.Y + 1); t = ctypes.create_unicode_buffer(n + 1); jml = W.DWORD(); K.ReadConsoleOutputCharacterW(h, t, n, W._COORD(0, 0), ctypes.byref(jml)); x = t[:jml.value]; teks = '\n'.join(x[j:j + i.ukuran.X].rstrip() for j in range(0, len(x), i.ukuran.X))
+    K.CloseHandle(h); return teks
+def tekan(huruf):
+    h = W.HANDLE(K.CreateFileW('CONIN$', 0xC0000000, 3, None, 3, 0, None)); n = W.DWORD(); kode = 13 if huruf == '\r' else ord(huruf.upper())
+    for turun in (True, False): e = Masukan(1, Tombol(turun, 1, kode, 28 if kode == 13 else 21, huruf, 0)); K.WriteConsoleInputW(h, ctypes.byref(e), 1, ctypes.byref(n))
+    K.CloseHandle(h)
+def jalankan(bat, jawab, batas=300):
+    p = subprocess.Popen('cmd.exe /c ""' + bat + '""', cwd=os.path.dirname(bat), env=LINGKUNGAN, creationflags=subprocess.CREATE_NEW_CONSOLE); t = time.time(); jawab = list(jawab); teks = ''; lihat = 0
+    time.sleep(1.5); K.FreeConsole(); K.AttachConsole(p.pid) or print('konsol tidak tersambung', ctypes.get_last_error())
+    while p.poll() is None and time.time() - t < batas:
+        teks = baca_layar() or teks
+        if jawab and jawab[0][0] in teks[lihat:]: lihat = teks.index(jawab[0][0], lihat) + len(jawab[0][0]); print('menjawab:', jawab[0][0], round(time.time() - t), 'detik', flush=True); time.sleep(1); tekan(jawab.pop(0)[1])
+        time.sleep(.25)
+    K.FreeConsole()
+    if p.poll() is None: print('masih berjalan sesudah', batas, 'detik'); subprocess.run(['taskkill', '/f', '/t', '/pid', str(p.pid)], capture_output=True)
+    return teks, jawab
 
 print(ps('(Get-CimInstance Win32_OperatingSystem).Caption + " " + [Environment]::OSVersion.Version + ", " + (Get-Culture).Name'))
 # komputer uji sudah punya Node.js; disembunyikan supaya pemasangnya mengambil sendiri seperti di laptop baru
