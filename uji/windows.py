@@ -5,6 +5,7 @@ from winpty import PtyProcess
 
 ZIP, BUKTI = sys.argv[1], os.path.abspath(sys.argv[2]); os.makedirs(BUKTI, exist_ok=True)
 LOKAL, RUMAH = os.environ['LOCALAPPDATA'], os.environ['USERPROFILE']; APP = os.path.join(LOKAL, 'dimotion', 'aplikasi')
+os.environ.pop('PSModulePath', None) # bawaan PowerShell 7 di komputer uji membingungkan PowerShell milik Windows
 gagal = []
 def cek(nama, ok, ket=''):
     print(('ok     ' if ok else 'GAGAL  ') + nama + ('' if ok and not ket else ' | ' + str(ket)[:600]), flush=True)
