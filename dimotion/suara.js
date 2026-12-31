@@ -110,10 +110,43 @@
     sedih: { bpm: 62, akor: [[45, 57, 60, 64, 69], [41, 57, 60, 65, 69], [48, 55, 60, 64, 67], [43, 55, 59, 62, 67]], pola: [1, 2, 3, 4, 3, 2, 3, 2], bantal: .03, petik: .052, kocok: 0 },
     tegang: { bpm: 96, akor: [[38, 50, 53, 57, 62], [38, 50, 53, 58, 62], [36, 48, 51, 55, 60], [37, 49, 52, 56, 61]], pola: [1, 1, 2, 1, 1, 3, 1, 2], bantal: .034, petik: .045, kocok: .01 }
   };
+  // Panjang gelombang suasana (detik), nada dasar dan jarak lapisan yang mengambang.
+  const GELAP = { horor: [6.4, 33, 13], mistis: [7.6, 38, 7], psikologis: [5.8, 40, 12.16], misteri: [6, 41, 15], teror: [3.6, 35, 6], kejut: [4.8, 34, 1] };
+  S.musikDinamis = (p, lagu = p.lagu) => p.dinamis === undefined ? !!lagu || Object.hasOwn(GELAP, p.musik) : p.dinamis === true;
+  const suasana = (L, R, nama, dur) => {
+    const [bar, dasar, jarak] = GELAP[nama];
+    for (let i = 0; i * bar < dur; i++) {
+      const t = i * bar, m = dasar + [0, 0, -2, 1, 0, -5, -1][i % 7], pan = i % 2 ? .72 : .28;
+      bantal(L, R, t, bar * 1.27, m, .048);
+      bantal(L, R, t + .18, bar * 1.18, m + jarak, .024);
+      derau(L, R, t, bar, 210, 570 + S.acak(i) * 800, 4, .027, 'lewat', pan, 1 - pan);
+      if (nama === 'mistis') {
+        // Bilah logam dengan pantulan terlambat di sisi lain, gong rendah tiap dua gatra.
+        if (!(i % 2)) lonceng(L, R, t, dasar, .065, bar, .5);
+        for (const [j, u] of [.06, .31, .44, .82].entries()) {
+          const nada = dasar + 24 + [0, 1.35, 7.1, 3.2, 8.4, 7.1, 1.35][(i * 4 + j) % 7];
+          lonceng(L, R, t + u * bar, nada, .055, 2.8, pan);
+          lonceng(L, R, t + u * bar + .19, nada + .06, .018, 3.1, 1 - pan);
+        }
+      } else if (nama === 'misteri') {
+        for (const [j, nada] of [19, 24, 26, 15, 22].entries()) petik(L, R, t + j * .75, m + nada, .077, j % 2 ? pan : 1 - pan, 3.2);
+      } else if (nama === 'teror') {
+        for (let j = 0; j < 8; j++) sapu(L, R, t + j * bar / 8, .4, mtof(m + (j === 6 ? 13 : 12)), 47, j % 3 ? .044 : .085, { warna: [1, .45, .32], naik: .012 });
+      } else {
+        const f = mtof(m + (nama === 'psikologis' ? 24 : 19)), naik = nama === 'kejut';
+        sapu(L, R, t, bar, f, f * (naik ? 2.2 : .93), .031, { pan, naik: bar * (naik ? .85 : .34), getar: [5, .009], redam: .65, warna: [1, .36, .18] });
+        if (nama === 'horor') sapu(L, R, t, 2.7, 108, 42, .078, { naik: .09, warna: [1, .5, .24] });
+        if (nama === 'psikologis') sapu(L, R, t + .12, bar, f + 3, f * .93 + 7, .019, { pan: 1 - pan, naik: 1, redam: .6 });
+      }
+    }
+  };
   S.musik = (nama, dur) => {
-    const n = Math.ceil(dur * SR), L = new Float32Array(n), R = new Float32Array(n), l = LAGU[nama]; if (!l) return [L, R];
-    const k = 60 / l.bpm, bar = 4 * k;
-    for (let b = 0; b * bar < dur; b++) { const c = l.akor[b % 4], t = b * bar; for (const m of c.slice(1, 4)) bantal(L, R, t, bar * 1.04, m, l.bantal); petik(L, R, t, c[0], l.petik * 1.5, .5, 2); if (t + 2 * k < dur) petik(L, R, t + 2 * k, c[0], l.petik * 1.1, .5, 1.4); for (let i = 0; i < 8; i++) { const u = t + i * k / 2; if (u >= dur) break; if (l.kocok) kocok(L, R, u, l.kocok * (i % 2 ? 1 : .5)); if (b % 4 === 3 && i === 7) continue; petik(L, R, u, c[l.pola[i]] + 12 * (b % 8 > 3 && i % 4 === 2 ? 1 : 0), l.petik * (.7 + .3 * S.acak(b * 8 + i)), .3 + .4 * S.acak(i + b * 3)); } }
+    const n = Math.ceil(dur * SR), L = new Float32Array(n), R = new Float32Array(n), l = LAGU[nama];
+    if (Object.hasOwn(GELAP, nama)) suasana(L, R, nama, dur);
+    else if (l) {
+      const k = 60 / l.bpm, bar = 4 * k;
+      for (let b = 0; b * bar < dur; b++) { const c = l.akor[b % 4], t = b * bar; for (const m of c.slice(1, 4)) bantal(L, R, t, bar * 1.04, m, l.bantal); petik(L, R, t, c[0], l.petik * 1.5, .5, 2); if (t + 2 * k < dur) petik(L, R, t + 2 * k, c[0], l.petik * 1.1, .5, 1.4); for (let i = 0; i < 8; i++) { const u = t + i * k / 2; if (u >= dur) break; if (l.kocok) kocok(L, R, u, l.kocok * (i % 2 ? 1 : .5)); if (b % 4 === 3 && i === 7) continue; petik(L, R, u, c[l.pola[i]] + 12 * (b % 8 > 3 && i % 4 === 2 ? 1 : 0), l.petik * (.7 + .3 * S.acak(b * 8 + i)), .3 + .4 * S.acak(i + b * 3)); } }
+    } else return [L, R];
     const f = Math.min(n, Math.floor(1.2 * SR)); for (let i = 0; i < f; i++) { const e = i / f; L[n - 1 - i] *= e; R[n - 1 - i] *= e; } return [L, R];
   };
   // ---------- efek suara: semuanya dihitung sendiri, tanpa rekaman ----------
@@ -137,12 +170,42 @@
     trombon: (L, R, t) => [[0, .24, 233], [.26, .24, 220], [.52, .24, 208], [.78, .62, 196]].forEach(([d, l, f], i) => sapu(L, R, t + d, l, f, i === 3 ? f * .9 : f * .985, .08, { warna: BRASS, tahan: 1, naik: .03, getar: i === 3 ? [6.5, .022] : null })),
     jangkrik: (L, R, t) => { for (const [d, p] of [[0, .3], [.52, .68]]) for (let k = 0; k < 4; k++) sapu(L, R, t + d + k * .062, .046, 4300, 4450, .105, { tahan: 0, redam: .7, pan: p, naik: .012 }); },
     tegang: (L, R, t) => [[0, 110, .3], [.3, 104, .3], [.6, 92.5, .95]].forEach(([d, f, l]) => { sapu(L, R, t + d, l, f, f * .995, .085, { warna: BRASS, redam: 1.2, naik: .008 }); sapu(L, R, t + d, .2, 90, 45, .13, { redam: 2 }); }),
+    derit: (L, R, t) => {
+      sapu(L, R, t, 1.16, 245, 510, .058, { warna: [1, .64, .38, .2], getar: [19, .065], naik: .1, redam: .65, pan: .32 });
+      derau(L, R, t, 1.18, 660, 1450, 9, .044, 'lewat', .32, .64);
+      sapu(L, R, t + .76, .48, 360, 178, .044, { getar: [14, .1], warna: BRASS });
+    },
+    petir: (L, R, t) => {
+      derau(L, R, t, .43, 3600, 280, 1.2, .19, 'pukul', .68, .34);
+      derau(L, R, t + .04, 1.92, 185, 54, 3, .52, 'pukul', .35, .73);
+      sapu(L, R, t + .025, 1.38, 78, 36, .12, { getar: [16, .13], warna: [1, .5] });
+    },
+    jantung: (L, R, t) => {
+      for (const u of [t, t + .72, t + 1.33]) {
+        sapu(L, R, u, .18, 94, 47, .15, { naik: .018, warna: [1, .36] });
+        sapu(L, R, u + .165, .13, 128, 62, .095, { naik: .012 });
+      }
+    },
+    kejut: (L, R, t) => {
+      sapu(L, R, t, .93, 146, 38, .21, { warna: [1, .53, .36], naik: .002 });
+      for (const [f, pan] of [[642, .23], [682, .77]]) sapu(L, R, t, .62, f, f * .74, .066, { pan, warna: BRASS, getar: [12, .035] });
+      derau(L, R, t, .42, 3100, 370, 2, .14, 'pukul');
+    },
     // antar adegan
     desir: (L, R, t) => { derau(L, R, t - .12, .55, 420, 2600, 1.6, .36, 'lewat', .15, .85); },
     detak: (L, R, t) => { derau(L, R, t - .12, .4, 500, 2200, 1.6, .1, 'lewat', .8, .2); for (let k = 0; k < 4; k++) { sapu(L, R, t + .02 + k * .17, .05, k % 2 ? 1500 : 2100, k % 2 ? 1200 : 1700, .16, { redam: 3, naik: .001, pan: k % 2 ? .6 : .4 }); } },
     lonceng: (L, R, t) => { lonceng(L, R, t, 76, .07, 1.2, .4); lonceng(L, R, t + .22, 72, .07, 1.3, .6); },
     // langkah kaki tokoh yang berjalan, dan barang yang berpindah tangan
-    langkah: (L, R, t, e) => { const n = Math.max(2, Math.round((e && e.lama || .8) / .23)); for (let k = 0; k < n; k++) { const p = e && e.pan !== undefined ? lerp(e.pan, .5, k / n) : .5; sapu(L, R, t + k * .23, .07, 150, 70, .075, { redam: 2.4, naik: .002, pan: p }); derau(L, R, t + k * .23, .045, 1300, 700, 1, .045, 'pukul', p, p); } },
+    langkah: (L, R, t, e) => {
+      if (!e?.lama) {
+        for (const [u, pan] of [[0, .27], [.59, .67], [1.12, .38]]) {
+          sapu(L, R, t + u, .19, 136, 54, .1, { warna: [1, .33], pan });
+          derau(L, R, t + u + .023, .18, 1600, 360, 1.6, .09, 'pukul', pan, pan);
+        }
+        return;
+      }
+      const n = Math.max(2, Math.round(e.lama / .23)); for (let k = 0; k < n; k++) { const p = e.pan !== undefined ? lerp(e.pan, .5, k / n) : .5; sapu(L, R, t + k * .23, .07, 150, 70, .075, { redam: 2.4, naik: .002, pan: p }); derau(L, R, t + k * .23, .045, 1300, 700, 1, .045, 'pukul', p, p); }
+    },
     serah: (L, R, t) => { derau(L, R, t - .05, .12, 1100, 2300, 1.4, .08, 'lewat', .4, .6); sapu(L, R, t + .03, .09, 300, 210, .08, { redam: 2.2, naik: .002 }); },
     // pengiring gambar sisipan
     naik: (L, R, t) => { for (let k = 0; k < 7; k++) sapu(L, R, t + k * .06, .045, 520 + k * 75, 560 + k * 75, .05, { warna: [1, .3], redam: 1.4, naik: .002 }); lonceng(L, R, t + .46, 91, .08, .7, .5); sapu(L, R, t + .46, .2, 150, 70, .12, { redam: 2, naik: .003 }); },
@@ -153,20 +216,109 @@
   S.JENIS_EFEK = Object.keys(EFEK);
   const efek = (L, R, e) => { const s = Math.floor(e.t * SR); if (s < 0) return; if (e.jenis === 'pop') { const n = Math.min(Math.floor(.09 * SR), L.length - s); let f = 0; for (let i = 0; i < n; i++) { const u = i / n; f += TAU * lerp(420, 980, u) / SR; const v = Math.sin(f) * (1 - u) * (1 - u) * .11; L[s + i] += v; R[s + i] += v; } } if (e.jenis === 'kaget') { petik(L, R, e.t, 79, .13, .4, .7); petik(L, R, e.t + .07, 84, .15, .6, .9); petik(L, R, e.t, 55, .13, .5, .8); } if (EFEK[e.jenis]) EFEK[e.jenis](L, R, e.t, e); };
 
+  // PCM stereo 16 bit berselang-seling. Satu penguat untuk kedua kanal menjaga posisi instrumen.
+  const putarLagu = (L, R, lagu) => {
+    const n = L.length, panjang = lagu.length / 2, batas = Math.min(n, panjang) * 2;
+    let daya = 0, aktif = 0, puncak = 0;
+    for (let i = 0; i < batas; i++) {
+      const x = Math.abs(lagu[i]); puncak = Math.max(puncak, x);
+      if (x > 32) { daya += x * x; aktif++; }
+    }
+    if (!aktif) return;
+    const g = Math.min(.043 / Math.sqrt(daya / aktif), .32 / puncak, 12 / 32768);
+    const silang = Math.min(Math.floor(panjang / 5), Math.floor(.25 * SR)), keluar = Math.min(n / 4, 1.2 * SR);
+    for (let i = 0, j = 0; i < n; i++, j++) {
+      const k = j - (panjang - silang), v = g * Math.min(1, i / (.12 * SR), (n - 1 - i) / keluar);
+      let l = lagu[j * 2], r = lagu[j * 2 + 1];
+      if (k >= 0 && n - i > panjang - j) {
+        l = lerp(l, lagu[k * 2], k / silang); r = lerp(r, lagu[k * 2 + 1], k / silang);
+        if (j === panjang - 1) j = silang - 1;
+      }
+      L[i] = l * v; R[i] = r * v;
+    }
+  };
+
+  const petunjuk = teks => {
+    if (/jumpscare|tiba[- ]tiba|mendadak|menjerit|menerkam|menyergap|terkejut|di belakangmu/i.test(teks)) return 'kejut';
+    if (/petir|guntur|halilintar|kilat|geledek/i.test(teks)) return 'petir';
+    if (/berderit|derit|engsel|pintu.*(?:terbuka|membuka|bergerak)/i.test(teks)) return 'derit';
+    if (/langkah|berjalan|berjingkat|tapak kaki/i.test(teks)) return 'langkah';
+    if (/jantung|berdebar|berdetak|degup|detak/i.test(teks)) return 'detak';
+    return '';
+  };
+  const manual = x => x?.efek && x.asal?.efek !== 'o';
+  const dinamika = (p, al, L, R, musik, ve, lokal) => {
+    const adegan = al.adegan?.length ? al.adegan : [{ t0: 0, t1: al.dur }], pop = new Set();
+    let awal = 0, gain = .7, terakhir = -10, kiri, kanan;
+    for (let i = 0; i < adegan.length; i++) {
+      const ad = adegan[i], a = p.adegan?.[i], skor = p.skor?.[i];
+      let akhir = awal;
+      while (akhir < al.dialog.length && (al.dialog[akhir].adegan ?? 0) === i) akhir++;
+      // Skor memilih satu isyarat per adegan, teks menentukan jeda terdekat.
+      let sasaran = skor?.efek === 'kejut' && akhir > awal ? akhir - 1 : awal;
+      if (skor?.efek) for (let j = awal; j < akhir; j++) if (petunjuk(al.dialog[j].teks) === skor.efek) { sasaran = j; break; }
+      for (let j = awal; j < Math.max(awal + 1, akhir); j++) {
+        const d = j < akhir ? al.dialog[j] : null, b = a?.baris?.[j - awal], lanjut = j + 1 < akhir ? al.dialog[j + 1] : null;
+        const t0 = j === awal ? ad.t0 : d.t, t1 = lanjut ? lanjut.t : ad.t1;
+        const teks = (j === awal && a?.arah ? a.arah + ' ' : '') + (d?.teks || '');
+        const puncak = lokal === 'kejut' && i === adegan.length - 1 && j + 1 >= akhir;
+        let jenis = skor ? (j === sasaran ? skor.efek : '') : puncak || b?.emosi === 'kaget' ? 'kejut' : petunjuk(teks);
+        const takut = d?.emosi === 'takut' || /takut|hantu|teror|dikejar|merinding|bayangan|sosok|menyeramkan|pocong|kuntilanak/i.test(teks);
+        const tegang = skor ? skor.tegang : jenis === 'kejut' ? 3 : jenis || takut ? 2 : ad.waktu === 'malam' || lokal === 'teror' ? 1 : 0;
+        if (!skor && !jenis && takut) jenis = 'detak';
+        if (d && !manual(b)) pop.add(d.t - .1);
+        const t = d ? d.t + (d.hening ? .1 : d.dur + .025) : t0 + (t1 - t0) * .7;
+        if (manual(a) || manual(b) || !ve || !skor && jenis !== 'kejut' && t - terakhir < 2.4) jenis = '';
+        const kejut = jenis === 'kejut';
+        if (musik) {
+          const s = Math.floor(t0 * SR), n = Math.floor(t1 * SR), titik = Math.floor(t * SR);
+          const awalKurva = (.58 + tegang * .2), kemiringan = .18 / Math.max(1, (kejut ? titik : n) - s);
+          for (let k = s; k < n; k++) {
+            const target = awalKurva + Math.min(.18, (k - s) * kemiringan);
+            gain += (target - gain) / (.16 * SR);
+            const jarak = (k - titik) / SR;
+            const g = kejut ? gain * clamp(jarak < 0 ? (-jarak - .24) / .15 : jarak / .29, 0, 1) : gain;
+            L[k] *= g; R[k] *= g;
+          }
+        }
+        if (!jenis) continue;
+        // Sejajarkan serangan sesudah kalimat dan batasi ekor sampai sebelum suara berikutnya.
+        const s = Math.ceil(t * SR), n = Math.min(2 * SR, Math.floor(t1 * SR) - s);
+        if (n <= 0) continue;
+        kiri ??= new Float32Array(2 * SR); kanan ??= new Float32Array(2 * SR);
+        const x = kiri.subarray(0, n), y = kanan.subarray(0, n); x.fill(0); y.fill(0);
+        EFEK[jenis === 'detak' ? 'jantung' : jenis](x, y, 0);
+        for (let k = 0; k < n; k++) {
+          const g = ve * 2 * Math.min(1, (n - 1 - k) / (.02 * SR));
+          L[s + k] += x[k] * g; R[s + k] += y[k] * g;
+        }
+        terakhir = t;
+      }
+      awal = akhir;
+    }
+    return pop;
+  };
+
   // rekaman: { [id baris]: { pcm } }. simpan: Map untuk suara yang sudah pernah dihitung.
-  S.campurSuara = (p, al, rekaman, simpan) => {
-    rekaman = rekaman || {}; const n = Math.ceil(al.dur * SR), vL = new Float32Array(n), L = new Float32Array(n), R = new Float32Array(n), vol = p.volMusik === undefined ? .5 : p.volMusik;
+  // lagu: PCM stereo Int16Array 44,1 kHz, sedikitnya setengah detik, menggantikan musik lokal.
+  S.campurSuara = (p, al, rekaman, simpan, lagu) => {
+    rekaman = rekaman || {}; const n = Math.ceil(al.dur * SR), vL = new Float32Array(n), vol = p.volMusik === undefined ? .5 : p.volMusik;
+    const musik = vol > 0 && (!!lagu || p.musik !== 'tanpa');
+    const [L, R] = musik && !lagu ? S.musik(p.musik, al.dur) : [new Float32Array(n), new Float32Array(n)];
     for (const d of al.dialog) {
       if (d.hening) continue; const c = d.c || { nada: p.nadaNarator || 1.12, suara: p.suaraNarator || 'mainan' }; let pcm = rekaman[d.id] && rekaman[d.id].pcm;
       if (!pcm) { if (c.suara === 'diam') continue; const kunci = [d.teks, c.nada, d.emosi, p.tempo].join('|'); pcm = simpan && simpan.get(kunci); if (!pcm) { pcm = S.suaraMainan(d.bunyi, d.dur, { nada: c.nada, emosi: d.emosi, tanya: /\?\s*$/.test(d.teks), no: d.no }); simpan && simpan.set(kunci, pcm); } }
       const s = Math.floor(d.t * SR); for (let i = 0; i < pcm.length && s + i < n; i++) vL[s + i] += pcm[i];
     }
-    if (p.musik !== 'tanpa' && vol > 0) {
-      const [a, b] = S.musik(p.musik, al.dur); let e = 0; const naik = 1 - Math.exp(-1 / (.03 * SR)), turun = 1 - Math.exp(-1 / (.45 * SR));
-      for (let i = 0; i < n; i++) { const v = Math.min(1, Math.abs(vL[i]) * 9); e += (v - e) * (v > e ? naik : turun); const g = vol * 2 * (1 - .5 * e); L[i] = a[i] * g; R[i] = b[i] * g; }
+    if (musik) {
+      if (lagu) putarLagu(L, R, lagu);
+      let e = 0; const naik = 1 - Math.exp(-1 / (.03 * SR)), turun = 1 - Math.exp(-1 / (.45 * SR));
+      for (let i = 0; i < n; i++) { const v = Math.min(1, Math.abs(vL[i]) * 9); e += (v - e) * (v > e ? naik : turun); const g = vol * 2 * (1 - .5 * e); L[i] *= g; R[i] *= g; }
     }
     const ve = p.volEfek === undefined ? .5 : p.volEfek; // .5 = keras bawaan
-    if (ve === .5) for (const e of al.bunyi) efek(L, R, e); else if (ve > 0) { const a = new Float32Array(n), b = new Float32Array(n); for (const e of al.bunyi) efek(a, b, e); for (let i = 0; i < n; i++) { L[i] += a[i] * ve * 2; R[i] += b[i] * ve * 2; } }
+    const pop = (musik || ve) && S.musikDinamis(p, lagu) && dinamika(p, al, L, R, musik, ve, lagu ? '' : p.musik);
+    const bunyi = pop ? al.bunyi.filter(e => !((e.jenis === 'pop' || e.jenis === 'kaget') && pop.has(e.t))) : al.bunyi;
+    if (ve === .5) for (const e of bunyi) efek(L, R, e); else if (ve > 0 && bunyi.length) { const a = new Float32Array(n), b = new Float32Array(n); for (const e of bunyi) efek(a, b, e); for (let i = 0; i < n; i++) { L[i] += a[i] * ve * 2; R[i] += b[i] * ve * 2; } }
     for (let i = 0; i < n; i++) { L[i] = Math.tanh(L[i] + vL[i] * 1.35); R[i] = Math.tanh(R[i] + vL[i] * 1.35); }
     return [L, R];
   };

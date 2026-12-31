@@ -24,8 +24,8 @@ Cara tercepat: tab Mulai
 - Tanpa kunci: pilih Punya naskah, tempel satu "Nama: dialog" per baris, lalu tekan Langsung jadi MP4.
   Video, sampul, dan caption muncul di Antrean.
 - Dengan AI:
-1. Buka Kunci Gemini, tempel kuncinya, lalu tekan Simpan kunci. Cukup sekali.
-2. Pilih Tulis dengan AI. Isi idenya atau tekan Pilihkan ide. Pilih panjang, gaya, dan akhir ceritanya. Lalu pilih salah satu:
+1. Buka Setelan > Kunci Gemini, tempel kuncinya, lalu tekan Simpan kunci. Cukup sekali.
+2. Kembali ke tab Mulai dan pilih Tulis dengan AI. Isi idenya atau tekan Pilihkan ide. Pilih panjang, gaya, dan akhir ceritanya. Lalu pilih salah satu:
    - Langsung jadi MP4: naskah, tokoh, suara, video, sampul, dan caption dikerjakan sampai selesai.
    - Tulis naskah: naskahnya tampil dulu dengan 3 pilihan pembuka. Baca, ubah, lalu tekan Buat MP4.
    Untuk melihat daftar ide, buka Mulai > Ide.
@@ -106,9 +106,26 @@ Belajar dari tayangan
 - 6 sampai 14 video baru petunjuk awal dan bisa saja kebetulan. Kartunya mengatakan itu apa adanya.
 - Angkanya hanya ada di komputer ini. dimotion tidak masuk ke Instagram.
 
+Musik latar: Edit > Suara
+- Pilih musik lokal, misalnya Horor sinematik atau Mistis Indonesia, lalu tekan Putar.
+  Intensitas dan efek otomatis mengikuti adegan. Musik mengecil saat tokoh berbicara.
+  Matikan penyesuaian otomatis jika hanya ingin memakai efek yang dipilih sendiri.
+- Unggah MP3 atau WAV milikmu (0,5 sampai 300 detik, maksimal 40 MiB). Pustaka ada di
+  komputer ini. Proyek menyimpan rujukannya, bukan isi lagu. Kalau pindah komputer,
+  unggah lagi berkas yang sama atau pilih musik lain.
+- Buat musik AI memakai naskah di editor, bukan teks yang belum diterapkan. Jika mau,
+  pilih suasana lokal lebih dulu. Setelah konfirmasi biaya, Google Gemini 3.5 Flash-Lite
+  membaca naskah dan durasi adegan. Lyria 3.5 membuat instrumental dari arahan musik.
+  Perkiraan: US$0,08 per lagu ditambah analisis teks sesuai token. Perlu akses berbayar.
+- Musik yang jadi masuk ke pustaka dan dipakai untuk pratinjau serta ekspor. Lagu pendek
+  diulang dengan transisi halus. Memilih lagu tersimpan atau membuat video tidak memesan
+  musik AI lagi. Untuk cerita baru, periksa pilihan musik sebelum memasukkan ke antrean.
+
 Gambar sisipan dan efek suara
-- Di cerita, gambar besar di layar hampir tidak dipakai. Di video berita atau fakta, gambarnya
-  muncul saat tokoh menyebut angka, berita, atau isi HP.
+- Dalam cerita, kamera otomatis sesekali menyorot benda yang disebut, seperti pintu, cermin,
+  HP, atau surat. Dialog dan teksnya tetap berjalan. Untuk tetap menampilkan tokoh, pilih
+  bidikan tetap di Edit > Adegan > Kamera pada dialog itu.
+- Di video berita atau fakta, gambar sisipan muncul saat tokoh menyebut angka, berita, atau isi HP.
 - Mengubahnya: Edit > Adegan, buka satu dialog, lalu lihat Gambar sisipan dan Efek suara.
 - Di Edit > Naskah, gambarnya ditulis di bawah dialognya:
      [Angka: 9,4 juta | akun bocor]
@@ -138,7 +155,7 @@ Hasilnya
   Insight Instagram.
 
 Ada yang tidak jalan?
-- Di bagian bawah tab Mulai, buka "Periksa dimotion", tekan Periksa sekarang, lalu Salin laporan.
+- Di bagian bawah tab Setelan, buka "Periksa dimotion", tekan Periksa sekarang, lalu Salin laporan.
   Laporannya tidak berisi kunci.
 
 Memperbarui dimotion
@@ -157,9 +174,13 @@ Pindah dari versi lama (Studio Sketsa)
 
 Kunci Gemini untuk membaca cerita dan suara orang (opsional)
 1. Buka https://aistudio.google.com/apikey, masuk dengan akun Google, buat kunci API, lalu salin.
-2. Buka Mulai > Kunci Gemini, tempel kuncinya, lalu tekan Simpan kunci.
+2. Buka Setelan > Kunci Gemini, tempel kuncinya, lalu tekan Simpan kunci.
    Satu kunci dipakai untuk menulis naskah, memilih tokoh, dan membuat suara.
-3. Suara tiap tokoh dipilih di Edit > Tokoh, dan bisa dibuat ulang di Edit > Suara.
+3. Di Edit > Tokoh, pilih suara masing-masing tokoh. Di Edit > Suara, tekan Buat suara.
+- Di bawah Putar, lihat jumlah dialog menurut sumber suaranya. Edit > Adegan menunjukkan
+  sumber tiap dialog. Mengganti suara tokoh membuat suara API lamanya tidak dipakai lagi.
+- Kalau masih ada suara mainan, batalkan pembuatan video untuk mengatur suara dulu,
+  atau lanjutkan jika memang ingin memakai suara mainan.
 - Kunci tersimpan di folder .dimotion di folder pengguna komputer ini. Tidak pernah masuk
   berkas proyek atau video. Jangan kirim kuncinya ke siapa pun.
 - Suara yang sudah jadi disimpan di folder yang sama dan dipakai lagi tanpa biaya.
@@ -171,7 +192,7 @@ Kunci Gemini untuk membaca cerita dan suara orang (opsional)
 Kunci ElevenLabs untuk suara (tidak wajib)
 1. Buka https://elevenlabs.io/app/developers/api-keys, masuk, buat kunci API, lalu salin.
    Di sana kamu bisa memberi batas huruf untuk kunci itu, supaya biayanya terjaga.
-2. Di dimotion buka tab Mulai, buka kotak Kunci ElevenLabs tepat di bawah Kunci Gemini,
+2. Buka Setelan > Kunci ElevenLabs tepat di bawah Kunci Gemini,
    tempel, lalu tekan Simpan kunci.
 3. Kartu "Suara video" di bawahnya menentukan siapa yang membuat suara: Gemini atau ElevenLabs.
    Pilihannya berlaku untuk sekali klik, seri, jadwal harian, dan yang diulang dari HP.

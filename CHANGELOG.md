@@ -2,6 +2,15 @@
 
 Nomor versi ditahan di 0.1.x selama dimotion masih tahap awal.
 
+## Belum dirilis
+
+- Kunci API, pilihan layanan suara, tokoh tersimpan, dan Periksa dimotion kini ada di tab Setelan. Kalau diminta memasang kunci, setelah menyimpannya kamu bisa menekan tombol untuk kembali ke tab sebelumnya.
+- Musik latar lokal mengikuti suasana tiap adegan dan mengecil saat tokoh berbicara.
+- Kamu bisa mengunggah musik sendiri dalam format MP3 atau WAV ke pustaka di komputer ini.
+- Untuk membuat musik AI, kamu perlu akses berbayar dan diminta menyetujui perkiraan biaya lebih dulu. Gemini membaca naskah dan durasi adegan, lalu Lyria 3.5 membuat musik instrumental.
+- Di bawah tombol Putar, kamu bisa melihat jumlah dialog menurut sumber suaranya. Kalau masih ada dialog yang memakai suara mainan, dimotion meminta konfirmasi sebelum membuat video.
+- Alis tokoh bergerak mengikuti suara dan tokoh yang mendengarkan ikut bereaksi. Kamera sesekali menyorot detail latar seperti pintu, bayangan di cermin, atau kilat.
+
 ## 0.1.9 (30 Desember 2026)
 
 - Suara ElevenLabs sebagai pilihan di samping Gemini. Kuncinya diisi di tab Mulai, tepat di bawah kunci Gemini, dan disimpan hanya di komputermu. Naskah tetap ditulis Gemini.

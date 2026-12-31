@@ -17,12 +17,13 @@
       <button id="putar" class="utama">Putar</button>
       <input id="geser" type="range" min="0" max="1000" value="0" aria-label="Posisi video">
       <span id="waktu">0:00 / 0:00</span>
+      <p id="sumberSuara" role="status"></p>
     </div>
   </section>
   <section id="kerja">
     <nav id="tab" aria-label="Menu editor">
       <div class="menu" role="group" aria-label="Menu utama">
-        <button data-tab="mulai">Mulai</button><button data-tab="edit">Edit</button><button data-tab="video">Video</button><button data-tab="antrean" hidden>Antrean</button>
+        <button data-tab="mulai">Mulai</button><button data-tab="edit">Edit</button><button data-tab="video">Video</button><button data-tab="antrean" hidden>Antrean</button><button data-tab="setelan">Setelan</button>
       </div>
       <div class="menu" id="alatEdit" role="group" aria-label="Alat edit" hidden>
         <button data-tab="adegan">Adegan</button><button data-tab="naskah">Naskah</button><button data-tab="tokoh">Tokoh</button><button data-tab="suara">Suara</button>
@@ -32,6 +33,7 @@
   </section>
 </main>
 <p id="kabar" role="status" aria-live="polite"></p>
+<input type="file" id="berkasMusik" accept="audio/mpeg,audio/wav,.mp3,.wav" hidden>
 <input type="file" id="berkasSuara" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm" hidden><input type="file" id="berkasProyek" accept=".json,application/json" hidden>
 <script src="data.js"></script><script src="otomatis.js"></script><script src="alur.js"></script><script src="tokoh.js"></script><script src="latar.js"></script><script src="sisipan.js"></script><script src="tampil.js"></script><script src="suara.js"></script><script src="ekspor.js"></script><script src="aplikasi.js"></script>
 </body></html>

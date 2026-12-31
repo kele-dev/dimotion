@@ -10,6 +10,8 @@ import { spawn } from 'node:child_process';
 import { bacaKunci, bacaLayanan, cekKunci, simpanKunci, simpanLayanan, tempatKunci, buatSuara, berkasSuara } from './suara-api.mjs';
 import { isiEleven, lupakanEleven } from './eleven.mjs';
 import { aturCerita } from './atur-api.mjs';
+import { daftarLagu, simpanLagu, berkasLagu, bacaLagu } from './pustaka.mjs';
+import { buatMusik, musikSibuk } from './musik-api.mjs';
 
 import { SINI, HASIL, MESIN, WIN, cari, ffmpegAda, status, muatMesin, siapkanFolder, render, campur, buatSampul, lengkapi, hookTerakhir, namaBebas, pindah, bukaFolder } from './film.mjs';
 import { dengarkan, periksaGambar } from './nilai.mjs';
@@ -36,7 +38,7 @@ if (process.argv[2] === 'uji-diri') { // dipakai pemasang dan pembaruan sebelum 
     try { const h = await buatSuara({ S, baris: semua.filter(l => minta[l.id] && !rek[l.id]).map(l => ({ id: l.id, minta: minta[l.id] })), cara: p.caraSuara || 'hemat', kabari: k => k.tunggu && console.log(`Menunggu ${k.tunggu} detik, diminta layanan suaranya...`) }); for (const id in h.jadi) { const b = fs.readFileSync(berkasSuara(h.jadi[id])); rek[id] = S.siapkanRekaman(S.dariWav(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), nada(semua.find(l => l.id === id))); } console.log(`Suara siap: ${Object.keys(h.jadi).length} dialog, ${h.permintaan} permintaan${h.huruf ? ', sekitar ' + h.huruf + ' huruf ElevenLabs' : ''}.`); } catch (e) { console.error(e.message); process.exit(1); }
   }
   delete p.suara; delete p.suaraAsal; const klip = Object.fromEntries(Object.entries(rek).map(([k, v]) => [k, { dur: v.dur, amplop: v.amplop }]));
-  const { d, al } = siapkanFolder(p, klip); fs.writeFileSync(path.join(d, 'suara.wav'), Buffer.from(S.keWav(S.campurSuara(p, al, rek))));
+  const lagu = bacaLagu(p.lagu), { d, al } = siapkanFolder(p, klip); fs.writeFileSync(path.join(d, 'suara.wav'), Buffer.from(S.keWav(S.campurSuara(p, al, rek, undefined, lagu))));
   try { await render(d, keluar, q > 0 ? process.argv[q + 1] : 'high').janji; console.log(`Selesai: ${keluar} (${al.dur.toFixed(1)} detik)`); } catch (e) { console.error(e.message); process.exitCode = 1; } finally { fs.rmSync(d, { recursive: true, force: true }); }
 } else {
   // ---------- editor di peramban ----------
@@ -53,6 +55,21 @@ if (process.argv[2] === 'uji-diri') { // dipakai pemasang dan pembaruan sebelum 
       const u = decodeURIComponent(new URL(q.url, 'http://x').pathname).slice(1) || 'index.html';
       if (u.startsWith('api/')) {
         if (q.headers['x-studio'] !== '1') return json({ salah: 'Ditolak.' }, 403);
+        if (u === 'api/musik' && q.method === 'GET') return json(daftarLagu());
+        if (u === 'api/musik' && q.method === 'POST') {
+          const nama = new URL(q.url, 'http://x').searchParams.get('nama');
+          return json(await simpanLagu(await badanMinta(q, 40 * 1024 * 1024), nama));
+        }
+        if (u === 'api/musik/ai' && q.method === 'POST') {
+          const m = JSON.parse(await badanMinta(q, 300000));
+          if (!ffmpegAda()) return json({ salah: 'Pasang FFmpeg sebelum memesan musik AI.' }, 400);
+          return json(await buatMusik(muatMesin(), m));
+        }
+        const lagu = /^api\/musik\/([0-9a-f]{64})$/.exec(u);
+        if (lagu && q.method === 'GET') {
+          const f = berkasLagu(lagu[1]);
+          return f ? kirimBerkas(q, r, f, 'application/octet-stream') : json({ salah: 'Musik tidak ditemukan di pustaka komputer ini.' }, 404);
+        }
         if (u === 'api/status') return json(status());
         if (u === 'api/antrean' && q.method === 'GET') return json(isiAntrean());
         if (u === 'api/antrean' && q.method === 'POST') { const id = tambahAntrean(JSON.parse(await badanMinta(q, 20e6))); return id.length ? json({ id }) : json({ salah: 'Tidak ada topik atau naskah yang bisa dikerjakan.' }, 400); }
@@ -69,7 +86,7 @@ if (process.argv[2] === 'uji-diri') { // dipakai pemasang dan pembaruan sebelum 
         if (u === 'api/pembaruan' && q.method === 'GET') return json(await cekPembaruan(false));
         if (u === 'api/pembaruan/cek' && q.method === 'POST') return json(await cekPembaruan(true));
         if (u === 'api/pembaruan' && q.method === 'POST') {
-          if (sedangKerja() || [...kerja.values()].some(k => !k.beres && !k.selesai && !k.salah && !k.batal)) return json({ salah: 'Tunggu video atau suara yang sedang dibuat selesai dulu, lalu tekan lagi.' }, 409);
+          if (musikSibuk() || sedangKerja() || [...kerja.values()].some(k => !k.beres && !k.selesai && !k.salah && !k.batal)) return json({ salah: 'Tunggu video atau suara yang sedang dibuat selesai dulu, lalu tekan lagi.' }, 409);
           const v = await pasangPembaruan(); json({ versi: v }); console.log(`dimotion diperbarui ke ${v}. Membuka lagi...`); setTimeout(() => process.exit(75), 600); return; // jendela pembukanya menyalakan versi baru
         }
         if (u === 'api/topik' && q.method === 'GET') return json(await daftarTopik(false));

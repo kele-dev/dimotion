@@ -46,28 +46,40 @@
     kipas: { L: [-104, -226], R: [176, -452], kibas: 1, bawa: 'kipas' },
     pegang: { L: [-136, -164], R: [112, -338], gerak: .35 }
   };
-  const targetTangan = (nama, sisi, t, ph, bicara) => {
+  const targetTangan = (nama, sisi, t, ph, bicara, st, napas) => {
     const p = POSE[nama] || POSE.santai; let [x, y] = p[sisi];
-    if (p.gerak) { const a = p.gerak * (.35 + bicara); x += Math.sin(t * 5.1 + ph + (sisi === 'L' ? 2 : 0)) * 13 * a; y += Math.sin(t * 6.7 + ph + (sisi === 'L' ? 1 : 0)) * 17 * a; }
+    if (st.hidup) {
+      const kiri = sisi === 'L', bebas = nama === 'santai' || kiri && nama === 'bicara';
+      const a = (p.gerak || 0) * (kiri ? .5 : st.benda === 'tanpa' ? 1 : .3) * (1 - st.jalan);
+      x += (kiri ? -1 : 1) * (a * st.aksen * 24 + (bebas ? napas * 4 + st.dengar * 7 : 0));
+      y -= a * (st.aksen * 17 + st.angguk * 12) + napas * 3;
+    } else if (p.gerak) { const a = p.gerak * (.35 + bicara); x += Math.sin(t * 5.1 + ph + (sisi === 'L' ? 2 : 0)) * 13 * a; y += Math.sin(t * 6.7 + ph + (sisi === 'L' ? 1 : 0)) * 17 * a; }
     if (p.garuk && sisi === 'R') { x += Math.sin(t * 17) * 8; y += Math.cos(t * 17) * 10; }
     if (p.ayun && (p.ayun === 1 || sisi === 'R')) { x += Math.sin(t * 9 + (sisi === 'L' ? 1 : 0)) * 26; y += Math.abs(Math.cos(t * 9)) * -14; }
     if (p.ketik) { y += Math.sin(t * 23 + (sisi === 'L' ? 0 : 2.2)) * 7; x += Math.sin(t * 9 + (sisi === 'L' ? 1 : 0)) * 8; }
     if (p.usapMata && sisi === 'R') { x += Math.sin(t * 7) * 12; y += Math.cos(t * 7) * 5; }
     if (p.kibas && sisi === 'R') { x += Math.sin(t * 11) * 9; y += Math.cos(t * 11) * 4; }
     if (p.usap && sisi === 'R') y += Math.max(0, Math.sin(t * 4.4)) * -7;
-    y += Math.sin(t * 2.1 + ph) * 3;
+    if (!st.hidup) y += napas * 3;
     return [x, y];
   };
-  const siku = (s, h, sisi, silang) => {
+  const siku = (s, h, sisi, silang, hidup) => {
     const L1 = 124, L2 = 124; let dx = h[0] - s[0], dy = h[1] - s[1], d = Math.hypot(dx, dy) || 1; const m = L1 + L2 - 4;
     if (d > m) { h = [s[0] + dx / d * m, s[1] + dy / d * m]; dx = h[0] - s[0]; dy = h[1] - s[1]; d = m; }
     const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), q = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     const mx = s[0] + dx * a / d, my = s[1] + dy * a / d, e1 = [mx - dy * q / d, my + dx * q / d], e2 = [mx + dy * q / d, my - dx * q / d];
+    // Saat telapak berayun melintasi bahu, jangan langsung membalik tekukan siku.
+    if (hidup) {
+      const arah = sisi === 'L' ? -1 : 1, u = halus(.5 + (dx * (silang ? 1.1 : 1.3) - arah * dy) / 160);
+      const busur = u * (1 - u) * 3 * q;
+      e1[0] = lerp(e2[0], e1[0], u) + arah * busur * .6; e1[1] = lerp(e2[1], e1[1], u) + busur * .8;
+      return [e1, h];
+    }
     const nilai = e => (sisi === 'L' ? -1 : 1) * e[0] + (silang ? 1.1 : 1.3) * e[1];
     return [nilai(e1) > nilai(e2) ? e1 : e2, h];
   };
   const lengan = (g, s, h0, sisi, o) => {
-    const [e, h] = siku(s, h0, sisi, o.silang), W = o.tebal || 50;
+    const [e, h] = siku(s, h0, sisi, o.silang, o.hidup), W = o.tebal || 50;
     const lk = (a, b, c, w, warna) => { g.beginPath(); g.moveTo(a[0], a[1]); if (b) g.quadraticCurveTo(b[0], b[1], c[0], c[1]); else g.lineTo(c[0], c[1]); g.lineWidth = w; g.strokeStyle = warna; g.stroke(); };
     const tg = [lerp(e[0], h[0], .8), lerp(e[1], h[1], .8)];
     const mid1 = [lerp(s[0], e[0], .62), lerp(s[1], e[1], .62)], mid2 = [lerp(e[0], h[0], .3), lerp(e[1], h[1], .3)];
@@ -250,20 +262,27 @@
     const c = k.c, v = st.v, H = BENTUK[c.kepala] || BENTUK.bulat, ph = k.i * 2.3 + 1, [rx, ry, n] = H;
     if (st.hadir <= 0) return;
     const pinggir = k.x < 540 ? -900 : 1980, hidup = st.hidup, x = hidup ? st.x : lerp(pinggir, k.x, halus(st.hadir)), sk = k.s * (st.skala || 1);
-    const napas = Math.sin(t * 2.1 + ph), getar = v.shake * Math.sin(t * 34) * 3.4, langkah = hidup ? Math.sin(t * 13.6) * st.jalan * 1.25 : st.jalan ? Math.sin(t * 15) : 0;
+    const berat = hidup ? Math.sin(t * .93 + ph + .49 * Math.sin(t * .61 + ph)) * (1 - st.jalan) : 0;
+    const napas = hidup ? Math.sin(t * 1.72 + ph + berat * .36) : Math.sin(t * 2.1 + ph);
+    const getar = v.shake * (hidup ? Math.sin(t * 19 + ph) * (1.4 + napas) : Math.sin(t * 34) * 3.4);
+    const langkah = hidup ? Math.sin(t * 13.6) * st.jalan * 1.25 : st.jalan ? Math.sin(t * 15) : 0;
     const lompat = hidup ? -Math.abs(Math.cos(t * 13.6)) * 13 * st.jalan : st.jalan ? -Math.abs(Math.sin(t * 15)) * 14 : 0, kejut = st.emosi === 'kaget' && st.sejakEmosi < .4 ? -Math.sin(st.sejakEmosi / .4 * PI) * 34 : 0;
-    const tawa = st.emosi === 'tawa' ? Math.abs(Math.sin(t * 11)) * -9 : 0;
+    const tawa = st.emosi === 'tawa' ? hidup ? (Math.cos(t * 16 + napas) - 1) * 4 * v.shake : Math.abs(Math.sin(t * 11)) * -9 : 0;
     let kulit = c.kulit; if (v.pale > .02) kulit = campur(kulit, '#dfe3ea', v.pale * .3); if (v.red > .02) kulit = campur(kulit, '#e5533d', v.red * .3);
     const W = Object.assign({}, c, { kulit }), balik = (hidup ? st.arah : k.arah) < 0 ? -1 : 1, gepeng = hidup ? Math.max(.42, Math.abs(st.arah)) : 1;
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     g.translate(x, S.LANTAI + (st.dy || 0)); g.scale(sk, sk);
     lingkar(g, 0, 2, 138, 20); g.fillStyle = 'rgba(43,32,51,.22)'; g.fill();
     g.translate(getar, lompat + kejut); g.scale(balik * gepeng, 1);
-    const lihat = st.lihat * balik, L = v.lean * .035 + (hidup ? st.condong * .03 + st.jalan * .035 : 0);
+    const lihat = st.lihat * balik, dorong = hidup ? (st.aksen + st.dengar) * (1 - st.jalan) : 0;
+    const L = v.lean * .035 + (hidup ? st.condong * .026 + st.jalan * .035 + berat * .013 + dorong * .014 : 0);
     g.rotate(L);
     // arah kepala & rambut
-    const angguk = bicara * (m[0] - .3) * -9, hy = -430 - ry + 14 + napas * 4 + angguk + tawa + (v.sm < -.5 ? 6 : 0);
-    const miring = Math.sin(t * 1.25 + ph) * .018 + lihat * .035 + (v.bt > .3 ? .03 : 0) + (st.emosi === 'bingung' ? .11 : 0) + bicara * Math.sin(t * 3.7 + ph) * .022;
+    const angguk = hidup ? st.angguk + st.dengar : 0;
+    const naik = hidup ? angguk * 9 - napas * 4 : napas * 4 - bicara * (m[0] - .3) * 9;
+    const hy = -430 - ry + 14 + naik + tawa + (hidup ? Math.max(0, -v.sm) * 6 : v.sm < -.5 ? 6 : 0);
+    const miring = Math.sin(t * 1.25 + ph) * .018 + lihat * .035 + (hidup ? st.miring + angguk * .052 - berat * .022
+      : (v.bt > .3 ? .03 : 0) + (st.emosi === 'bingung' ? .11 : 0) + bicara * Math.sin(t * 3.7 + ph) * .022);
     const ayun = Math.sin(t * 1.9 + ph) * .05 - miring * .5, kepala = f => { g.save(); g.translate(lihat * (hidup ? 17 : 8), hy + ry * .8); g.rotate(miring); g.translate(0, -ry * .8); f(); g.restore(); };
     kepala(() => c.rambut !== 'hijab' && rambutBelakang(g, W, H, ayun));
     // badan bernapas
@@ -271,11 +290,25 @@
     if (c.rambut === 'hijab') kepala(() => rambutBelakang(g, W, H, ayun));
     // lengan
     const pj = c.baju === 'kaos' || c.baju === 'celemek' || c.baju === 'daster' || c.baju === 'batik', P = POSE[st.pose] || POSE.santai;
-    const tg = s => { const a = targetTangan(st.pose0, s, t, ph, bicara), b = targetTangan(st.pose, s, t, ph, bicara); if (hidup) {
-        const capai = (p, q, u) => { if (s !== 'R' || q !== 'ulur' || !u) return p; const h = [(u.x - x) * balik / sk - 14, (u.y - S.LANTAI - (st.dy || 0)) / sk]; return h[0] > 60 ? h : p; }, a1 = capai(a, st.pose0, st.tuju0), b1 = capai(b, st.pose, st.tuju); a[0] = a1[0]; a[1] = a1[1]; b[0] = b1[0]; b[1] = b1[1];
+    const tg = s => {
+      const a = st.mPose === 1 ? null : targetTangan(st.pose0, s, t, ph, bicara, st, napas), b = targetTangan(st.pose, s, t, ph, bicara, st, napas);
+      if (hidup) {
+        // Balik transformasi badan agar titik serah tetap di tempat saat keduanya condong.
+        if (s === 'R' && (st.tuju || a && st.tuju0)) {
+          const sin = Math.sin(L), cos = Math.cos(L), capai = (p, u) => {
+            if (!u) return;
+            const dx = ((u.x - x) / sk - getar) * balik / gepeng, dy = (u.y - S.LANTAI - (st.dy || 0)) / sk - lompat - kejut;
+            if (dx > 74) { p[0] = dx * cos + dy * sin - 14; p[1] = dy * cos - dx * sin; }
+          };
+          if (a) capai(a, st.tuju0);
+          capai(b, st.tuju);
+        }
         if (st.jalan > .02 && st.benda === 'tanpa' || st.jalan > .02 && s === 'L') { const q = Math.sin(t * 13.6) * 62 * st.jalan * (s === 'L' ? 1 : -1); b[0] += q; b[1] -= Math.abs(q) * .3; }
-      } return [lerp(a[0], b[0], st.mPose), lerp(a[1], b[1], st.mPose)]; };
-    const gambarLengan = (s, h) => { const sb = [s === 'L' ? -80 : 80, -394 + napas * 2]; const uj = lengan(g, sb, h, s, { kain: c.baju === 'jaket' || c.baju === 'hoodie' ? gelap(c.warna, .06) : c.warna, kulit, pendek: pj, jari: s === 'R' && P.jari && st.mPose > .5, silang: P.silang, atas: s === 'R' && P.atas && st.mPose > .5, telapak: P.telapak && st.mPose > .5, manset: c.baju === 'jaket' || c.baju === 'gamis' ? c.warna2 : null }); const bawa = P.bawa ? (st.mPose > .5 ? P.bawa : 'tanpa') : P.atas || P.jempol || P.telapak || P.jidat ? 'tanpa' : st.benda; if (s === 'R' && P.jempol && st.mPose > .5) { garis(g, [[uj[0] - 8, uj[1]], [uj[0] - 12, uj[1] - 48]], 31); garis(g, [[uj[0] - 8, uj[1]], [uj[0] - 12, uj[1] - 48]], 14, kulit); lingkar(g, uj[0], uj[1], 25); g.fillStyle = kulit; g.fill(); for (const q of [-9, 3, 15]) garis(g, [[uj[0] - 2, uj[1] + q - 2], [uj[0] + 20, uj[1] + q - 2]], 5, gelap(kulit, .4)); } if (s === 'R' && bawa !== 'tanpa' && !['lipat', 'tutup', 'mohon', 'garuk', 'bisik', 'usap'].includes(st.pose)) { S.gambarBenda(g, bawa, uj[0], uj[1] + (bawa === 'belanja' ? 0 : 6), t, balik); lingkar(g, uj[0] + 8, uj[1] + 2, 19, 23); isi(g, kulit, 7); } };
+      }
+      if (a) { b[0] = lerp(a[0], b[0], st.mPose); b[1] = lerp(a[1], b[1], st.mPose); }
+      return b;
+    };
+    const gambarLengan = (s, h) => { const sb = [s === 'L' ? -80 : 80, -394 + napas * (hidup ? -3 : 2)]; const uj = lengan(g, sb, h, s, { hidup, kain: c.baju === 'jaket' || c.baju === 'hoodie' ? gelap(c.warna, .06) : c.warna, kulit, pendek: pj, jari: s === 'R' && P.jari && st.mPose > .5, silang: P.silang, atas: s === 'R' && P.atas && st.mPose > .5, telapak: P.telapak && st.mPose > .5, manset: c.baju === 'jaket' || c.baju === 'gamis' ? c.warna2 : null }); const bawa = P.bawa ? (st.mPose > .5 ? P.bawa : 'tanpa') : P.atas || P.jempol || P.telapak || P.jidat ? 'tanpa' : st.benda; if (s === 'R' && P.jempol && st.mPose > .5) { garis(g, [[uj[0] - 8, uj[1]], [uj[0] - 12, uj[1] - 48]], 31); garis(g, [[uj[0] - 8, uj[1]], [uj[0] - 12, uj[1] - 48]], 14, kulit); lingkar(g, uj[0], uj[1], 25); g.fillStyle = kulit; g.fill(); for (const q of [-9, 3, 15]) garis(g, [[uj[0] - 2, uj[1] + q - 2], [uj[0] + 20, uj[1] + q - 2]], 5, gelap(kulit, .4)); } if (s === 'R' && bawa !== 'tanpa' && !['lipat', 'tutup', 'mohon', 'garuk', 'bisik', 'usap'].includes(st.pose)) { S.gambarBenda(g, bawa, uj[0], uj[1] + (bawa === 'belanja' ? 0 : 6), t, balik); lingkar(g, uj[0] + 8, uj[1] + 2, 19, 23); isi(g, kulit, 7); } };
     const hL = tg('L'), hR = tg('R'); if (st.pose === 'pegang' && ['robot', 'tablet', 'mik', 'lup', 'chip'].includes(st.benda)) { hR[0] += 48 * st.mPose; hR[1] += 50 * st.mPose; } const depanL = hL[1] < -430, depanR = hR[1] < -415;
     if (!depanL) gambarLengan('L', hL); if (!depanR) gambarLengan('R', hR);
     // kepala
@@ -289,8 +322,8 @@
       const pipi = clamp(v.blush, 0, 2.4); g.globalAlpha = clamp(.2 + pipi * .2, 0, .75); g.fillStyle = '#f0646c'; for (const s of [-1, 1]) { lingkar(g, s * rx * .62 + fx * .9, 62, 32 + pipi * 3, 21 + pipi * 2); g.fill(); } g.globalAlpha = 1;
       if (c.aks.includes('jenggot')) { g.beginPath(); g.moveTo(-rx, 40); g.quadraticCurveTo(-rx * .55, 66, -46 + fx, 74); g.quadraticCurveTo(fx, 56, 46 + fx, 74); g.quadraticCurveTo(rx * .55, 66, rx, 40); g.lineTo(rx, ry * 1.2); g.lineTo(-rx, ry * 1.2); g.closePath(); isi(g, c.warnaRambut, 7); }
       g.restore();
-      const kd = (() => { const u = t * .31 + ph * .37, i = Math.floor(u), f = (u - i) / .31, s = S.acak(i + ph) * 2 + .3, d = Math.abs(f - s); return d < .09 ? d / .09 : 1; })();
-      const px = clamp(lihat * 1.05, -1, 1), ex = 64, ey = -4;
+      const kd = (() => { const u = t * .31 + ph * .37, i = Math.floor(u), f = (u - i) / .31, s = S.acak(i + ph) * 2 + .3, d = Math.abs(f - s); return hidup ? halus(d / (f < s ? .075 : .135)) : d < .09 ? d / .09 : 1; })();
+      const px = clamp(lihat * 1.05 - (hidup ? .33 * st.dengar + .24 * (st.angguk - st.aksen) : 0), -1, 1), ex = 64, ey = -4;
       if (v.bag > .05) for (const s of [-1, 1]) { g.globalAlpha = v.bag * .5; g.beginPath(); g.arc(s * ex + fx, ey + 14, 38, PI * .2, PI * .8); g.strokeStyle = gelap(kulit, .5); g.lineWidth = 11; g.stroke(); g.globalAlpha = 1; }
       for (const s of [-1, 1]) mata(g, s * ex + fx, ey, 1 - Math.max(0, s * lihat) * (hidup ? .24 : .16), v, kd, px, kulit, s, c.aks.includes('lentik'));
       for (const s of [-1, 1]) { const bx = s * (ex + 2) + fx * 1.05, by = ey - 62 - v.by, d = v.bt * 34; g.beginPath(); g.moveTo(bx - s * 30, by - d); g.quadraticCurveTo(bx, by - 11 - d * .1, bx + s * 32, by + d * .72); g.strokeStyle = c.rambut === 'hijab' || c.rambut === 'botak' ? INK : gelap(c.warnaRambut, .25); g.lineWidth = c.aks.includes('lentik') ? 11 : 15; g.stroke(); }

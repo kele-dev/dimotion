@@ -161,8 +161,9 @@
   S.SISIPAN = { tanpa: ['Tanpa sisipan'], angka: ['Angka besar', 'angka'], berita: ['Kartu berita', 'berita'], hp: ['Layar HP: pemberitahuan', 'hp', 'notifikasi'], chat: ['Layar HP: chat', 'chat', 'pesan'] };
   S.ISI_SISIPAN = { angka: ['Angkanya', 'Keterangan', 'Misalnya: 9,4 juta', 'Misalnya: akun bocor'], berita: ['Judul kartunya', 'Sumbernya', 'Tulis dengan kata-katamu sendiri', 'Nama media dan tanggalnya'], hp: ['Isi pemberitahuan', 'Judul kecil', 'Misalnya: Ada login baru', 'Misalnya: Keamanan akun'], chat: ['Isi pesan', 'Nama pengirim', 'Misalnya: Kamu di mana?', 'Misalnya: Ibu'] };
   // Efek suara untuk satu dialog. Kosong berarti seperti biasa: bunyi pop kecil saat emosinya berganti.
-  S.EFEK = { tanpa: ['Tanpa efek'], pop: ['Pop'], dentang: ['Dentang kaget', 'dentang'], ting: ['Ting', 'ide'], kilau: ['Kilau', 'gemerlap'], tanya: ['Nada tanya'], boing: ['Boing', 'pegas'], dentum: ['Dentuman', 'gebrak'], merinding: ['Merinding', 'horor'], gores: ['Piringan digores', 'gores'], benar: ['Ting tung', 'benar'], salah: ['Tetot', 'salah'], drum: ['Drum lucu', 'ba dum tss'], trombon: ['Trombon sedih', 'trombon'], jangkrik: ['Jangkrik', 'krik krik'], tegang: ['Dum dum dum', 'jeng jeng'] };
-  S.EFEK_AKHIR = { drum: .5, trombon: .75, jangkrik: .5, tegang: .7 }; // dibunyikan sesudah kalimatnya selesai, dengan jeda tambahan sekian detik
+  S.EFEK = { tanpa: ['Tanpa efek'], pop: ['Pop'], dentang: ['Dentang kaget', 'dentang'], ting: ['Ting', 'ide'], kilau: ['Kilau', 'gemerlap'], tanya: ['Nada tanya'], boing: ['Boing', 'pegas'], dentum: ['Dentuman', 'gebrak'], merinding: ['Merinding', 'horor'], gores: ['Piringan digores', 'gores'], benar: ['Ting tung', 'benar'], salah: ['Tetot', 'salah'], drum: ['Drum lucu', 'ba dum tss'], trombon: ['Trombon sedih', 'trombon'], jangkrik: ['Jangkrik', 'krik krik'], tegang: ['Dum dum dum', 'jeng jeng'],
+    langkah: ['Langkah kaki'], derit: ['Derit pintu'], petir: ['Petir', 'guntur'], jantung: ['Detak jantung'], kejut: ['Kejutan horor', 'jumpscare'] };
+  S.EFEK_AKHIR = { drum: .5, trombon: .75, jangkrik: .5, tegang: .7, langkah: 1.1, derit: 1, petir: 1.7, jantung: 1.4, kejut: .7 }; // dibunyikan sesudah kalimatnya selesai, dengan jeda tambahan sekian detik
   S.EFEK_ADEGAN = { tanpa: ['Tanpa efek'], desir: ['Desir angin'], detak: ['Detak jam'], lonceng: ['Lonceng'] };
   S.KAMERA = { otomatis: ['Otomatis', 'auto'], lebar: ['Lebar', 'jauh'], sedang: ['Sedang'], dekat: ['Dekat', 'close up', 'closeup'], sangat: ['Sangat dekat', 'zoom'], berdua: ['Berdua'], bahu: ['Dari balik bahu', 'balik bahu'] };
   S.GERAK = { diam: ['Tetap'], masuk: ['Masuk', 'datang'], keluar: ['Keluar', 'pergi'], hampiri: ['Menghampiri', 'mendekat', 'maju'], mundur: ['Mundur', 'menjauh'] };
@@ -172,7 +173,8 @@
   S.BAJU = { kaos: 'Kaos', kemeja: 'Kemeja', batik: 'Batik', jaket: 'Jaket', hoodie: 'Hoodie', dasi: 'Kemeja dan dasi', daster: 'Daster', kebaya: 'Kebaya', celemek: 'Kaos dan celemek', gamis: 'Gamis' };
   S.BAWAH = { celana: 'Celana', rok: 'Rok', sarung: 'Sarung' };
   S.AKSESORI = { kacamata: 'Kacamata', kumis: 'Kumis', jenggot: 'Jenggot', anting: 'Anting', lentik: 'Bulu mata' };
-  S.MUSIK = { hangat: 'Hangat', ceria: 'Ceria', sedih: 'Sedih', tegang: 'Tegang', tanpa: 'Tanpa musik' };
+  S.MUSIK = { hangat: 'Hangat', ceria: 'Ceria', sedih: 'Sedih', tegang: 'Tegang',
+    horor: 'Horor sinematik', mistis: 'Mistis Indonesia · gamelan', psikologis: 'Horor psikologis', misteri: 'Misteri', teror: 'Teror · intens', kejut: 'Kejutan horor · jumpscare', tanpa: 'Tanpa musik' };
   S.WARNA_TEKS = ['#ffd84d', '#8fe3ff', '#ffb0a1', '#b9f29b', '#f6b3ff', '#ffffff'];
   S.KULIT = ['#f8d9bd', '#eebf96', '#d99f72', '#b97c50', '#8d5a3a'];
 

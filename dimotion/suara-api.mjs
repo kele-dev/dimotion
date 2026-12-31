@@ -53,7 +53,7 @@ export const keWav = (d, laju) => { const h = Buffer.alloc(44); h.write('RIFF', 
 // ---------- Gemini ----------
 // Satu panggilan ke Google. Dipakai untuk suara dan untuk membaca cerita. Kesalahannya dikelompokkan supaya bisa ditangani.
 export const kirim = async (kunci, isi) => {
-  let r, teks; try { r = await fetch((process.env.DIMOTION_API || 'https://generativelanguage.googleapis.com') + '/v1beta/interactions', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': kunci }, body: JSON.stringify(isi), signal: AbortSignal.timeout(150000) }); teks = await r.text(); } catch { throw new Salah('jaringan', PESAN.jaringan); }
+  let r, teks; try { r = await fetch((process.env.DIMOTION_API || 'https://generativelanguage.googleapis.com') + '/v1beta/interactions', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': kunci }, body: JSON.stringify(isi), signal: AbortSignal.timeout(isi.model === 'lyria-3.5' ? 300000 : 150000) }); teks = await r.text(); } catch { throw new Salah('jaringan', PESAN.jaringan); }
   let j = null; try { j = JSON.parse(teks); } catch { }
   if (!r.ok) {
     const e = (Array.isArray(j) ? j[0] : j)?.error || {}, ket = String(e.message || '').split(kunci).join('***').slice(0, 220), ulang = +r.headers.get('retry-after') || +(/"retryDelay"\s*:\s*"([\d.]+)s"/.exec(teks) || /retry in ([\d.]+)\s*s/i.exec(teks) || [])[1] || 0;
@@ -68,7 +68,7 @@ const PENYEDIA = {
     maksSuara: 2, // satu permintaan paling banyak dua suara
     async buat(kunci, model, giliran) {
       const suara = [...new Set(giliran.map(g => g.suara))], nama = v => 'Speaker' + (suara.indexOf(v) + 1), dua = suara.length > 1;
-      const isi = { model, store: false, input: [{ type: 'user_input', content: giliran.map((g, i) => ({ type: 'text', text: g.teks + (i < giliran.length - 1 ? ' <long pause>' : ''), annotations: [Object.assign({ type: 'speech_metadata', style: g.gaya }, dua && { speaker: nama(g.suara) })] })) }], response_format: { type: 'audio' }, generation_config: { speech_config: dua ? { mode: 'conversational', speakers: suara.map(v => ({ speaker: nama(v), voice: v })) } : [{ voice: suara[0] }] } };
+      const isi = { model, store: false, input: [{ type: 'user_input', content: giliran.map((g, i) => ({ type: 'text', text: g.teks + (i < giliran.length - 1 ? ' <long pause>' : ''), annotations: [Object.assign({ type: 'speech_metadata', style: g.gaya }, dua && { speaker: nama(g.suara) })] })) }], response_format: { type: 'audio' }, generation_config: { speech_config: dua ? { speakers: suara.map(v => ({ speaker: nama(v), voice: v })) } : [{ voice: suara[0] }] } };
       const j = await kirim(kunci, isi);
       let b = null; for (const s of j?.steps || []) if (s.type === 'model_output') for (const c of s.content || []) if (c.type === 'audio' && c.data) b = c; b = b || j?.output_audio; if (!b?.data) throw new Salah('bentuk', PESAN.bentuk);
       const d = Buffer.from(b.data, 'base64'); if (d.subarray(0, 4).toString() === 'RIFF') return d; // tanpa kepala WAV: PCM 16 bit 24 kHz

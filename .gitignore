@@ -3,3 +3,4 @@ dimotion/hasil/
 *.log
 .DS_Store
 Thumbs.db
+.workflow/

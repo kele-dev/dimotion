@@ -31,7 +31,8 @@
       const kurang = JARI(k) + JARI(w) + 18 - Math.abs(pos(w) - pos(k)); if (kurang > 0) o.geser[w.i] = arah * kurang; // berdua selalu berdiri berdampingan, tidak saling menutupi
       const xw = pos(w) + (o.geser[w.i] || 0), a = Math.min(pos(k) - JARI(k), xw - JARI(w)), b = Math.max(pos(k) + JARI(k), xw + JARI(w)); fokus = [k, w]; o.z = Math.min(1080 / (b - a + 70), 1.62); o.x = (a + b) / 2; o.y = (tk + kepala(w)) / 2 + 135 / o.z;
     } else if (c.jenis === 'bahu' && w) {
-      fokus = [k, w]; o.z = 1.5 / Math.max(.85, k.s) * .98; o.x = pos(k) + arah * 92; o.y = tk + 150 / o.z; o.bahu = w.i; o.xBahu = o.x + arah * (540 / o.z + 8); o.yBahu = 235; o.sBahu = 1.34;
+      fokus = [k, w]; o.z = 1.5 / Math.max(.85, k.s) * .98; o.x = pos(k) + arah * 92; o.y = tk + 150 / o.z; o.bahu = w.i; o.yBahu = 235; o.sBahu = 1.34;
+      o.xBahu = o.x + arah * (330 / o.z + JARI(w) * o.sBahu);
     } else if (c.jenis === 'sisip') { const z = 1.04; fokus = [k]; o.x = lerp(pos(k), 540, .3); o.y = tk - 42 / z; o.z = z; }
     else if (c.jenis === 'sisipHp') { fokus = [k]; o.z = 1.16 / Math.max(.85, k.s); o.x = pos(k) + S.sisiHp(k) * 262 / o.z; o.y = tk + 100 / o.z; }
     else { fokus = [k]; const z = c.jenis === 'sedang' || c.jenis === 'berdua' || c.jenis === 'bahu' ? 1.36 : c.jenis === 'sangat' ? 2.3 : 1.8; o.z = z / Math.max(.8, k.s) * .98; o.x = pos(k) + (T.length > 1 ? arah : 0) * 46 / o.z; o.y = tk + (c.jenis === 'sangat' ? 70 : c.jenis === 'sedang' ? 250 : 175) / o.z; }
@@ -93,12 +94,7 @@
     g.restore();
   };
 
-  // g: konteks 2D; skala: 1 = 1080x1920.
-  S.bingkai = (g, al, t, skala, o) => {
-    skala = skala || 1; t = clamp(t, 0, al.dur - 1e-4);
-    const ad = S.adeganPada(al, t);
-    g.save(); g.setTransform(skala, 0, 0, skala, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    if (!ad) { g.fillStyle = '#1b1322'; g.fillRect(0, 0, W, H); g.restore(); return; }
+  const panggung = (g, al, ad, t, o) => {
     const c = S.kamera(ad, t, al);
     g.save(); g.translate(W / 2, H / 2); g.scale(c.z, c.z); g.translate(-c.x, -c.y);
     S.gambarLatar(g, ad.latar, ad.waktu, t);
@@ -115,6 +111,17 @@
     }
     if (S.gambarDepan) S.gambarDepan(g, ad.latar, ad.waktu, t);
     g.restore();
+  };
+
+  // g: konteks 2D; skala: 1 = 1080x1920.
+  S.bingkai = (g, al, t, skala, o) => {
+    skala = skala || 1; t = clamp(t, 0, al.dur - 1e-4);
+    const ad = S.adeganPada(al, t);
+    g.save(); g.setTransform(skala, 0, 0, skala, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    if (!ad) { g.fillStyle = '#1b1322'; g.fillRect(0, 0, W, H); g.restore(); return; }
+    const detail = !o?.tanpaDialog && ad.detail.find(x => t >= x.t0 && t < x.t1);
+    if (detail) S.gambarDetail(g, detail.jenis, (t - detail.t0) / (detail.t1 - detail.t0), ad, t, ad.tokoh[detail.tokoh]);
+    else panggung(g, al, ad, t, o);
     S.suasana(g, ad.latar, ad.waktu, W, H);
     const pertama = ad.no === 0, terakhir = ad.no === al.adegan.length - 1;
     const gelap = Math.max(al.cepat && pertama ? 0 : 1 - (t - ad.t0) / (pertama ? .18 : .22), al.cepat && terakhir ? 0 : 1 - (ad.t1 - t) / (terakhir ? .45 : .22), 0);
