@@ -199,7 +199,7 @@
   };
   S.BENDA = {
     tanpa: ['Tanpa benda'], hp: ['HP', 'ponsel', 'handphone'], kopi: ['Kopi', 'minum', 'gelas', 'teh'],
-    surat: ['Surat', 'kertas', 'dokumen'], uang: ['Uang', 'duit'], belanja: ['Kantong belanja', 'kantong', 'plastik'],
+    buku: ['Buku', 'buku harian', 'diary', 'kitab'], surat: ['Surat', 'kertas', 'dokumen'], uang: ['Uang', 'duit'], belanja: ['Kantong belanja', 'kantong', 'plastik'],
     kipas: ['Kipas tangan', 'kipas'], sapu: ['Sapu'], keranjang: ['Keranjang sayur', 'keranjang'], rantang: ['Rantang', 'bekal'], piring: ['Piring makanan', 'piring', 'makanan'], amplop: ['Amplop'], obat: ['Obat', 'botol obat'], payung: ['Payung'], paket: ['Paket', 'kardus'],
     laptop: ['Laptop', 'komputer'], tablet: ['Tablet', 'tab'], robot: ['Robot kecil', 'robot'], gembok: ['Gembok'], kunci: ['Kunci', 'anak kunci'], lonceng: ['Lonceng', 'bel'], senter: ['Senter'], lilin: ['Lilin'], foto: ['Foto', 'bingkai foto'], chip: ['Chip', 'prosesor'], lup: ['Kaca pembesar', 'lup'], kabel: ['Kabel cas', 'kabel', 'charger'], kamera: ['Kamera', 'kamera foto'], mik: ['Mikrofon', 'mik', 'mic']
   };

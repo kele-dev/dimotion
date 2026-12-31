@@ -11,7 +11,7 @@
     if (jenis === 'lebar' || !k) return { x: 540, y: ad.z < 1 ? 1000 - (1 - ad.z) * 120 : 960, z: jenis === 'lebar' || !k ? ad.z : 1.1 };
     const tk = S.LANTAI - S.tinggiKepala(k.c) * k.s; // titik tengah kepala
     if (jenis === 'sedang' || jenis === 'bingkai') { const z = 1.34; return { x: lerp(k.x, 540, ad.tokoh.length > 1 ? .34 : 0), y: tk + 190 / z + 60, z }; }
-    if (jenis === 'mata') { const z = 2.95 / Math.max(.85, k.s); return { x: k.x + k.arah * 16, y: tk + 14 / z, z }; }
+    if (jenis === 'mata') { const z = 2.2 / Math.max(.85, k.s); return { x: k.x + k.arah * 10, y: tk + 28 / z, z }; }
     if (jenis === 'miring') { const z = 1.68 / Math.max(.8, k.s); return { x: k.x + k.arah * 26, y: tk + 185 / z, z }; }
     const z = (jenis === 'sangat' ? 2.35 : 1.78) / Math.max(.8, k.s) * .98;
     return { x: k.x + k.arah * 26, y: tk + (jenis === 'sangat' ? 120 : 190) / z, z };
@@ -20,7 +20,7 @@
   // seperti sutradara yang menggeser pemain di luar bidikan. geser: pergeseran itu, per nomor tokoh.
   const JARI = k => (k.c.rambut === 'hijab' ? 214 : k.c.rambut === 'topi' ? 226 : k.c.rambut === 'kepang' ? 214 : 203) * k.s;
   const bidikHidup = (ad, c, al) => {
-    const T = ad.tokoh, u = c.t + .05, akhir = Math.max(u, c.t1 - .05), pos = k => S.posisi(k, u), kepala = k => S.keadaan(ad, k, u).pose === 'pingsan' || S.keadaan(ad, k, Math.min(akhir, u + .45)).pose === 'pingsan' ? S.LANTAI - 190 * k.s : S.LANTAI - S.tinggiKepala(k.c) * k.s, o = { geser: {} }, k = T[c.sasar] || null, w = T[c.lawan] || null; let fokus = [];
+    const T = ad.tokoh, u = c.t + .05, akhir = Math.max(u, c.t1 - .05), pos = k => S.posisi(k, u), kepala = k => { const s0 = S.keadaan(ad, k, u), s1 = S.keadaan(ad, k, Math.min(akhir, u + .45)); if (s0.pose === 'pingsan' || s1.pose === 'pingsan') return S.LANTAI - 190 * k.s; const turun = s0.pose === 'jongkok' ? 148 : s0.pose === 'duduk' ? 108 : 0; return S.LANTAI - S.tinggiKepala(k.c) * k.s + turun * k.s; }, o = { geser: {} }, k = T[c.sasar] || null, w = T[c.lawan] || null; let fokus = [];
     if (c.jenis === 'establish') return { x: 430, y: 920, z: 1.06, establish: true, dalam: true, geser: {} };
     if (c.jenis === 'lebar' || !k) {
       // Yang sedang masuk dihitung di tempat tujuannya, yang pergi di tempat asalnya.
@@ -42,7 +42,7 @@
       fokus = [k, w]; o.z = 1.5 / Math.max(.85, k.s) * .98; o.x = pos(k) + arah * 92; o.y = tk + 150 / o.z; o.bahu = w.i; o.yBahu = 235; o.sBahu = 1.34;
       o.xBahu = o.x + arah * (330 / o.z + JARI(w) * o.sBahu);
     } else if (c.jenis === 'mata') {
-      fokus = [k]; o.z = 2.95 / Math.max(.85, k.s); o.x = pos(k) + arah * 16; o.y = tk + 14 / o.z;
+      fokus = [k]; o.z = 2.2 / Math.max(.85, k.s); o.x = pos(k) + arah * 10; o.y = tk + 28 / o.z;
     } else if (c.jenis === 'miring') {
       fokus = [k]; o.z = 1.72 / Math.max(.8, k.s) * .98; o.x = pos(k) + (T.length > 1 ? arah : 0) * 36 / o.z; o.y = tk + 185 / o.z; o.rot = (c.sasar % 2 ? 1 : -1) * 0.068;
     } else if (c.jenis === 'sisip') { const z = 1.04; fokus = [k]; o.x = lerp(pos(k), 540, .3); o.y = tk - 42 / z; o.z = z; }

@@ -101,10 +101,10 @@ export const buatSuara = async ({ S, baris, cara, ulang, sejak, kabari, batal })
   };
   const satu = async b => { taruh(b.minta, await minta([b])); selesai(b); };
   if (cara === 'satu' || ulang || layanan.satuSatu) { for (const b of perlu) { await satu(b); if (nama === 'eleven') huruf += S.hurufEleven(b.minta.model, b.minta.teks.length); } return { jadi, permintaan, huruf }; }
-  // Cara hemat: suara dipasangkan berdua, lalu dialognya digabung per permintaan (paling banyak 6 dialog atau 450 huruf).
+  // Cara hemat: kelompokkan dialog per satu pembicara agar suara antar tokoh tidak saling bocor saat dipotong.
   const jml = new Map(); for (const b of perlu) jml.set(b.minta.suara, (jml.get(b.minta.suara) || 0) + 1);
   const urut = [...jml].sort((a, b) => b[1] - a[1]).map(x => x[0]), kelompok = [];
-  for (let i = 0; i < urut.length; i += layanan.maksSuara) { const v = urut.slice(i, i + layanan.maksSuara); let g = [], h = 0; for (const b of perlu.filter(x => v.includes(x.minta.suara))) { if (g.length && (g.length >= 6 || h + b.minta.teks.length > 450)) { kelompok.push(g); g = []; h = 0; } g.push(b); h += b.minta.teks.length; } if (g.length) kelompok.push(g); }
+  for (const v of urut) { let g = [], h = 0; for (const b of perlu.filter(x => x.minta.suara === v)) { if (g.length && (g.length >= 6 || h + b.minta.teks.length > 450)) { kelompok.push(g); g = []; h = 0; } g.push(b); h += b.minta.teks.length; } if (g.length) kelompok.push(g); }
   const gagal = [];
   for (const g of kelompok) {
     if (g.length === 1) { await satu(g[0]); continue; }

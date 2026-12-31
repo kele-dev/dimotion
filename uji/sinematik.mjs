@@ -750,3 +750,91 @@ test('pencahayaan tokoh malam/padam/kilat, ekspor SRT, dan rentang eksporPeramba
   assert.equal(audioCalls[0].ts, 0, 'timestamp audio hasil potongan harus mulai dari 0');
   assert.ok(Math.abs(audioCalls[0].first - 1.0) < .01, 'sampel audio pertama harus berasal dari detik ke-1');
 });
+
+test('perbaikan audit Kos Melati: buku, gepeng, lari anti-tabrak, mata framing, detailBuku/tanganBayangan, duduk/keluar/sinis, dan kataMeleset', async () => {
+  const { kataMeleset } = await import('../dimotion/nilai.mjs');
+  const ctx = makeCtx();
+
+  // 1. Prop buku + normalisasi surat -> buku + kontinuitas bawa prop lintas adegan
+  assert.ok(S.BENDA.buku, 'S.BENDA harus punya buku');
+  S.gambarBenda(ctx, 'buku', 0, 0, 1, 1);
+  const pBuku = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar Kos, sore',
+    'Bayu: Buku sampul hitam ini punya siapa, Yan?',
+    'Rian: Buku itu butuh tumbal pengganti namaku.',
+    '# Kamar Bayu, malam',
+    'Narator: Buku itu kubawa sembunyi-sembunyi ke ranjang.',
+    'Bayu: Kertas kusam ini membalik satu demi satu!',
+    'Bayu: Tangan tak kasat mata merayap dari kertas!',
+    '# Lorong Kos, malam',
+    'Bayu: Yan! Lari dari sini!',
+    'Rian: Selamat tinggal, Bayu. Utangku lunas.'
+  ].join('\n'), null).p;
+  pBuku.irama = 3; pBuku.musik = 'horor';
+  assert.equal(pBuku.adegan[0].baris[0].benda, 'buku');
+
+  // Normalisasi AI salah pilih surat pada kalimat buku
+  S.pasangAtur(pBuku, {
+    baris: [{ no: 1, siapa: 'Bayu', teks: 'Buku sampul hitam ini punya siapa, Yan?', benda: 'surat', pose: 'duduk' }],
+    adegan: []
+  }, 'naskah');
+  assert.equal(pBuku.adegan[0].baris[0].benda, 'buku', 'surat tanpa kata surat pada kalimat buku harus jadi buku');
+  assert.equal(pBuku.adegan[0].baris[0].pose, '', 'duduk tanpa kata duduk harus diblokir');
+
+  // Blokir pose angkat saat panik/takut
+  const pPanik = S.siapkanNaskah(S.proyekBaru(' '), 'Bayu: Berhenti! Jangan terbuka lagi!', null).p;
+  S.pasangAtur(pPanik, { baris: [{ no: 1, emosi: 'takut', pose: 'angkat' }], adegan: [] }, 'naskah');
+  assert.notEqual(pPanik.adegan[0].baris[0].pose, 'angkat');
+
+  // rapiEmosiHoror -> sinis untuk ancaman dingin Rian
+  pBuku.adegan[0].baris[1].emosi = '';
+  pBuku.adegan[0].baris[1].asal = {};
+  S.lengkapiTambahan(pBuku);
+  assert.equal(pBuku.adegan[0].baris[1].emosi, 'sinis');
+
+  // Kontinuitas bawa prop & cutaway buku/tanganBayangan mengalahkan sorot AI
+  pBuku.adegan[1].baris[1].sorot = { nama: 'kotak merah', gerak: 'zoom', bentuk: ['kotak 20 20 60 60 krem', 'bulat 60 60 15 15 merah'] };
+  const klip = Object.fromEntries(pBuku.adegan.flatMap(a => a.baris).map(b => [b.id, { dur: 3.2 }]));
+  const al = S.susun(pBuku, klip);
+  const bayuMalam = al.adegan[1].tokoh.find(k => k.nama === 'Bayu');
+  assert.equal(bayuMalam.kunci[0].benda, 'buku', 'prop buku harus terbawa saat narasi menyebut buku itu kubawa');
+  const jenisDet = al.adegan[1].detail.map(d => d.jenis);
+  assert.ok(jenisDet.includes('buku'), 'detailBuku harus muncul');
+  assert.ok(jenisDet.includes('tanganBayangan'), 'detailTanganBayangan harus muncul');
+
+  // Render detailBuku (3 mode) & detailTanganBayangan tanpa error
+  for (const teks of ['Buku sampul hitam ini', 'Halaman berikutnya bergerak sendiri!', 'Semua namanya dicoret tinta pekat']) {
+    S.gambarDetail(ctx, 'buku', .5, { waktu: 'malam' }, 1.2, null, teks, 0);
+  }
+  S.gambarDetail(ctx, 'tanganBayangan', .6, { waktu: 'malam' }, 1.2, null, 'Tangan merayap', 0);
+
+  // Lari di adegan 3 tidak boleh bertumpuk di atas posisi Rian
+  const adLorong = al.adegan[2];
+  const bayuL = adLorong.tokoh.find(k => k.nama === 'Bayu'), rianL = adLorong.tokoh.find(k => k.nama === 'Rian');
+  assert.ok(bayuL.jalur.some(j => j.lari), 'Bayu harus berlari');
+  assert.ok(Math.abs(S.posisi(bayuL, adLorong.t1) - S.posisi(rianL, adLorong.t0)) >= 200 || rianL.tampil.some(x => x.ke === 0));
+  assert.ok(rianL.tampil.some(x => x.ke === 0), 'Selamat tinggal harus memicu Rian berjalan keluar');
+
+  // Kamera mata lebih lega (zoom <= 2.35)
+  const pMata = S.siapkanNaskah(S.proyekBaru(' '), 'Bayu (mata): Siapa di sana?', null).p;
+  pMata.irama = 3;
+  const alMata = S.susun(pMata);
+  const camMata = S.kamera(alMata.adegan[0], alMata.adegan[0].kamera[0].t + .1, alMata);
+  assert.ok(camMata.z <= 2.35, 'zoom mata harus <= 2.35 agar kepala tidak terpotong');
+
+  // Mulut sinis & lantai gepeng >= 0.82
+  const scales = [];
+  const sCtx = new Proxy({
+    fillStyle: '', strokeStyle: '', lineWidth: 1, lineJoin: '', lineCap: '', globalAlpha: 1, globalCompositeOperation: 'source-over', font: '', textAlign: '', textBaseline: '',
+    createLinearGradient: () => ({ addColorStop: () => {} }),
+    createRadialGradient: () => ({ addColorStop: () => {} }),
+    measureText: s => ({ width: String(s).length * 10 }),
+    scale: (sx, sy) => { scales.push(sx); }
+  }, { get: (o, k) => k in o ? o[k] : () => {}, set: (o, k, v) => (o[k] = v, true) });
+  S.gambarTokoh(sCtx, { c: pBuku.tokoh[0], i: 0, x: 540, s: 1, arah: 1 }, { v: S.EMOSI.sinis.v, emosi: 'sinis', sejakEmosi: 9, pose: 'santai', pose0: 'santai', mPose: 1, benda: 'tanpa', lihat: 0, hadir: 1, jalan: 0, hidup: true, x: 540, arah: 0.1, condong: 0, miring: 0, aksen: 0, angguk: 0, dengar: 0 }, 1, [0, .6], 0);
+  assert.ok(scales.some(sx => Math.abs(sx) >= .819 && Math.abs(sx) <= .821), 'lantai gepeng saat berbalik harus >= 0.82');
+
+  // kataMeleset menangkap kata bocor di awal kalimat
+  assert.equal(kataMeleset('Sudah kubilang jangan pernah kamu buka.', 'Yan sudah kubilang jangan pernah kamu buka.'), true);
+  assert.equal(kataMeleset('Sudah kubilang jangan pernah kamu buka.', 'Sudah kubilang jangan pernah kamu buka.'), false);
+});

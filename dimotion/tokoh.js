@@ -113,6 +113,7 @@
     g.save(); g.translate(x, y);
     if (jenis === 'hp') { g.rotate(-.12); kotak(g, -30, -92, 60, 104, 12); isi(g, '#3a3346'); kotak(g, -21, -80, 42, 78, 4); g.fillStyle = campur('#8fe3ff', '#ffffff', .25 + .2 * Math.sin(t * 7)); g.fill(); }
     if (jenis === 'kopi') { g.beginPath(); g.moveTo(-28, -66); g.lineTo(28, -66); g.lineTo(21, 14); g.lineTo(-21, 14); g.closePath(); isi(g, '#fff6e9'); g.fillStyle = '#c8683c'; g.fillRect(-23, -38, 46, 28); kotak(g, -33, -80, 66, 17, 7); isi(g, '#6d4334', 7); g.globalAlpha = .55; for (const i of [-10, 10]) { g.beginPath(); for (let k = 0; k <= 8; k++) g.lineTo(i + Math.sin(t * 3 + k * .8 + i) * 6, -92 - k * 6); g.strokeStyle = '#ffffff'; g.lineWidth = 7; g.stroke(); } g.globalAlpha = 1; }
+    if (jenis === 'buku') { g.rotate(-.08); kotak(g, -46, -104, 90, 118, 8); isi(g, '#241d2e'); kotak(g, -46, -104, 20, 118, 6); isi(g, '#140f1c', 7); kotak(g, 34, -96, 12, 102, 3); isi(g, '#ece4d4', 6); kotak(g, -18, -68, 44, 24, 5); isi(g, '#5a4d6d', 6); g.beginPath(); g.moveTo(6, 14); g.lineTo(18, 14); g.lineTo(18, 38); g.lineTo(12, 30); g.lineTo(6, 38); g.closePath(); isi(g, '#c92a3e', 5); }
     if (jenis === 'surat') { g.rotate(-.08); kotak(g, -46, -104, 92, 118, 5); isi(g, '#fffaf0'); for (let i = 0; i < 4; i++) garis(g, [[-28, -78 + i * 20], [i === 3 ? 4 : 28, -78 + i * 20]], 6, '#a99fb5'); }
     if (jenis === 'uang') for (const r of [-.35, -.05, .25]) { g.save(); g.rotate(r); kotak(g, -26, -96, 52, 96, 5); isi(g, '#ef7f7a', 7); lingkar(g, 0, -56, 13); isi(g, '#ffd3cf', 5); g.restore(); }
     if (jenis === 'belanja') { g.rotate(Math.sin(t * 2.4) * .05); g.beginPath(); g.moveTo(-20, 26); g.quadraticCurveTo(0, -34, 20, 26); g.strokeStyle = INK; g.lineWidth = 8; g.stroke(); g.beginPath(); g.moveTo(-46, 24); g.lineTo(46, 24); g.lineTo(56, 134); g.quadraticCurveTo(0, 148, -56, 134); g.closePath(); isi(g, '#ff9f68'); lingkar(g, 0, 82, 20); isi(g, '#fff3dc', 6); }
@@ -246,12 +247,15 @@
     g.save(); g.translate(x, y);
     if (!bicara && (emosi === 'takut' || emosi === 'tahan')) { g.beginPath(); for (let i = 0; i <= 24; i++) g.lineTo(-40 + i * 80 / 24, Math.sin(i / 24 * PI * 6 + t * 9) * 7); g.strokeStyle = INK; g.lineWidth = 9; g.stroke(); }
     else if (!bicara && emosi === 'marah') { kotak(g, -44, -14, 88, 30, 13); isi(g, '#fffdf8', 8); garis(g, [[-40, 1], [40, 1]], 5); for (const i of [-22, 0, 22]) garis(g, [[i, -11], [i, 13]], 5); }
-    else if (h < 5) { g.beginPath(); g.moveTo(-w, -sm * .55); g.quadraticCurveTo(emosi === 'sinis' ? w * .5 : 0, sm * 1.45, w, -sm * .55 - (emosi === 'sinis' ? 13 : 0)); g.strokeStyle = INK; g.lineWidth = 9; g.stroke(); }
-    else {
-      const bentuk = () => { g.beginPath(); g.moveTo(-w, -sm * .5); g.bezierCurveTo(-w * .6, -sm * .5 - h * .28 + sm * .4, w * .6, -sm * .5 - h * .28 + sm * .4, w, -sm * .5); g.bezierCurveTo(w * .95, h * 1.02 + sm * .5, -w * .95, h * 1.02 + sm * .5, -w, -sm * .5); g.closePath(); };
+    else if (h < 5) {
+      if (emosi === 'sinis') { g.beginPath(); g.moveTo(-w * .85, 4); g.quadraticCurveTo(w * .15, 6, w * .9, -10); g.strokeStyle = INK; g.lineWidth = 9; g.stroke(); }
+      else { g.beginPath(); g.moveTo(-w, -sm * .55); g.quadraticCurveTo(0, sm * 1.45, w, -sm * .55); g.strokeStyle = INK; g.lineWidth = 9; g.stroke(); }
+    } else {
+      const hS = emosi === 'sinis' ? h * .72 : h, smS = emosi === 'sinis' ? -4 : sm;
+      const bentuk = () => { g.beginPath(); g.moveTo(-w, -smS * .5); g.bezierCurveTo(-w * .6, -smS * .5 - hS * .28 + smS * .4, w * .6, -smS * .5 - hS * .28 + smS * .4, w, -smS * .5); g.bezierCurveTo(w * .95, hS * 1.02 + smS * .5, -w * .95, hS * 1.02 + smS * .5, -w, -smS * .5); g.closePath(); };
       bentuk(); g.fillStyle = '#7d1f35'; g.fill(); g.save(); g.clip();
-      lingkar(g, 0, h * .84 + sm * .3, w * .62, h * .42 + 4); g.fillStyle = '#f0787c'; g.fill();
-      if (h > 20) { g.fillStyle = '#fffdf8'; g.fillRect(-w * .72, -sm * .5 - h * .4, w * 1.44, h * .4 + 7); }
+      lingkar(g, 0, hS * .84 + smS * .3, w * .62, hS * .42 + 4); g.fillStyle = '#f0787c'; g.fill();
+      if (hS > 20) { g.fillStyle = '#fffdf8'; g.fillRect(-w * .72, -smS * .5 - hS * .4, w * 1.44, hS * .4 + 7); }
       g.restore(); bentuk(); isi(g, null, 8);
     }
     g.restore();
@@ -287,7 +291,7 @@
     let kulit = c.kulit; if (v.pale > .02) kulit = campur(kulit, '#dfe3ea', v.pale * .3); if (v.red > .02) kulit = campur(kulit, '#e5533d', v.red * .3);
     const redup = st.cahaya === 'padam' ? .42 : st.cahaya === 'malam' ? .2 : 0;
     const teduh = w => redup && w && w[0] === '#' ? campur(w, '#1b2038', redup) : w;
-    const W = Object.assign({}, c, { kulit: teduh(kulit), warna: teduh(c.warna), warna2: teduh(c.warna2), warnaBawah: teduh(c.warnaBawah) }), balik = (hidup ? st.arah : k.arah) < 0 ? -1 : 1, gepeng = hidup ? Math.max(.42, Math.abs(st.arah)) : 1;
+    const W = Object.assign({}, c, { kulit: teduh(kulit), warna: teduh(c.warna), warna2: teduh(c.warna2), warnaBawah: teduh(c.warnaBawah) }), balik = (hidup ? st.arah : k.arah) < 0 ? -1 : 1, gepeng = hidup ? Math.max(.82, Math.abs(st.arah)) : 1;
     kulit = W.kulit;
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     g.translate(x, S.LANTAI + (st.dy || 0)); g.scale(sk, sk);

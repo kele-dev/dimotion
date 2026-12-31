@@ -98,7 +98,7 @@ test('tamu absen, usul web berubah, catatan kosong dan data rusak', () => {
 
 test('tamu tetap ada saat revisi dan penilaian, tanpa tamu persis seperti sebelumnya', async () => {
   const lama = S.mintaAtur({ mode: 'ide', bentuk: 'cerita', ide: 'Tes', lanjut: true, seri: 'Warung', ingatan: { ringkasan: ['Satu'] } });
-  assert.equal(createHash('sha256').update(JSON.stringify(lama)).digest('hex'), '8092a1e10edca6864beef4e6853334678c55bff158cda02835ded8344c7a9fdf');
+  assert.equal(createHash('sha256').update(JSON.stringify(lama)).digest('hex'), 'e6278bda01ddf48f3b9b11a3ee2dd80e42b55de5c8f4d6607bcf3b6c42f6ceb4');
   const b = buku(); b.seri.rumah.eps.at(-1).akhir = 'bersambung';
   const data = { ...S.dataLanjut(b, 'warung'), mode: 'ide', bentuk: 'cerita', ajakan: 'tanpa', tamu: S.dataTamu(b, 'rumah', tamu.nama, 'warung') }, m = [];
   const { q } = await S.tulisAi({ data, dasar: S.proyekBaru(' '), pemain: {}, tanya: async d => { m.push(S.mintaAtur(d)); return jawaban(m.length > 1); } });

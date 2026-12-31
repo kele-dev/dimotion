@@ -36,10 +36,16 @@ const polos = t => String(t || '').replace(/<[^>]*>|\[[^\]]*\]/g, ' ').toLowerCa
 export const kemiripan = (a, b) => { a = polos(a); b = polos(b); if (!a && !b) return 1; const n = a.length, m = b.length; let r = Array.from({ length: m + 1 }, (_, i) => i); for (let i = 1; i <= n; i++) { const s = [i]; for (let k = 1; k <= m; k++) s[k] = Math.min(r[k] + 1, s[k - 1] + 1, r[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1)); r = s; } return 1 - r[m] / Math.max(n, m, 1); };
 const KATA_UMUM = new Set('tidak nggak sudah karena kalau untuk dengan dalam seperti sangat semua hanya masih bukan jangan adalah mereka sekarang kemarin besok selalu pernah'.split(' '));
 export const kataMeleset = (asli, dengar) => {
-  const wA = polos(asli).split(/\s+/).filter(w => w.length >= 5 && !KATA_UMUM.has(w));
+  const wAAll = polos(asli).split(/\s+/).filter(Boolean);
+  const wA = wAAll.filter(w => w.length >= 5 && !KATA_UMUM.has(w));
   const wD = polos(dengar).split(/\s+/).filter(Boolean);
-  if (!wA.length) return false;
-  return wA.some(w => !wD.some(dw => dw === w || dw.includes(w) || w.includes(dw) || kemiripan(w, dw) >= .76));
+  if (wA.length && wA.some(w => !wD.some(dw => dw === w || dw.includes(w) || w.includes(dw) || kemiripan(w, dw) >= .76))) return true;
+  if (wD.length > wAAll.length) {
+    for (const tepi of [wD[0], wD[wD.length - 1]]) {
+      if (tepi && tepi.length >= 3 && !KATA_UMUM.has(tepi) && !wAAll.some(w => tepi === w || tepi.includes(w) || w.includes(tepi) || kemiripan(w, tepi) >= .72)) return true;
+    }
+  }
+  return false;
 };
 const SKEMA_DENGAR = { type: 'object', properties: { potongan: { type: 'array', items: { type: 'object', properties: { no: { type: 'integer' }, terdengar: { type: 'string' }, mutu: { type: 'string', enum: ['baik', 'terpotong', 'bising', 'tidak jelas'] } }, required: ['no', 'terdengar', 'mutu'] } } }, required: ['potongan'] };
 // Semua dialog disambung jadi satu berkas 16 kHz dengan jeda, lalu AI menulis yang ia dengar. Kalimat aslinya sengaja tidak diberikan.

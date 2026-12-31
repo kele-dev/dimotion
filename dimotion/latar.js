@@ -518,6 +518,92 @@
     g.restore();
   };
 
+  const detailBuku = (g, u, malam, t, teks) => {
+    const s = String(teks || '');
+    const balik = /membalik|bergerak sendiri|terbuka lagi|halaman berikutnya/i.test(s);
+    const darah = /dicoret|tinta|darah|amis|nama|penghuni|tulisan tangan|muncul|lembar ketujuh|halaman kelima|basah/i.test(s);
+    const tutup = /sampul hitam|buku hitam/i.test(s) && !balik && !darah;
+    g.fillStyle = gradasi(g, 0, 0, 0, 1920, malam ? '#141222' : '#4a352b', malam ? '#27203d' : '#7d5a47', '#110d1a'); g.fillRect(0, 0, 1080, 1920);
+    kotak(g, -10, 1180, 1100, 750, 0); isi(g, gradasi(g, 0, 1180, 0, 1920, malam ? '#241c2c' : '#634131', '#15101c'), 0);
+    garis(g, [[-10, 1180], [1090, 1180]], 10, malam ? '#3c314f' : '#8e624c');
+    pendar(g, 540, 820, 680, malam ? 'rgba(170,198,255,.24)' : 'rgba(255,228,170,.34)');
+    lingkar(g, 540, 1150, tutup ? 260 : 390, 46); g.fillStyle = 'rgba(10,6,16,.5)'; g.fill();
+    g.save(); g.translate(540, 845);
+    if (tutup) {
+      g.rotate(-.05);
+      kotak(g, -220, -295, 440, 585, 22); isi(g, '#1e172a', 12);
+      kotak(g, -220, -295, 68, 585, 16); isi(g, '#120d1b', 10);
+      for (const yy of [-210, -70, 70, 210]) garis(g, [[-216, yy], [-156, yy]], 10, '#3a2f4d');
+      kotak(g, 196, -276, 30, 548, 8); isi(g, '#e5d8be', 8);
+      kotak(g, -124, -255, 300, 505, 14); isi(g, null, 6);
+      kotak(g, -92, -162, 236, 94, 10); isi(g, '#5a4d6d', 8);
+      garis(g, [[-62, -115], [112, -115]], 10, '#d8cedf');
+      g.beginPath(); g.moveTo(46, 286); g.lineTo(94, 286); g.lineTo(94, 392); g.lineTo(70, 360); g.lineTo(46, 392); g.closePath(); isi(g, '#c92a3e', 8);
+    } else {
+      kotak(g, -395, -245, 790, 520, 22); isi(g, '#1d1628', 12);
+      kotak(g, -366, -222, 366, 474, 12); isi(g, '#efe2c8', 10);
+      kotak(g, 0, -222, 366, 474, 12); isi(g, '#e5d6b7', 10);
+      kotak(g, -24, -222, 48, 474, 0); isi(g, 'rgba(28,18,36,.24)', 0);
+      garis(g, [[0, -224], [0, 254]], 8, '#6e5847');
+      for (let i = 0; i < 6; i++) {
+        const yy = -150 + i * 62;
+        garis(g, [[-322, yy], [-44, yy]], 5, 'rgba(120,96,76,.35)');
+        garis(g, [[44, yy], [322, yy]], 5, 'rgba(120,96,76,.35)');
+      }
+      if (darah) {
+        // Daftar nama dicoret tinta merah gelap di halaman kiri
+        for (let i = 0; i < 4; i++) {
+          const yy = -154 + i * 62;
+          garis(g, [[-300, yy - 8], [-110 - (i % 2) * 55, yy - 8]], 10, '#3a2c38');
+          garis(g, [[-312, yy - 20], [-88 - (i % 2) * 40, yy + 4]], 9, '#8f1626');
+        }
+        // Tulisan tangan merah baru muncul bertahap + bercak basah di halaman kanan
+        const prog = S.halus(u * 1.15);
+        for (let i = 0; i < 3; i++) {
+          const f = S.clamp((prog - i * .22) / .3, 0, 1); if (f <= 0) continue;
+          const yy = -112 + i * 64, x1 = 62 + (190 - i * 28) * f;
+          garis(g, [[62, yy], [x1, yy + Math.sin(i * 2.1) * 5]], 11, '#a81c2e');
+        }
+        const rr = 18 + 38 * S.halus(u);
+        lingkar(g, 248, 128, rr, rr * .86); g.fillStyle = '#9c1528'; g.fill();
+        lingkar(g, 248 - rr * .28, 128 - rr * .25, rr * .22, rr * .16); g.fillStyle = 'rgba(255,205,212,.65)'; g.fill();
+      }
+      if (balik) {
+        const p = S.halus(u), px = S.lerp(290, -290, p), lengkung = Math.sin(p * PI) * 115;
+        g.beginPath(); g.moveTo(0, -222); g.quadraticCurveTo(px * .5, -222 - lengkung, px, -214);
+        g.lineTo(px, 244); g.quadraticCurveTo(px * .5, 252 - lengkung * .65, 0, 252); g.closePath();
+        isi(g, '#f8eed9', 9);
+      }
+      g.beginPath(); g.moveTo(-18, 252); g.lineTo(18, 252); g.lineTo(18, 344); g.lineTo(0, 316); g.lineTo(-18, 344); g.closePath(); isi(g, '#c92a3e', 7);
+    }
+    g.restore();
+  };
+
+  const detailTanganBayangan = (g, u, malam, t) => {
+    g.fillStyle = gradasi(g, 0, 0, 0, 1920, '#0f0e1c', '#231c36', '#0c0914'); g.fillRect(0, 0, 1080, 1920);
+    kotak(g, -10, 1180, 1100, 750, 0); isi(g, '#1b1526', 0);
+    pendar(g, 540, 860, 620, 'rgba(130,150,210,.16)');
+    g.save(); g.translate(540, 960);
+    kotak(g, -370, -120, 740, 390, 20); isi(g, '#1d1628', 12);
+    kotak(g, -340, -100, 680, 348, 10); isi(g, '#efe2c8', 10);
+    garis(g, [[0, -100], [0, 248]], 7, 'rgba(80,62,48,.45)');
+    for (let i = 0; i < 4; i++) garis(g, [[-290, -20 + i * 56], [290, -20 + i * 56]], 5, 'rgba(120,96,76,.32)');
+    pendar(g, 0, 50, 250, 'rgba(8,5,18,.78)');
+    const naik = S.halus(u);
+    g.save(); g.translate(0, 120 - naik * 240);
+    g.fillStyle = 'rgba(12,8,20,.9)'; g.strokeStyle = 'rgba(130,155,215,.22)'; g.lineWidth = 6;
+    lingkar(g, 0, 0, 96, 86); g.fill(); g.stroke();
+    const jari = [[-86, -155, -.42], [-42, -238, -.16], [4, -264, 0], [50, -232, .18], [94, -152, .45]];
+    jari.forEach(([fx, fy, rot], i) => {
+      const goyang = Math.sin(t * 7 + i * 1.1) * 10 * naik;
+      g.save(); g.translate(fx * .5, -45); g.rotate(rot);
+      g.beginPath(); g.moveTo(-20, 0); g.quadraticCurveTo(-24 + goyang, fy * .55, goyang * 1.2, fy);
+      g.quadraticCurveTo(22 + goyang, fy * .55, 20, 0); g.closePath();
+      g.fill(); g.stroke(); g.restore();
+    });
+    g.restore(); g.restore();
+  };
+
   const detailCctv = (g, u, malam, t, teks) => {
     g.fillStyle = '#0e1118'; g.fillRect(0, 0, 1080, 1920);
     kotak(g, 110, 410, 860, 790, 34); isi(g, '#252936', 14);
@@ -601,6 +687,8 @@
     else if (jenis === 'tangga') detailTangga(g, u, malam);
     else if (jenis === 'nisan') detailNisan(g, u, malam);
     else if (jenis === 'catatan') detailCatatan(g, u, malam, t);
+    else if (jenis === 'buku') detailBuku(g, u, malam, t, teks);
+    else if (jenis === 'tanganBayangan') detailTanganBayangan(g, u, malam, t);
     else if (jenis === 'cctv') detailCctv(g, u, malam, t, teks);
     else if (jenis === 'lampuRekam') detailLampuRekam(g, u, malam, t);
     else if (jenis === 'langkah') detailLangkah(g, u, malam);
