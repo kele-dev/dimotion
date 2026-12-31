@@ -70,17 +70,27 @@ export const periksaSuara = async ({ S, baris, suara, batal, hitung }) => {
 // ---------- gambar ----------
 const jalankan = (f, a) => new Promise((ok, gagal) => { const pr = spawn(f, a, { windowsHide: true }); let t = ''; const w = setTimeout(() => pr.kill(), 120000); pr.stdout.on('data', () => { }); pr.stderr.on('data', x => t = (t + x).slice(-60000)); pr.on('error', e => { clearTimeout(w); gagal(e); }); pr.on('close', k => { clearTimeout(w); k === 0 ? ok(t) : gagal(new Error(t.trim().split('\n').slice(-2).join(' ') || 'berhenti')); }); });
 export const pilihPotret = al => {
-  const sudah = new Set(), sorot = [];
+  const sudah = new Set(), sorot = [], bawaan = [], narator = [];
   for (const a of al.adegan || []) {
     for (const d of a.detail || []) {
-      if (d.jenis === 'kustom' && d.id && !sudah.has(d.id) && sorot.length < 2) {
+      if (!d.id || sudah.has(d.id)) continue;
+      if (d.jenis === 'kustom' && sorot.length < 2) {
         sudah.add(d.id);
         sorot.push({ id: d.id, at: Math.min(al.dur - .05, (d.t0 + d.t1) / 2) });
+      } else if (d.jenis !== 'kustom' && bawaan.length < 2) {
+        sudah.add(d.id);
+        bawaan.push({ id: d.id, at: Math.min(al.dur - .05, (d.t0 + d.t1) / 2) });
       }
     }
   }
+  const dNar = (al.dialog || []).find(x => x.siapa === 'Narator' && x.id && !sudah.has(x.id));
+  if (dNar) {
+    sudah.add(dNar.id);
+    narator.push({ id: dNar.id, at: Math.min(al.dur - .05, dNar.t + Math.max(.3, dNar.dur * .6)) });
+  }
+  const tetap = [...sorot, ...bawaan, ...narator];
   const D = (al.dialog || []).filter(x => x.siapa !== 'Narator' && !sudah.has(x.id));
-  const sisa = Math.max(0, BATAS.gambar - sorot.length), dialogPilih = [];
+  const sisa = Math.max(0, BATAS.gambar - tetap.length), dialogPilih = [];
   if (sisa && D.length) {
     const langkah = Math.max(1, D.length / sisa);
     for (let i = 0; i < D.length && dialogPilih.length < sisa; i += langkah) {
@@ -88,7 +98,7 @@ export const pilihPotret = al => {
       dialogPilih.push({ id: x.id, at: Math.min(al.dur - .05, x.t + Math.max(.3, x.dur * .6)) });
     }
   }
-  return [...sorot, ...dialogPilih].sort((a, b) => a.at - b.at);
+  return [...tetap, ...dialogPilih].sort((a, b) => a.at - b.at);
 };
 export const potret = async (p, klip) => { // gambar kecil di tengah tiap dialog dan sorot kustom
   const b = cari(); if (!b) throw new Error('bloodmotion belum terpasang.'); const { d, al } = siapkanFolder(p, klip);

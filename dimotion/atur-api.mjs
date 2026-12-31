@@ -19,7 +19,7 @@ export const aturCerita = async (S, data) => {
   for (const model of MODEL_CERITA) {
     let skema = true, tunggu = false;
     while (permintaan < 5) {
-      const isi = { model, store: false, system_instruction: m.sistem + (skema ? '' : '\n\nSkema JSON:\n' + JSON.stringify(m.skema)), input: m.pesan, generation_config: { thinking_level: 'low' } }; if (skema) isi.response_format = { type: 'text', mime_type: 'application/json', schema: m.skema };
+      const isi = { model, store: false, system_instruction: m.sistem + (skema ? '' : '\n\nSkema JSON:\n' + JSON.stringify(m.skema)), input: m.pesan, generation_config: { thinking_level: data.mode === 'naskah' || data.mode === 'latar' ? 'medium' : 'low' } }; if (skema) isi.response_format = { type: 'text', mime_type: 'application/json', schema: m.skema };
       try {
         permintaan++; const jawaban = S.uraiJawaban(tulisan(await kirim(kunci, isi))); if (!jawaban) { akhir = Object.assign(new Error('Google menjawab dengan bentuk yang tidak terbaca.'), { kode: 'bentuk' }); break; }
         if (data.mode === 'naskah' || data.mode === 'latar') { fs.mkdirSync(path.dirname(simpan), { recursive: true }); fs.writeFileSync(simpan, JSON.stringify(jawaban)); } return { jawaban, permintaan, model };

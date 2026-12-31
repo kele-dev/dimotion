@@ -944,3 +944,149 @@ test('perbaikan evaluasi Sosok di Atas Lemari dan mode solo/batin', () => {
   assert.ok(fonts.some(f => f.startsWith('italic ')), 'subtitle batin harus dirender miring (italic)');
   assert.ok(S.periksaNaskah(pBatin, { bentuk: 'cerita', nada: 'seram' }).find(x => x.kunci === 'reaksi').ok, 'naskah solo tidak boleh gagal di cek reaksi');
 });
+
+test('ketelitian engine naskah: konteksTolak, Narator-to-Stage, siklus prop, tebakAkting non-blokir, hook pivot, dan Vision QA', async () => {
+  const { pilihPotret } = await import('../dimotion/nilai.mjs');
+
+  // 1. S.konteksTolak: idiom abstrak, modifier beda kelas, negasi/absen, larangan vs positif konkret
+  for (const [teks, kata, mode] of [
+    ['Itu kunci jawaban ujianku.', 'kunci', 'benda'],
+    ['Sudah lewat jam kerja nih.', 'jam', 'detail'],
+    ['Membuka pintu rezeki buat kita.', 'pintu', 'detail'],
+    ['AC kamar rusak, nyalakan kipas angin.', 'kipas', 'benda'],
+    ['Lampu lalu lintas masih merah.', 'lampu', 'benda'],
+    ['Aku nggak bawa hp sekarang.', 'hp', 'benda'],
+    ['Pergi tanpa kunci rumah.', 'kunci', 'benda'],
+    ['Jangan sentuh buku itu!', 'buku', 'benda'],
+    ['Jangan duduk di situ.', 'duduk', 'pose']
+  ]) {
+    const idx = teks.toLowerCase().indexOf(kata);
+    assert.equal(S.konteksTolak(teks, idx, kata, mode), true, `harus menolak "${kata}" pada "${teks}" (${mode})`);
+  }
+  assert.equal(S.konteksTolak('Aku memegang kunci rumah itu.', 13, 'kunci', 'benda'), false);
+  assert.equal(S.konteksTolak('Tidak ada bayangan di dinding.', 10, 'bayangan', 'detail'), false);
+  assert.equal(S.cariBendaTeks('Jangan sentuh buku itu!'), '');
+  assert.equal(S.cariBendaTeks('Aku nggak bawa hp hari ini.'), '');
+  assert.equal(S.cariBendaTeks('Aku bawa kunci kamar ini.'), 'kunci');
+
+  const pNeg = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Ruang Kelas, siang',
+    'Rian: Itu kunci jawaban ujian kita.',
+    'Rian: Aku nggak bawa hp hari ini.',
+    'Rian: Jangan sentuh buku itu!',
+    'Rian: Ini kunci rumah buat kamu.'
+  ].join('\n'), null).p;
+  pNeg.irama = 3;
+  assert.equal(pNeg.adegan[0].baris[0].benda, '');
+  assert.equal(pNeg.adegan[0].baris[1].benda, '');
+  assert.equal(pNeg.adegan[0].baris[2].benda, '');
+  assert.equal(pNeg.adegan[0].baris[3].benda, 'kunci');
+  S.pasangAtur(pNeg, { baris: [{ no: 2, benda: 'hp' }, { no: 3, benda: 'buku' }], adegan: [] }, 'naskah');
+  assert.equal(pNeg.adegan[0].baris[1].benda, '', 'AI benda pada negasi harus diblokir');
+  assert.equal(pNeg.adegan[0].baris[2].benda, '', 'AI benda pada larangan harus diblokir');
+  const alNeg = S.susun(pNeg, Object.fromEntries(pNeg.adegan[0].baris.map(b => [b.id, { dur: 3 }])));
+  assert.ok(!alNeg.adegan[0].detail.some(d => d.jenis === 'kunci' && d.id === pNeg.adegan[0].baris[0].id), 'idiom kunci jawaban tidak boleh memicu cutaway kunci');
+
+  // 2. Narator-to-Stage: masuk, pegang/sorot senter, lihat unsur, emosi, dan lepas benda
+  const pNar = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar Kos, malam',
+    'Rian: Sepi sekali malam ini.',
+    'Narator: Bagas mampir membawa kopi hangat.',
+    'Narator: Aku menyalakan senter kecil.',
+    'Narator: Aku menoleh ke pintu belakang.',
+    'Narator: Hawa dingin membuatku merinding.',
+    'Narator: Bayu meletakkan buku itu.',
+    'Bagas: Hai, Yan.',
+    'Bayu: Oh, maaf.'
+  ].join('\n'), null).p;
+  pNar.irama = 3; pNar.pencerita = 'Rian'; pNar.musik = 'horor';
+  pNar.adegan[0].hadir = ['Rian', 'Bayu'];
+  pNar.adegan[0].baris[6].gerak = 'masuk'; pNar.adegan[0].baris[6].asal = { gerak: 't' };
+  pNar.adegan[0].tempat = S.rapiTempat({ nama: 'Kamar Kos', ruang: 'dalam', alas: 'kayu', dinding: 'abu', unsur: [{ benda: 'pintu', x: 12, jarak: 'jauh' }] });
+  const klipN = Object.fromEntries(pNar.adegan[0].baris.map(b => [b.id, { dur: 2.5 }]));
+  const alN = S.susun(pNar, klipN), adN = alN.adegan[0];
+  const rianN = adN.tokoh.find(k => k.nama === 'Rian'), bagasN = adN.tokoh.find(k => k.nama === 'Bagas'), bayuN = adN.tokoh.find(k => k.nama === 'Bayu');
+  assert.ok(bagasN.jalur.length >= 1, 'Narator Bagas mampir harus membuat Bagas berjalan masuk');
+  assert.ok(rianN.kunci.some(k => k.benda === 'senter' && k.pose === 'sorot'), 'Narator menyalakan senter harus memberi senter+sorot pada pencerita');
+  assert.ok(rianN.lihat.some(l => l.ke === -2 && l.arah === -1), 'Narator menoleh ke pintu kiri harus mengarahkan pandangan ke kiri');
+  assert.ok(rianN.kunci.some(k => k.emosi === 'takut'), 'Narator membuatku merinding harus memicu emosi takut pada pencerita');
+  assert.ok(bayuN, 'Bayu tetap terpetakan');
+
+  // 3. Siklus hidup prop: lepas otomatis saat pose tidak kompatibel & peluruhan >= 3 baris + carry generik lintas adegan
+  const pProp = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar, malam',
+    'Rian: Aku pegang payung merah.',
+    'Rian (lipat): Sudah tidak hujan.',
+    'Rian: Aku pegang senter.',
+    'Rian: Gelap banget.',
+    'Rian: Aku jalan pelan.',
+    'Rian: Hening sekali.',
+    'Rian: Aku lihat sekeliling.',
+    '# Lorong, malam',
+    'Rian: Untung ada senter di tangan.'
+  ].join('\n'), null).p;
+  pProp.irama = 3;
+  pProp.adegan[0].baris[0].benda = 'payung'; pProp.adegan[0].baris[0].asal = { benda: 't' };
+  pProp.adegan[0].baris[2].benda = 'senter'; pProp.adegan[0].baris[2].asal = { benda: 't' };
+  const alProp = S.susun(pProp, Object.fromEntries(pProp.adegan.flatMap(a => a.baris).map(b => [b.id, { dur: 2 }])));
+  const rian0 = alProp.adegan[0].tokoh[0];
+  assert.equal(rian0.kunci.find(k => k.t >= alProp.dialog[1].t - .2).benda, 'tanpa', 'pose lipat harus otomatis melepas payung');
+  assert.equal(rian0.kunci.find(k => k.t >= alProp.dialog[5].t - .2).benda, 'tanpa', 'prop tanpa penyebutan >= 3 baris harus meluruh jadi tanpa');
+  // Carry lintas adegan generik memakai alias S.BENDA
+  pProp.adegan[0].baris[6].benda = 'payung'; pProp.adegan[0].baris[6].asal = { benda: 't' };
+  pProp.adegan[1].baris[0].teks = 'Untung payung ini masih ada.';
+  const alCarry = S.susun(pProp);
+  assert.equal(alCarry.adegan[1].tokoh[0].kunci[0].benda, 'payung', 'carry lintas adegan generik harus mengenali alias S.BENDA');
+
+  // 4. tebakAkting non-blokir: tetap mendeteksi baris lain meski AI sudah mengisi sebagian
+  const pAkt = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Lorong, malam',
+    'Rian: Halo semua.',
+    'Bagas: Ayo lari sekarang!',
+    'Rian: Aku pamit dulu.'
+  ].join('\n'), null).p;
+  pAkt.irama = 3;
+  pAkt.adegan[0].baris[0].gerak = 'masuk'; pAkt.adegan[0].baris[0].asal = { gerak: 'o' };
+  S.tebakAkting(pAkt, true);
+  assert.equal(pAkt.adegan[0].baris[1].gerak, 'lari', 'tebakAkting tidak boleh berhenti dini hanya karena AI mengisi 1 gerak');
+  assert.equal(pAkt.adegan[0].baris[2].gerak, 'keluar', 'tebakAkting tetap harus mendeteksi keluar');
+
+  // 5. Pemisahan cold-open hook vs flashback di adegan 0
+  const pHook = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar Kos, malam',
+    'Rian: Dia berdiri di depan pintu.',
+    'Bagas: Jangan pernah dibuka!',
+    'Narator: Hari pertama aku pindah ke kos ini.',
+    'Rian: Kamar ini terasa dingin.',
+    'Rian: Tapi sewanya murah.'
+  ].join('\n'), null).p;
+  pHook.irama = 3;
+  const alHook = S.susun(pHook, Object.fromEntries(pHook.adegan[0].baris.map(b => [b.id, { dur: 2 }])));
+  const bagasH = alHook.adegan[0].tokoh.find(k => k.nama === 'Bagas');
+  assert.equal(S.adaDi(bagasH, alHook.dialog[3].t + .2), 0, 'tokoh khusus hook harus disembunyikan saat masuk flashback');
+
+  // 6. Vision QA: pilihPotret menyertakan cutaway bawaan & Narator; pakaiLihat mendukung sisip: tanpa & benda: tanpa
+  const pQa2 = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar, malam',
+    'Rian: Kunci rumah ada di meja.',
+    'Narator: Lampu kamar redup.',
+    'Rian: Aku membawa buku ini.'
+  ].join('\n'), null).p;
+  pQa2.irama = 3;
+  pQa2.adegan[0].baris[0].benda = 'kunci';
+  const alQa2 = S.susun(pQa2, Object.fromEntries(pQa2.adegan[0].baris.map(b => [b.id, { dur: 3 }])));
+  const pot2 = pilihPotret(alQa2);
+  assert.ok(pot2.some(x => x.id === pQa2.adegan[0].baris[1].id), 'pilihPotret harus menyertakan frame Narator');
+  assert.ok(pot2.some(x => x.id === pQa2.adegan[0].baris[0].id), 'pilihPotret harus menyertakan cutaway bawaan');
+  const m2 = S.mintaLihat(pQa2, [pQa2.adegan[0].baris[0].id]);
+  assert.ok(m2.skema.properties.ubah.items.properties.bidang.enum.includes('sisip'));
+  const u2 = S.pakaiLihat(pQa2, {
+    ubah: [
+      { gambar: 1, bidang: 'sisip', nilai: 'tanpa', alasan: 'cutaway salah' },
+      { gambar: 1, bidang: 'benda', nilai: 'tanpa', alasan: 'prop tidak relevan' }
+    ]
+  }, [pQa2.adegan[0].baris[0].id], 4);
+  assert.equal(u2, 2);
+  assert.equal(pQa2.adegan[0].baris[0].sisip, 'tanpa');
+  assert.equal(pQa2.adegan[0].baris[0].benda, 'tanpa');
+});
