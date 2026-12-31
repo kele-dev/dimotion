@@ -693,3 +693,60 @@ test('ambient mandiri, RMS leveling + pan stereo dialog, tema gelap sisipan, dan
   assert.ok(S.mulutSkala3d(dHigh, 1)[1] > S.mulutSkala3d(dLow, 1)[1] + .2, 'mulut 3D harus terbuka lebih lebar saat amplop tinggi');
   assert.equal(S.mulutSkala3d(dHigh, 5)[1], .32, 'di luar rentang dialog mulut 3D kembali menutup');
 });
+
+test('pencahayaan tokoh malam/padam/kilat, ekspor SRT, dan rentang eksporPeramban', async () => {
+  await import('../dimotion/ekspor.js');
+
+  // 1. Pencahayaan tokoh: malam/padam meredupkan warna & tambah rim light; siang tidak gambar rim light
+  const buatCtx = () => {
+    const strokes = [], fills = [];
+    const ctx = new Proxy({
+      fillStyle: '', strokeStyle: '', lineWidth: 1, lineJoin: '', lineCap: '', globalAlpha: 1, globalCompositeOperation: 'source-over', font: '', textAlign: '', textBaseline: '',
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      createRadialGradient: () => ({ addColorStop: () => {} }),
+      measureText: s => ({ width: String(s).length * 10 }),
+      fill: () => { fills.push(ctx.fillStyle); },
+      stroke: () => { strokes.push(ctx.strokeStyle); }
+    }, { get: (o, k) => k in o ? o[k] : () => {}, set: (o, k, v) => (o[k] = v, true) });
+    return { ctx, strokes, fills };
+  };
+  const p = S.proyekBaru('Rian: Gelap sekali.');
+  const k = { c: p.tokoh[0], i: 0, x: 540, s: 1, arah: 1 };
+  const baseSt = { v: S.EMOSI.netral.v, emosi: 'netral', sejakEmosi: 9, pose: 'santai', pose0: 'santai', mPose: 1, benda: 'tanpa', lihat: 0, hadir: 1, jalan: 0 };
+  const siang = buatCtx(), malam = buatCtx(), kilat = buatCtx();
+  S.gambarTokoh(siang.ctx, k, { ...baseSt }, 1, [0, .6], 0);
+  S.gambarTokoh(malam.ctx, k, { ...baseSt, cahaya: 'malam' }, 1, [0, .6], 0);
+  S.gambarTokoh(kilat.ctx, k, { ...baseSt, cahaya: 'kilat' }, 1, [0, .6], 0);
+  assert.ok(!siang.strokes.includes('rgba(175,212,255,.32)'), 'siang tidak boleh punya rim light malam');
+  assert.ok(malam.strokes.includes('rgba(175,212,255,.32)'), 'malam harus punya rim light dingin');
+  assert.ok(kilat.strokes.includes('rgba(235,246,255,.68)'), 'kilat harus punya rim light terang');
+  assert.notDeepEqual(malam.fills, siang.fills, 'malam harus meredupkan warna kulit/baju tokoh');
+
+  // 2. S.keSrt menghasilkan format SRT valid
+  const srt = S.keSrt({ teks: [{ t0: 0, t1: 1.25, baris: ['Halo', 'dunia'] }, { t0: 2.5, t1: 4.005, baris: ['Tamat.'] }] });
+  assert.equal(srt, '1\n00:00:00,000 --> 00:00:01,250\nHalo\ndunia\n\n2\n00:00:02,500 --> 00:00:04,005\nTamat.\n');
+  assert.equal(S.keSrt({ teks: [] }), '');
+
+  // 3. S.eksporPeramban dengan rentang merender tepat 2s frame dan slice audio mulai detik ke-1
+  const videoTs = [], audioCalls = [];
+  const fakeM = {
+    getFirstEncodableVideoCodec: async () => 'avc',
+    getFirstEncodableAudioCodec: async () => 'aac',
+    Mp4OutputFormat: class {},
+    BufferTarget: class { constructor() { this.buffer = new ArrayBuffer(8); } },
+    Output: class { constructor(o) { this.target = o.target; } addVideoTrack() {} addAudioTrack() {} async start() {} async finalize() {} async cancel() {} },
+    CanvasSource: class { async add(ts) { videoTs.push(ts); } close() {} },
+    AudioSampleSource: class { async add(q) { audioCalls.push({ ts: q.timestamp, first: q.data[0], len: q.data.length / 2 }); } close() {} },
+    AudioSample: class { constructor(o) { Object.assign(this, o); } close() {} }
+  };
+  const alEks = S.susun(S.proyekBaru('Rian: Halo satu dua tiga empat lima enam tujuh.'));
+  alEks.dur = 5;
+  const pcmL = new Float32Array(5 * S.SR), pcmR = new Float32Array(5 * S.SR);
+  for (let i = 0; i < pcmL.length; i++) { pcmL[i] = i / S.SR; pcmR[i] = i / S.SR; }
+  const fakeCanvas = { width: 540, height: 960, getContext: () => buatCtx().ctx };
+  await S.eksporPeramban({ al: alEks, pcm: [pcmL, pcmR], skala: .5, kanvas: fakeCanvas, pustaka: fakeM, rentang: { mulai: 1, selesai: 3 } });
+  assert.equal(videoTs.length, 2 * alEks.fps, 'rentang 1..3 harus merender tepat 2 * fps frame');
+  assert.equal(videoTs[0], 0);
+  assert.equal(audioCalls[0].ts, 0, 'timestamp audio hasil potongan harus mulai dari 0');
+  assert.ok(Math.abs(audioCalls[0].first - 1.0) < .01, 'sampel audio pertama harus berasal dari detik ke-1');
+});

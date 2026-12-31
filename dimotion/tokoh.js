@@ -285,7 +285,10 @@
     const lompat = hidup ? (st.lari > .02 ? -Math.abs(Math.cos(t * 22)) * 26 * st.lari : -Math.abs(Math.cos(t * 13.6)) * 13 * st.jalan) : st.jalan ? -Math.abs(Math.sin(t * 15)) * 14 : 0, kejut = st.emosi === 'kaget' && st.sejakEmosi < .4 ? -Math.sin(st.sejakEmosi / .4 * PI) * 34 : 0;
     const tawa = st.emosi === 'tawa' ? hidup ? (Math.cos(t * 16 + napas) - 1) * 4 * v.shake : Math.abs(Math.sin(t * 11)) * -9 : 0;
     let kulit = c.kulit; if (v.pale > .02) kulit = campur(kulit, '#dfe3ea', v.pale * .3); if (v.red > .02) kulit = campur(kulit, '#e5533d', v.red * .3);
-    const W = Object.assign({}, c, { kulit }), balik = (hidup ? st.arah : k.arah) < 0 ? -1 : 1, gepeng = hidup ? Math.max(.42, Math.abs(st.arah)) : 1;
+    const redup = st.cahaya === 'padam' ? .42 : st.cahaya === 'malam' ? .2 : 0;
+    const teduh = w => redup && w && w[0] === '#' ? campur(w, '#1b2038', redup) : w;
+    const W = Object.assign({}, c, { kulit: teduh(kulit), warna: teduh(c.warna), warna2: teduh(c.warna2), warnaBawah: teduh(c.warnaBawah) }), balik = (hidup ? st.arah : k.arah) < 0 ? -1 : 1, gepeng = hidup ? Math.max(.42, Math.abs(st.arah)) : 1;
+    kulit = W.kulit;
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     g.translate(x, S.LANTAI + (st.dy || 0)); g.scale(sk, sk);
     if (st.pudar !== undefined && st.pudar < 1) { g.globalAlpha *= clamp(st.pudar, 0, 1); g.translate(0, -(1 - st.pudar) * 32); }
@@ -335,7 +338,7 @@
       if (a) { b[0] = lerp(a[0], b[0], st.mPose); b[1] = lerp(a[1], b[1], st.mPose); }
       return b;
     };
-    const gambarLengan = (s, h) => { const sb = [s === 'L' ? -80 : 80, -394 + napas * (hidup ? -3 : 2)]; const uj = lengan(g, sb, h, s, { hidup, kain: c.baju === 'jaket' || c.baju === 'hoodie' ? gelap(c.warna, .06) : c.warna, kulit, pendek: pj, jari: s === 'R' && P.jari && st.mPose > .5, silang: P.silang, atas: s === 'R' && P.atas && st.mPose > .5, telapak: P.telapak && st.mPose > .5, manset: c.baju === 'jaket' || c.baju === 'gamis' ? c.warna2 : null }); const bawa = P.bawa ? (st.mPose > .5 ? P.bawa : 'tanpa') : P.atas || P.jempol || P.telapak || P.jidat ? 'tanpa' : st.benda; if (s === 'R' && P.sorot && st.mPose > .5 && st.sinar !== false) { g.save(); const bx = uj[0] + 42, by = uj[1] - 66, gr = g.createLinearGradient(bx, by, bx + 460, by); gr.addColorStop(0, 'rgba(255,246,185,.38)'); gr.addColorStop(.55, 'rgba(255,244,180,.14)'); gr.addColorStop(1, 'rgba(255,244,180,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(bx, by - 22); g.lineTo(bx + 460, by - 135); g.lineTo(bx + 460, by + 125); g.lineTo(bx, by + 22); g.closePath(); g.fill(); g.restore(); } if (s === 'R' && P.jempol && st.mPose > .5) { garis(g, [[uj[0] - 8, uj[1]], [uj[0] - 12, uj[1] - 48]], 31); garis(g, [[uj[0] - 8, uj[1]], [uj[0] - 12, uj[1] - 48]], 14, kulit); lingkar(g, uj[0], uj[1], 25); g.fillStyle = kulit; g.fill(); for (const q of [-9, 3, 15]) garis(g, [[uj[0] - 2, uj[1] + q - 2], [uj[0] + 20, uj[1] + q - 2]], 5, gelap(kulit, .4)); } if (s === 'R' && bawa !== 'tanpa' && !['lipat', 'tutup', 'mohon', 'garuk', 'bisik', 'usap', 'mikir'].includes(st.pose)) { S.gambarBenda(g, bawa, uj[0], uj[1] + (bawa === 'belanja' ? 0 : 6), t, balik); lingkar(g, uj[0] + 8, uj[1] + 2, 19, 23); isi(g, kulit, 7); } };
+    const gambarLengan = (s, h) => { const sb = [s === 'L' ? -80 : 80, -394 + napas * (hidup ? -3 : 2)]; const uj = lengan(g, sb, h, s, { hidup, kain: c.baju === 'jaket' || c.baju === 'hoodie' ? gelap(W.warna, .06) : W.warna, kulit, pendek: pj, jari: s === 'R' && P.jari && st.mPose > .5, silang: P.silang, atas: s === 'R' && P.atas && st.mPose > .5, telapak: P.telapak && st.mPose > .5, manset: c.baju === 'jaket' || c.baju === 'gamis' ? W.warna2 : null }); const bawa = P.bawa ? (st.mPose > .5 ? P.bawa : 'tanpa') : P.atas || P.jempol || P.telapak || P.jidat ? 'tanpa' : st.benda; if (s === 'R' && P.sorot && st.mPose > .5 && st.sinar !== false) { g.save(); const bx = uj[0] + 42, by = uj[1] - 66, gr = g.createLinearGradient(bx, by, bx + 460, by); gr.addColorStop(0, 'rgba(255,246,185,.38)'); gr.addColorStop(.55, 'rgba(255,244,180,.14)'); gr.addColorStop(1, 'rgba(255,244,180,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(bx, by - 22); g.lineTo(bx + 460, by - 135); g.lineTo(bx + 460, by + 125); g.lineTo(bx, by + 22); g.closePath(); g.fill(); g.restore(); } if (s === 'R' && P.jempol && st.mPose > .5) { garis(g, [[uj[0] - 8, uj[1]], [uj[0] - 12, uj[1] - 48]], 31); garis(g, [[uj[0] - 8, uj[1]], [uj[0] - 12, uj[1] - 48]], 14, kulit); lingkar(g, uj[0], uj[1], 25); g.fillStyle = kulit; g.fill(); for (const q of [-9, 3, 15]) garis(g, [[uj[0] - 2, uj[1] + q - 2], [uj[0] + 20, uj[1] + q - 2]], 5, gelap(kulit, .4)); } if (s === 'R' && bawa !== 'tanpa' && !['lipat', 'tutup', 'mohon', 'garuk', 'bisik', 'usap', 'mikir'].includes(st.pose)) { S.gambarBenda(g, bawa, uj[0], uj[1] + (bawa === 'belanja' ? 0 : 6), t, balik); lingkar(g, uj[0] + 8, uj[1] + 2, 19, 23); isi(g, kulit, 7); } };
     const hL = tg('L'), hR = tg('R'); if (st.pose === 'pegang' && ['robot', 'tablet', 'mik', 'lup', 'chip'].includes(st.benda)) { hR[0] += 48 * st.mPose; hR[1] += 50 * st.mPose; } const depanL = hL[1] < -430, depanR = hR[1] < -415;
     if (st.pose === 'tarik' && st.mPose > .4 && st.benda === 'tanpa') { garis(g, [[hR[0], -1200], [hR[0] + Math.sin(t * 7.5) * 7, -210]], 14, '#c7a474'); }
     if (!depanL) gambarLengan('L', hL); if (!depanR) gambarLengan('R', hR);
@@ -346,7 +349,12 @@
       g.beginPath(); busur(g, rx, ry, n, 0, PI * 2, true); g.closePath(); isi(g, kulit);
       if (st.belakang) { belakangKepala(g, W, H, ayun, kulit); return; }
       g.save(); g.clip();
-      g.globalAlpha = .1; g.fillStyle = '#2b1b3d'; g.beginPath(); g.rect(-300, -300, 600, 600); g.ellipse(-26, -22, rx * 1.02, ry * 1.0, 0, 0, PI * 2, true); g.fill(); g.globalAlpha = 1;
+      g.globalAlpha = st.cahaya === 'padam' ? .28 : st.cahaya === 'malam' ? .18 : .1; g.fillStyle = '#2b1b3d'; g.beginPath(); g.rect(-300, -300, 600, 600); g.ellipse(-26, -22, rx * 1.02, ry * 1.0, 0, 0, PI * 2, true); g.fill(); g.globalAlpha = 1;
+      if (st.cahaya) {
+        g.beginPath(); busur(g, rx * .96, ry * .96, n, PI * 1.05, PI * 1.62, true);
+        g.strokeStyle = st.cahaya === 'kilat' ? 'rgba(235,246,255,.68)' : st.cahaya === 'padam' ? 'rgba(130,155,210,.22)' : 'rgba(175,212,255,.32)';
+        g.lineWidth = st.cahaya === 'kilat' ? 14 : 10; g.stroke();
+      }
       const pipi = clamp(v.blush, 0, 2.4); g.globalAlpha = clamp(.2 + pipi * .2, 0, .75); g.fillStyle = '#f0646c'; for (const s of [-1, 1]) { lingkar(g, s * rx * .62 + fx * .9, 62, 32 + pipi * 3, 21 + pipi * 2); g.fill(); } g.globalAlpha = 1;
       if (c.aks.includes('jenggot')) { g.beginPath(); g.moveTo(-rx, 40); g.quadraticCurveTo(-rx * .55, 66, -46 + fx, 74); g.quadraticCurveTo(fx, 56, 46 + fx, 74); g.quadraticCurveTo(rx * .55, 66, rx, 40); g.lineTo(rx, ry * 1.2); g.lineTo(-rx, ry * 1.2); g.closePath(); isi(g, c.warnaRambut, 7); }
       g.restore();

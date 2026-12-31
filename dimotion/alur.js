@@ -490,4 +490,13 @@
     return { v, emosi: b.emosi, sejakEmosi: b.tanda ? t - b.t : 9, pose: b.pose, pose0: a.pose, mPose: S.pantul((t - b.t) / .34), benda: b.benda, lihat, hadir: h, jalan, dari };
   };
   S.adeganPada = (al, t) => { for (const a of al.adegan) if (t < a.t1) return a; return al.adegan[al.adegan.length - 1]; };
+  S.keSrt = al => {
+    const fmt = s => {
+      const ms = Math.max(0, Math.round(s * 1000));
+      const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), d = Math.floor((ms % 60000) / 1000), f = ms % 1000;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(d).padStart(2, '0')},${String(f).padStart(3, '0')}`;
+    };
+    const blok = (al && al.teks || []).filter(k => k.baris && k.baris.length).map((k, i) => `${i + 1}\n${fmt(k.t0)} --> ${fmt(k.t1)}\n${k.baris.join('\n')}`);
+    return blok.length ? blok.join('\n\n') + '\n' : '';
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

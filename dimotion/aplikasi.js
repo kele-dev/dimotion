@@ -660,7 +660,7 @@
       ${jumlahMainan ? '<div class="ingat"><p>Suara mainan akan ikut masuk ke MP4.</p><div class="jajar"><button data-aksi="keSuara">Atur suara dulu</button></div></div>' : ''}
       <label>Kualitas<select id="mutu">${(server ? [['standard', 'Bagus'], ['high', 'Terbaik, lebih lama'], ['draft', 'Coba cepat']] : [['1', 'Penuh, 1080 × 1920'], ['0.6667', 'Ringan, 720 × 1280']]).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
       <div class="kisi">${pilih('Gaya visual', 'gayaVisual', S.GAYA_VISUAL, p.gayaVisual || '2d')}${p.gayaVisual === '3d' ? `<label>Banner atas<input data-ubah="peringatan" value="${esc(p.peringatan || '')}" maxlength="60" placeholder="ADEGAN KARTUN • JANGAN DITIRU"></label>` : ''}</div>
-      <div class="jajar"><button class="utama" data-aksi="buatVideo" ${sibuk || kerjaSuara || server && !server.siap ? 'disabled' : ''}>Buat video</button>${server && server.siap ? `<button data-aksi="pratinjau10" ${sibuk || kerjaSuara ? 'disabled' : ''}>Pratinjau 10 detik</button><button data-aksi="pratinjauAdegan" ${sibuk || kerjaSuara ? 'disabled' : ''}>Pratinjau adegan ini</button>` : ''}${sibuk ? '<button data-aksi="batalVideo">Batalkan</button>' : ''}</div>
+      <div class="jajar"><button class="utama" data-aksi="buatVideo" ${sibuk || kerjaSuara || server && !server.siap ? 'disabled' : ''}>Buat video</button><button data-aksi="pratinjau10" ${sibuk || kerjaSuara || server && !server.siap ? 'disabled' : ''}>Pratinjau 10 detik</button><button data-aksi="pratinjauAdegan" ${sibuk || kerjaSuara || server && !server.siap ? 'disabled' : ''}>Pratinjau adegan ini</button><button data-aksi="unduhSrt">Unduh SRT</button>${sibuk ? '<button data-aksi="batalVideo">Batalkan</button>' : ''}</div>
       ${sibuk ? `<progress id="maju" max="1" value="${sibuk.maju || 0}"></progress>` : ''}</div>
       ${hasil ? `<div class="kartu"><h2>Video selesai</h2><p>${hasil.sumberSuara}</p><video controls playsinline src="${esc(hasil.url)}"></video><div class="jajar">${hasil.unduh ? `<a class="tombol" href="${esc(hasil.url)}" download="${esc(hasil.nama)}">Simpan video</a>` : '<button class="utama" data-aksi="simpanVideo">Simpan video</button>'}</div><p class="redup">${esc(hasil.catatan || '')}</p></div>` : ''}
       ${seriHtml()}${sampulHtml()}
@@ -777,8 +777,8 @@
         const s = sibuk; s.id = r.id; await fetch('api/film/' + r.id + '/suara', { method: 'PUT', headers: H, body: S.keWav(pcm) });
         for (; ;) { await new Promise(q => setTimeout(q, 400)); const k = await fetch('api/film/' + r.id, { headers: H }).then(x => x.json()); if (s.batal) throw new Error('batal'); if (k.salah) throw new Error(k.salah); tampilMaju(k.maju || 0); if (k.selesai) { hasil = { sumberSuara, url: k.url, nama: k.nama, unduh: true, catatan: pr ? 'Pratinjau cepat tersimpan di ' + k.tempat : 'Tersimpan bersama sampul dan captionnya di ' + k.tempat }; break; } }
       } else {
-        const s = sibuk, h = await S.eksporPeramban({ al, pcm, skala: +mutu, maju: tampilMaju, batal: () => s.batal }), blob = new Blob([h.data], { type: 'video/mp4' });
-        hasil = { sumberSuara: h.audio ? sumberSuara : 'Tanpa audio', url: URL.createObjectURL(blob), blob, nama: namaBerkas() + '.mp4', catatan: h.video === 'avc' && h.audio === 'aac' ? '' : 'Perangkat ini memakai kode ' + h.video + ' dan ' + (h.audio || 'tanpa suara') + '. Instagram mungkin menolaknya; pakai versi laptop dengan bloodmotion.' };
+        const s = sibuk, h = await S.eksporPeramban({ al, pcm, skala: pr ? 0.6667 : +mutu, rentang: pr ? { mulai: pr.mulai, selesai: pr.selesai } : undefined, maju: tampilMaju, batal: () => s.batal }), blob = new Blob([h.data], { type: 'video/mp4' });
+        hasil = { sumberSuara: h.audio ? sumberSuara : 'Tanpa audio', url: URL.createObjectURL(blob), blob, nama: (pr ? 'pratinjau-' : '') + namaBerkas() + '.mp4', catatan: h.video === 'avc' && h.audio === 'aac' ? '' : 'Perangkat ini memakai kode ' + h.video + ' dan ' + (h.audio || 'tanpa suara') + '. Instagram mungkin menolaknya; pakai versi laptop dengan bloodmotion.' };
         { const hk = S.hookNya(p).jenis; if (hk) try { localStorage.setItem(RIWAYAT, JSON.stringify(riwayatWeb().concat(hk).slice(-50))); } catch (e) { } } catatWeb(p);
       }
       kabar(pr ? 'Pratinjau selesai.' : 'Video selesai.'); if (server && !pr) muatBuku();
@@ -891,6 +891,7 @@
     buatVideo: () => buatVideo(),
     pratinjau10: () => buatVideo({ pratinjau: { mulai: 0, selesai: Math.min(al.dur, 10), label: '0–10 detik' } }),
     pratinjauAdegan: () => { const ad = S.adeganPada(al, kini.t); if (!ad) return; const selesai = Math.min(ad.t1, ad.t0 + 15); buatVideo({ pratinjau: { mulai: ad.t0, selesai, label: `Adegan ${ad.no + 1}` } }); },
+    unduhSrt: () => { const srt = S.keSrt(al); if (!srt) return kabar('Belum ada teks dialog untuk SRT.'); simpanBerkas(namaBerkas() + '.srt', new Blob([srt], { type: 'text/plain;charset=utf-8' })).then(ok => ok && kabar('Subtitle SRT disimpan.')); },
     batalVideo: () => { if (sibuk) { sibuk.batal = true; if (sibuk.id) fetch('api/film/' + sibuk.id, { method: 'DELETE', headers: kepala() }).catch(() => { }); } },
     simpanVideo: () => simpanBerkas(hasil.nama, hasil.blob).then(ok => ok && kabar('Video disimpan.')),
     simpanProyek: () => { const suara = {}, suaraAsal = {}; for (const b of semuaBaris()) if (rekaman[b.id]) { const x = rekaman[b.id].asli, q = new Int16Array(x.length); for (let i = 0; i < x.length; i++) q[i] = S.clamp(x[i], -1, 1) * 32767; suara[b.id] = ke64(q.buffer); if (rekaman[b.id].api) suaraAsal[b.id] = rekaman[b.id].api; } simpanBerkas(namaBerkas() + '.json', JSON.stringify(Object.assign({}, p, { suara, suaraAsal }))).then(ok => ok && kabar('Proyek disimpan.')); },
@@ -902,6 +903,11 @@
   $('#berkasSuara').onchange = async e => { const f = e.target.files[0]; if (f) pasangSuara(e.target.dataset.id, await f.arrayBuffer()); };
   $('#berkasProyek').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const q = JSON.parse(await f.text()), baru = bersih(q); p = baru; rekaman = {}; for (const b of semuaBaris()) if (q.suara && typeof q.suara[b.id] === 'string') { const s = new Int16Array(dari64(q.suara[b.id])), x = new Float32Array(s.length); for (let i = 0; i < x.length; i++) x[i] = s[i] / 32767; const api = q.suaraAsal && typeof q.suaraAsal[b.id] === 'string' ? q.suaraAsal[b.id] : ''; siapkan(b.id, x, api); simpanRekaman(b.id, { x, api }); } kini.t = 1.2; kini.baris = null; ubah(true); kabar('Proyek dibuka.'); } catch (x) { kabar(x instanceof SyntaxError ? 'Berkas ini tidak bisa dibaca.' : x.message); } };
   document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.target.matches('input,textarea,select')) {
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { if (mundur.length >= 2) { e.preventDefault(); pulihkan(mundur, majuLagi); } return; }
+      if (k === 'y' || (k === 'z' && e.shiftKey)) { if (majuLagi.length) { e.preventDefault(); pulihkan(majuLagi, mundur); } return; }
+    }
     if (e.target.matches('input,textarea,select,button')) return;
     if (e.code === 'Space') { e.preventDefault(); $('#putar').click(); return; }
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {

@@ -103,7 +103,7 @@
     }
     const cap = (teks, y) => { g.save(); g.font = '700 34px ' + S.HURUF; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(43,32,51,.55)'; g.strokeText(teks, W / 2, y); g.fillStyle = 'rgba(255,255,255,.78)'; g.fillText(teks, W / 2, y); g.restore(); };
     if (al.akun) cap(al.akun, 252);
-    if (al.episode && !o.tanpaDialog && !(al.akhir && t >= al.akhir.t0)) cap('Episode ' + al.episode, 1668);
+    if (al.episode && !o.tanpaDialog && !(al.akhir && t >= al.akhir.t0)) cap('Episode ' + al.episode, 1545);
     if (al.judulLayar && t < 3) { // judul besar di detik pertama, supaya pembukanya terbaca tanpa suara
       const ad0 = al.adegan[0], adaJamAtas = ad0 && ad0.kamera[0]?.jenis === 'establish' && ad0.tempat?.unsur?.some(x => x.benda === 'jam' && Math.abs((x.x ?? 50) - 50) < 22), yJudul = adaJamAtas ? 610 : 372;
       const u = t < .05 ? 1 : S.pantul((t + .1) / .2), a = clamp((3 - t) / .2, 0, 1), b = pecah(g, al.judulLayar, 800, 2, 74); g.save(); g.globalAlpha = a; g.translate(W / 2, yJudul); g.scale(.94 + .06 * u, .94 + .06 * u); kotakJudul(g, b, '#fffdf8', '#2b2033');
@@ -172,9 +172,12 @@
       if (ad.hidup) { // yang berjalan di depan yang berdiri; tokoh di balik bahu paling depan
         const w = k => { if (c.dalam && k.dalam) return -1; const j = k.jalur.find(q => t >= q.t0 && t < q.t1); return k.i === c.bahu ? 9 : j && Math.abs(j.x1 - j.x0) > 200 ? 2 : dlg && dlg.tokoh === k.i ? 1 : 0; }; urut.sort((a, b) => w(a) - w(b)); if (o && o.atas !== undefined) urut.push(...urut.splice(urut.findIndex(k => k.i === o.atas), 1)); // hanya untuk pemeriksa wajah tertutup
       }
+      const suasAktif = (ad.suasana || []).find(s => t >= s.t0 && t < s.t1)?.jenis || '';
+      const cahaya = suasAktif === 'kilat' ? 'kilat' : suasAktif === 'matiLampu' ? 'padam' : ad.waktu === 'malam' ? 'malam' : '';
       for (const k of urut) {
         const milik = dlg && dlg.tokoh === k.i && !dlg.hening, bicara = milik ? clamp(Math.min((t - dlg.t) / .08, (dlg.t + dlg.dur - t) / .08), 0, 1) : 0;
         const st = S.keadaan(ad, k, t); if (ad.hidup) { if (c.bahu === k.i) Object.assign(st, { x: c.xBahu, dy: c.yBahu, skala: c.sBahu, belakang: true }); else { st.x += c.geser[k.i] || 0; st.tandaAtas = !!c.dalam; if (c.dalam && k.dalam) { st.dy = -S.NAIK; st.skala = .95; } const temu = u => { if (!u) return null; const [a, b] = u.map(i => ad.tokoh[i]); return { x: (S.posisi(a, t) + (c.geser[a.i] || 0) + S.posisi(b, t) + (c.geser[b.i] || 0)) / 2, y: S.LANTAI - 400 * Math.min(a.s, b.s) - (c.dalam && (a.dalam || b.dalam) ? 80 : 0) }; }; st.tuju = temu(st.tuju); st.tuju0 = temu(st.tuju0); } }
+        st.cahaya = cahaya;
         st.sinar = !st.belakang && Math.abs(st.x - c.x) * c.z < W / 2 + 160 * k.s;
         S.gambarTokoh(g, k, st, t, milik ? S.mulut(dlg, t - dlg.t) : [0, .6], bicara);
       }

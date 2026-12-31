@@ -71,7 +71,8 @@ test('video bersambung menggambar Episode 1 di bawah dengan gaya sama persis sep
   const akunStroke = gambar.find(x => x.op === 'stroke' && x.teks === '@tes');
   assert.ok(epFill && epStroke && akunFill && akunStroke);
   assert.equal(epFill.x, 540);
-  assert.equal(epFill.y, 1668);
+  assert.equal(epFill.y, 1545);
+  assert.ok(epFill.y < 1580, 'label Episode harus di atas zona caption Reels');
   assert.equal(epFill.font, akunFill.font);
   assert.equal(epFill.fillStyle, akunFill.fillStyle);
   assert.equal(epStroke.strokeStyle, akunStroke.strokeStyle);
@@ -88,7 +89,7 @@ test('episode lanjutan tersembunyi saat tanpaDialog dan saat layar akhir', () =>
 
   const normal = buatCtx();
   S.gambarTeks(normal.ctx, al, 1, {});
-  assert.ok(normal.gambar.some(x => x.op === 'fill' && x.teks === 'Episode 3' && x.x === 540 && x.y === 1668));
+  assert.ok(normal.gambar.some(x => x.op === 'fill' && x.teks === 'Episode 3' && x.x === 540 && x.y === 1545));
 
   const sampul = buatCtx();
   S.gambarTeks(sampul.ctx, al, 1, { tanpaDialog: true });
