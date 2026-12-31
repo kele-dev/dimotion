@@ -1090,3 +1090,77 @@ test('ketelitian engine naskah: konteksTolak, Narator-to-Stage, siklus prop, teb
   assert.equal(pQa2.adegan[0].baris[0].sisip, 'tanpa');
   assert.equal(pQa2.adegan[0].baris[0].benda, 'tanpa');
 });
+
+test('peningkatan engine lanjutan: auto-telat narator, referensi lintas-baris, lompatan sub-adegan, dan pre-render QA', () => {
+  // 1. Auto-telat dari Narator masuk + langsung pegang benda pada kalimat yang sama
+  const pTelat = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar Kos, malam',
+    'Rian: Sepi banget malam ini.',
+    'Narator: Bagas mampir membawa kopi hangat.',
+    'Bagas: Nih, masih panas.'
+  ].join('\n'), null).p;
+  pTelat.irama = 3;
+  const alT = S.susun(pTelat, Object.fromEntries(pTelat.adegan[0].baris.map(b => [b.id, { dur: 2.5 }])));
+  const bagasT = alT.adegan[0].tokoh.find(k => k.nama === 'Bagas');
+  assert.equal(S.adaDi(bagasT, alT.dialog[0].t + .2), 0, 'Bagas belum boleh tampil sebelum narator menyebut ia mampir');
+  assert.ok(bagasT.jalur.length >= 1, 'Bagas harus berjalan masuk saat narator menyebut mampir');
+  assert.ok(bagasT.kunci.some(k => k.benda === 'kopi'), 'Bagas langsung memegang kopi saat mampir membawa kopi');
+
+  // 2. Pelacak referensi lintas-baris: dia/ia, mereka, di sana/ke sana, mengambilnya
+  const pRef = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar Kos, malam',
+    'Rian: Aku lihat ke arah lemari itu.',
+    'Narator: Dia menatap ke sana dengan cemas.',
+    'Bagas: Apa itu?',
+    'Narator: Mereka terkejut melihat ke sana.',
+    'Narator: Rian mengambil senter di meja.',
+    'Narator: Ia menyalakannya perlahan.'
+  ].join('\n'), null).p;
+  pRef.irama = 3; pRef.musik = 'horor';
+  pRef.adegan[0].tempat = S.rapiTempat({ nama: 'Kamar Kos', ruang: 'dalam', alas: 'kayu', dinding: 'abu', unsur: [{ benda: 'lemari', x: 88, jarak: 'tengah' }] });
+  const alR = S.susun(pRef, Object.fromEntries(pRef.adegan[0].baris.map(b => [b.id, { dur: 2.4 }])));
+  const rianR = alR.adegan[0].tokoh.find(k => k.nama === 'Rian'), bagasR = alR.adegan[0].tokoh.find(k => k.nama === 'Bagas');
+  assert.ok(rianR.lihat.some(l => l.ke === -2 && l.arah === 1), 'Dia menatap ke sana harus mewarisi arah lemari di kanan');
+  assert.ok(rianR.kunci.some(k => k.emosi === 'kaget') && bagasR.kunci.some(k => k.emosi === 'kaget'), 'Mereka terkejut harus memicu kaget pada semua tokoh aktif');
+  assert.ok(rianR.kunci.some(k => k.benda === 'senter' && k.pose === 'sorot'), 'Ia menyalakannya harus mewarisi senter dari bendaFokus');
+
+  // 3. Lompatan waktu sub-adegan di dalam blok #
+  const pLompat = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar Kos, malam',
+    'Rian: Aku pegang buku ini dulu.',
+    'Rian: Nanti kubaca lagi.',
+    'Narator: Pukul dua dini hari, hawa kamar berubah dingin.',
+    'Rian: Dingin banget.'
+  ].join('\n'), null).p;
+  pLompat.irama = 3; pLompat.musik = 'horor';
+  pLompat.adegan[0].baris[0].benda = 'buku'; pLompat.adegan[0].baris[0].asal = { benda: 't' };
+  const alL = S.susun(pLompat, Object.fromEntries(pLompat.adegan[0].baris.map(b => [b.id, { dur: 2.5 }])));
+  assert.equal(alL.adegan[0].lompat.length, 1, 'baris pukul dua dini hari harus terdeteksi sebagai lompatan sub-adegan');
+  assert.ok(alL.bunyi.some(b => b.jenis === 'detak'), 'lompatan sub-adegan harus menambah bunyi detak');
+  const rianL = alL.adegan[0].tokoh[0];
+  assert.equal(rianL.kunci.find(k => k.t >= alL.adegan[0].lompat[0].t).benda, 'tanpa', 'lompatan waktu harus mereset prop pasif');
+  S.bingkai(makeCtx(), alL, alL.adegan[0].lompat[0].t + .05, 1);
+
+  // 4. Pre-render QA deterministik S.auditAlur
+  const sint = {
+    adegan: [{
+      hidup: true, t0: 0, t1: 20,
+      tokoh: [{ i: 0, tampil: [{ t: -1, ke: 1 }] }, { i: 1, tampil: [{ t: -1, ke: 0 }] }],
+      kamera: [
+        { t: 0, t1: 12, jenis: 'dekat', sasar: 1, lawan: -1 },
+        { t: 12, t1: 20, jenis: 'sedang', sasar: 0, lawan: -1 }
+      ],
+      detail: [
+        { jenis: 'pintu', t0: 13, t1: 15 },
+        { jenis: 'jam', t0: 14.2, t1: 17 }
+      ]
+    }]
+  };
+  const h = S.auditAlur(sint);
+  assert.equal(h.kameraPerbaiki, 1, 'kamera ke tokoh tidak tampil harus diperbaiki');
+  assert.equal(sint.adegan[0].kamera[0].sasar, 0, 'target kamera hantu harus dialihkan ke tokoh aktif');
+  assert.equal(h.shotPecah, 1, 'shot statis >10 detik tanpa cutaway tengah harus dipecah');
+  assert.ok(sint.adegan[0].kamera.length === 3, 'jumlah shot menjadi 3 setelah pemecahan');
+  assert.equal(h.detailRapi, 1, 'cutaway tumpang-tindih harus dirapikan');
+  assert.equal(sint.adegan[0].detail[1].t0, 15, 'detail kedua harus dimulai setelah detail pertama selesai');
+});

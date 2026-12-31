@@ -167,7 +167,7 @@
   };
   const PIVOT_HOOK = /^(hari pertama|malam itu|awalnya|sebelumnya|beberapa (?:menit|jam|hari|minggu|bulan) lalu|dulu|saat itu|waktu itu|semua bermula)\b/i;
   const NAR_MASUK = /\b(datang|masuk|mampir|muncul|tiba|menghampiri|mengetuk|membuka pintu)\b/i;
-  const NAR_PEGANG = /\b(membawa|bawa|kubawa|menyalakan|kunyalakan|memegang|pegang|mengambil|kuambil|mengangkat|mengulurkan|membuka|kubuka|arahkan|mengarahkan)\b/i;
+  const NAR_PEGANG = /\b(membawa|bawa|kubawa|menyalakan|kunyalakan|memegang|pegang|mengambil|kuambil|mengangkat|mengulurkan|membuka|kubuka|arahkan|mengarahkan)(?:nya)?\b/i;
   const NAR_LEPAS = /\b(menaruh|meletakkan|menjatuhkan|melepas|membuang|menyimpan|mematikan)\b/i;
   const NAR_LIHAT = /\b(menoleh|memandang|menatap|melihat|melirik|mengarahkan)\b/i;
   const NAR_AKU = /\b(aku|kubawa|kuambil|kunyalakan|kulihat|kututup|kubuka|diriku|membuatku|menatapku|mengawasiku|mengikutiku|menghampiriku)\b|\b(?:tangan|kaki|mata|kepala|telinga|tulang|hati|dada|leher|punggung|suara|langkah)ku\b/i;
@@ -178,6 +178,17 @@
     ['nangis', /\b(menangis|berkaca-kaca|terisak)\b/i],
     ['marah', /\b(geram|marah|membentak)\b/i]
   ];
+  const LOMPAT_SUB = /^(pukul\s+\w+|jam\s+(?:\d{1,2}|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|dua belas)|tengah malam|dini hari|beberapa\s+(?:menit|jam)\s+(?:kemudian|berlalu)|sejam\s+kemudian|menjelang\s+(?:subuh|pagi|malam)|tak\s+lama\s+kemudian|keesokan|besoknya|paginya|sorenya|malamnya)\b/i;
+  const RUJUK_RUANG = /\b(di sana|ke sana|di atas situ|ke arah situ|di situ|ke situ)\b/i;
+  const RUJUK_BENDA = /\b(benda itu|barang itu|mengambilnya|membawanya|memegangnya|membukanya|menyalakannya)\b/i;
+  const cariUnsurTeks = (ad, teks) => {
+    const unsur = ad.tempat && Array.isArray(ad.tempat.unsur) ? ad.tempat.unsur : [];
+    const m = /\b(pintu|jendela|lemari|jam|meja|cermin|ranjang|kompor|layar|monitor|rak|sofa)\b/i.exec(teks || '');
+    if (!m) return null;
+    const nama = m[1].toLowerCase();
+    const u = unsur.find(x => x.benda === nama || (nama === 'monitor' && x.benda === 'layar'));
+    return u ? { benda: u.benda, arah: u.x < 50 ? -1 : 1 } : null;
+  };
   const namaDiTeks = (tokohList, teks, kecuali) => {
     const t = String(teks || '').toLowerCase();
     for (const r of tokohList) {
@@ -221,12 +232,14 @@
       const nama = S.hadir(a), tl = hidup ? tataHidup(nama.length) : tataLetak(nama.length, cerita);
       if (hidup) for (const n of nama.slice()) { const b = a.baris.find(x => x.siapa.toLowerCase() === n.toLowerCase()); if (nama.length > 2 && b && b.gerak === 'masuk') { const i = nama.indexOf(n); nama.splice(i, 1); i < (nama.length + 1) / 2 && i < nama.length ? nama.unshift(n) : nama.push(n); } } // yang datang belakangan berdiri di pinggir
       if (hidup && !a.hadir.length) for (const b of a.baris) if (b.beri) { const i = nama.findIndex(n => n.toLowerCase() === b.siapa.toLowerCase()), j = nama.findIndex(n => n.toLowerCase() === b.beri.toLowerCase()); if (i >= 0 && j >= 0 && Math.abs(i - j) > 1) nama.splice(i < j ? i + 1 : i - 0, 0, nama.splice(j, 1)[0]); } // yang menyerahkan dan yang menerima berdiri bersebelahan
-      const ad = { no: ia, latar: a.latar, waktu: a.waktu, t0: t, tokoh: [], kamera: [], detail: [], suasana: [], sosok: [] }; if (cerita) ad.cerita = true; if (S.tempatSah(a)) ad.tempat = a.tempat;
+      const ad = { no: ia, latar: a.latar, waktu: a.waktu, t0: t, tokoh: [], kamera: [], detail: [], suasana: [], sosok: [], lompat: [] }; if (cerita) ad.cerita = true; if (S.tempatSah(a)) ad.tempat = a.tempat;
       nama.forEach((n, i) => {
         const c = S.tokoh(p, n) || S.tokohBaru(n, i);
         const arah = nama.length === 1 ? 1 : tl.x[i] < 540 ? 1 : tl.x[i] > 540 ? -1 : 1;
         const barisku = a.baris.filter(b => b.siapa.toLowerCase() === n.toLowerCase());
-        const telat = barisku.some(b => b.gerak === 'masuk');
+        const ibM = hidup && nama.length > 1 ? a.baris.findIndex(b => b.siapa === 'Narator' && NAR_MASUK.test(b.teks) && namaDiTeks([{ nama: n }], b.teks)) : -1;
+        const telatNar = ibM >= 0 && !a.baris.slice(0, ibM).some(b => b.siapa.toLowerCase() === n.toLowerCase()) && (!a.hadir.length || !a.hadir.some(h => h.toLowerCase() === n.toLowerCase()));
+        const telat = barisku.some(b => b.gerak === 'masuk') || telatNar;
         const eLalu = ia > 0 && (MUSIK_TEGANG.includes(p.musik) || p.musik === 'misteri') ? emosiAkhir[n.toLowerCase()] : '';
         const eAwal = ['takut', 'kaget', 'sedih', 'marah'].includes(eLalu) ? (eLalu === 'sedih' ? 'sedih' : 'takut') : 'netral';
         const bLalu = ia > 0 ? bendaAkhir[n.toLowerCase()] : '';
@@ -254,6 +267,7 @@
       if (ia && a.efek && a.efek !== 'tanpa') al.bunyi.push({ t: Math.max(0, t - .2), jenis: a.efek });
       t += al.cepat && ia === 0 ? .1 : .45; // pembuka langsung bicara
       let bicaraLalu = null, urut = 0, terkena = null, serah = 0, terakhirMiring = -9, terakhirBingkai = -9; const barang2 = x => !!x;
+      let subjekAktif = null, fokusRuang = null, bendaFokus = null;
       const ibPivot = hidup && ia === 0 ? a.baris.findIndex((x, idx) => idx >= 1 && idx <= 3 && x.siapa === 'Narator' && PIVOT_HOOK.test(x.teks.trim())) : -1;
       const hookOnly = new Set();
       if (ibPivot > 0) {
@@ -278,21 +292,42 @@
         } else if (k && b.gerak === 'masuk') { k.tampil.push({ t, ke: 1 }); t += .55; }
         else if (hidup && k && !S.adaDi(k, t)) { k.tampil.push({ t: t - .01, ke: 1 }); k.jalur.push({ t0: t - .02, t1: t - .01, x0: k.x, x1: k.x }); }
         if (hidup && !k) {
+          if (ib >= 2 && LOMPAT_SUB.test(b.teks.trim())) {
+            ad.lompat.push({ t: mulaiAdegan });
+            if (!b.efek) al.bunyi.push({ t: Math.max(0, mulaiAdegan - .12), jenis: 'detak' });
+            for (const r of adaKini(mulaiAdegan)) {
+              const ulR = r.kunci[r.kunci.length - 1];
+              if (ulR && ulR.benda && ulR.benda !== 'tanpa' && !cocokAliasBenda(ulR.benda, b.teks)) {
+                r.kunci.push({ t: mulaiAdegan + .02, emosi: ulR.emosi, pose: 'santai', benda: 'tanpa' });
+                r.pegangBaris = 0;
+              }
+            }
+            fokusRuang = null; bendaFokus = null;
+          }
           const aktifNar = adaKini(mulaiAdegan);
-          const subjekNar = namaDiTeks(ad.tokoh, b.teks) || (NAR_AKU.test(b.teks) ? ((p.pencerita && cari(p.pencerita)) || (aktifNar.length === 1 ? aktifNar[0] : null)) : null);
+          const subjekEksplisit = namaDiTeks(ad.tokoh, b.teks);
+          const jamakNar = !subjekEksplisit && !NAR_AKU.test(b.teks) && /\b(mereka|kami|keduanya)\b/i.test(b.teks);
+          const subjekNar = subjekEksplisit || (NAR_AKU.test(b.teks) ? ((p.pencerita && cari(p.pencerita)) || (aktifNar.length === 1 ? aktifNar[0] : null)) : (!jamakNar && /\b(dia|ia)\b/i.test(b.teks) && subjekAktif && S.adaDi(subjekAktif, mulaiAdegan) ? subjekAktif : null));
+          if (subjekEksplisit) subjekAktif = subjekEksplisit;
+          const uBaru = cariUnsurTeks(ad, b.teks);
+          if (uBaru) fokusRuang = { ...uBaru, ib };
+          const bdTeks = S.cariBendaTeks ? S.cariBendaTeks(b.teks) : '';
+          if (bdTeks) bendaFokus = { jenis: bdTeks, ib };
           if (subjekNar && !S.adaDi(subjekNar, mulaiAdegan) && NAR_MASUK.test(b.teks)) {
             const ke = subjekNar.x, x0 = keTepi(subjekNar, aktifNar.concat(subjekNar), true);
             subjekNar.tampil.push({ t: mulaiAdegan, ke: 1 });
             subjekNar.jalur.push({ t0: mulaiAdegan - .01, t1: mulaiAdegan, x0, x1: x0 });
             jalan(subjekNar, ke, mulaiAdegan);
             for (const l of aktifNar) l.lihat.push({ t: mulaiAdegan + .15 + l.i * .06, ke: subjekNar.i });
-          } else if (subjekNar && S.adaDi(subjekNar, mulaiAdegan)) {
+          }
+          if (subjekNar && S.adaDi(subjekNar, mulaiAdegan)) {
             const ul = subjekNar.kunci[subjekNar.kunci.length - 1];
-            const bdNar = NAR_PEGANG.test(b.teks) && S.cariBendaTeks ? S.cariBendaTeks(b.teks) : '';
+            const bdNar = NAR_PEGANG.test(b.teks) ? (bdTeks || (RUJUK_BENDA.test(b.teks) && bendaFokus && ib - bendaFokus.ib <= 2 ? bendaFokus.jenis : '')) : '';
             if (bdNar) {
               const poseNar = bdNar === 'senter' && /(?:nyala|sorot|arah)/i.test(b.teks) ? 'sorot' : 'pegang';
               subjekNar.kunci.push({ t: mulaiAdegan + .05, emosi: ul.emosi, pose: poseNar, benda: bdNar });
               subjekNar.pegangBaris = 0;
+              bendaFokus = { jenis: bdNar, ib };
             } else if (NAR_LEPAS.test(b.teks) && ul.benda && ul.benda !== 'tanpa') {
               subjekNar.kunci.push({ t: mulaiAdegan + .05, emosi: ul.emosi, pose: 'santai', benda: 'tanpa' });
               subjekNar.pegangBaris = 0;
@@ -300,19 +335,28 @@
             if (NAR_LIHAT.test(b.teks)) {
               const lain = namaDiTeks(ad.tokoh, b.teks, subjekNar);
               if (lain && S.adaDi(lain, mulaiAdegan)) subjekNar.lihat.push({ t: mulaiAdegan + .12, ke: lain.i });
-              else {
-                const unsurN = ad.tempat && Array.isArray(ad.tempat.unsur) ? ad.tempat.unsur : [];
-                const mU = /\b(pintu|jendela|lemari|jam|meja|cermin|ranjang|kompor|layar|monitor|rak|sofa)\b/i.exec(b.teks);
-                const u = mU && unsurN.find(x => x.benda === mU[1].toLowerCase() || (mU[1].toLowerCase() === 'monitor' && x.benda === 'layar'));
-                if (u) subjekNar.lihat.push({ t: mulaiAdegan + .12, ke: -2, arah: u.x < 50 ? -1 : 1 });
-              }
+              else if (uBaru) subjekNar.lihat.push({ t: mulaiAdegan + .12, ke: -2, arah: uBaru.arah });
+              else if (RUJUK_RUANG.test(b.teks) && fokusRuang && ib - fokusRuang.ib <= 3) subjekNar.lihat.push({ t: mulaiAdegan + .12, ke: -2, arah: fokusRuang.arah });
             }
             const em = NAR_EMOSI.find(x => x[1].test(b.teks));
             if (em && em[0] !== ul.emosi) {
               const last = subjekNar.kunci[subjekNar.kunci.length - 1];
               subjekNar.kunci.push({ t: mulaiAdegan + .08, emosi: em[0], pose: last.pose, benda: last.benda, tanda: true });
             }
+          } else if (jamakNar && aktifNar.length) {
+            const em = NAR_EMOSI.find(x => x[1].test(b.teks));
+            const arahJ = uBaru ? uBaru.arah : (RUJUK_RUANG.test(b.teks) && fokusRuang && ib - fokusRuang.ib <= 3 ? fokusRuang.arah : 0);
+            for (const r of aktifNar) {
+              if (arahJ && (NAR_LIHAT.test(b.teks) || RUJUK_RUANG.test(b.teks))) r.lihat.push({ t: mulaiAdegan + .12 + r.i * .04, ke: -2, arah: arahJ });
+              const last = r.kunci[r.kunci.length - 1];
+              if (em && last && em[0] !== last.emosi) r.kunci.push({ t: mulaiAdegan + .08 + r.i * .04, emosi: em[0], pose: last.pose, benda: last.benda, tanda: true });
+            }
           }
+        } else if (hidup && k) {
+          const uDlg = cariUnsurTeks(ad, b.teks);
+          if (uDlg) fokusRuang = { ...uDlg, ib };
+          const bdDlg = S.cariBendaTeks ? S.cariBendaTeks(b.teks) : '';
+          if (bdDlg) bendaFokus = { jenis: bdDlg, ib };
         }
         if (hidup && k && (b.gerak === 'hampiri' || b.gerak === 'mundur') && tujuan && tujuan !== -1) { const arah = Math.sign(tujuan.x - k.x) || 1, x = b.gerak === 'mundur' ? k.x - arah * 90 : tujuan.x - arah * Math.max(390 * k.s, Math.min(430 * k.s, Math.abs(tujuan.x - k.x) - 60)); if (b.gerak === 'mundur' ? lega(k, x, t) : Math.abs(tujuan.x - k.x) > 420 * k.s) t += jalan(k, x, t, 420) * .5; }
         const sedangLari = hidup && ((k && b.gerak === 'lari') || (LARI_TEKS.test(b.teks) && !BUKAN_LARI.test(b.teks)));
@@ -377,6 +421,7 @@
             const unsurS = ad.tempat && Array.isArray(ad.tempat.unsur) ? ad.tempat.unsur : [];
             const bendaLihat = /\blemari\b/i.test(b.teks) ? unsurS.find(u => u.benda === 'lemari') : /\bpintu\b/i.test(b.teks) ? unsurS.find(u => u.benda === 'pintu') : /\bjendela\b/i.test(b.teks) ? unsurS.find(u => u.benda === 'jendela') : null;
             if (bendaLihat) k.lihat.push({ t: t - .1, ke: -2, arah: bendaLihat.x < 50 ? -1 : 1 });
+            else if (RUJUK_RUANG.test(b.teks) && fokusRuang && ib - fokusRuang.ib <= 3) k.lihat.push({ t: t - .1, ke: -2, arah: fokusRuang.arah });
             else if (b.pose === 'batin') k.lihat.push({ t: t - .1, ke: -2, arah: urut % 2 ? 1 : -1 });
             else k.lihat.push({ t: t - .1, ke: -1 });
           } else k.lihat.push({ t: t - .1, ke: hidup ? tujuan && tujuan !== -1 ? tujuan.i : -1 : lawan ? lawan.i : -1 });
@@ -491,7 +536,8 @@
         if (!hening || k) urut++;
         const kl0 = ad.kamera[ad.kamera.length - 1], sasar = k ? k.i : cerita && urut > 1 ? (targetNar(t, b.teks) || { i: -1 }).i : -1; // narator di tengah cerita: wajah yang terakhir bicara dan masih ada di layar
         const lawanK = hidup && k && tujuan && tujuan !== -1 ? tujuan.i : -1;
-        if (!kl0 || kl0.jenis !== kam || kam !== 'lebar' && kl0.sasar !== sasar || kam === 'berdua' && kl0.lawan !== lawanK || hidup && b.gerak && b.gerak !== 'diam') ad.kamera.push(Object.assign({ t: ad.kamera.length ? mulaiAdegan - .1 : ad.t0, jenis: kam, sasar, kejut: b.emosi === 'kaget' }, hidup ? { lawan: lawanK } : null));
+        const kamManual = !!(b.kamera && b.kamera !== 'otomatis' && b.asal?.kamera !== 'o');
+        if (!kl0 || kl0.jenis !== kam || kam !== 'lebar' && kl0.sasar !== sasar || kam === 'berdua' && kl0.lawan !== lawanK || hidup && b.gerak && b.gerak !== 'diam') ad.kamera.push(Object.assign({ t: ad.kamera.length ? mulaiAdegan - .1 : ad.t0, jenis: kam, sasar, kejut: b.emosi === 'kaget' }, kamManual ? { manual: true } : null, hidup ? { lawan: lawanK } : null));
         if (pelan) ad.kamera.push({ t: t + dur * .5, jenis: 'dekat', sasar: pelan.i, lawan: -1 });
         if (adaEstablish && ad.tokoh.length && dur >= 2.2) ad.kamera.push({ t: t + Math.min(1.5, dur * .48), jenis: 'lebar', sasar: -1, lawan: -1 });
         // Gambar lebar cukup sebentar: sesudah semua orang terlihat, potong ke yang bicara.
@@ -537,7 +583,7 @@
         let keluarK = false;
         if (k && (b.gerak === 'keluar' || pamitAkhir) && hidup) { const d = adaKini(t), mulai = t - .18, x1 = keTepi(k, d), lama = jalan(k, x1, mulai); k.kunci.push({ t: mulai, emosi: k.kunci[k.kunci.length - 1].emosi, pose: 'santai', benda: k.kunci[k.kunci.length - 1].benda }); k.tampil.push({ t: mulai + lama, ke: 0 }); ad.kamera.push({ t: mulai - .02, jenis: 'lebar', sasar: -1, lawan: -1, pergi: k.i }); for (const l of d) if (l !== k) l.lihat.push({ t: mulai + .2 + l.i * .06, ke: k.i }); t = Math.max(t + lama * .8, mulai + lama + .04); keluarK = true; }
         else if (k && b.gerak === 'keluar') { k.tampil.push({ t: t - .15, ke: 0 }); t += .6; keluarK = true; }
-        if (k) bicaraLalu = keluarK ? null : k;
+        if (k) { bicaraLalu = keluarK ? null : k; if (!keluarK) subjekAktif = k; }
       });
       t += .4;
       ad.t1 = t; ad.z = tl.z; for (const k of ad.tokoh) { const ul = k.kunci[k.kunci.length - 1]; emosiAkhir[k.nama.toLowerCase()] = ul.emosi; bendaAkhir[k.nama.toLowerCase()] = ul.benda; } if (hidup) for (const k of ad.tokoh) { k.kunci.sort((x, y) => x.t - y.t); k.lihat.sort((x, y) => x.t - y.t); } if (hidup) ad.kamera.sort((x, y) => x.t - y.t);
@@ -554,7 +600,66 @@
       const ad = al.adegan[al.adegan.length - 1], t0 = t - .1; al.akhir = { t0, jenis: p.akhir, seri: al.seri || p.judul, episode: al.episode }; t += 2.7; ad.t1 = t; if (ad.kamera.length) ad.kamera[ad.kamera.length - 1].t1 = t; al.bunyi.push({ t: Math.max(0, t0 - .02), jenis: p.akhir === 'bersambung' ? 'dentum' : 'kilau' });
     }
     al.dur = Math.max(t, .5);
+    S.auditAlur(al);
     return al;
+  };
+
+  S.auditAlur = al => {
+    const hasil = { kameraPerbaiki: 0, shotPecah: 0, detailRapi: 0 };
+    if (!al || !Array.isArray(al.adegan)) return hasil;
+    for (const ad of al.adegan) {
+      // 1. Rapikan tumpang-tindih & batas akhir cutaway
+      if (Array.isArray(ad.detail) && ad.detail.length) {
+        ad.detail.sort((a, b) => a.t0 - b.t0);
+        const rapi = [];
+        for (const d of ad.detail) {
+          let t0 = d.t0, t1 = Math.min(d.t1, ad.t1);
+          const prev = rapi[rapi.length - 1];
+          if (t1 < d.t1) hasil.detailRapi++;
+          if (prev && t0 < prev.t1) { t0 = prev.t1; hasil.detailRapi++; }
+          if (t1 - t0 >= .5) { d.t0 = t0; d.t1 = t1; rapi.push(d); }
+          else if (d.t1 - d.t0 >= .5) hasil.detailRapi++;
+        }
+        ad.detail = rapi;
+      }
+      if (!ad.hidup || !Array.isArray(ad.kamera) || !ad.kamera.length) continue;
+      // 2. Perbaiki target kamera hantu (tokoh tidak tampil di titik tengah shot)
+      for (const c of ad.kamera) {
+        if (c.sasar >= 0 && !c.pergi && c.jenis !== 'lebar' && c.jenis !== 'establish') {
+          const mid = (c.t + c.t1) / 2;
+          const tk = ad.tokoh[c.sasar];
+          if (!tk || !S.adaDi(tk, mid)) {
+            const aktif = ad.tokoh.find(l => S.adaDi(l, mid));
+            if (aktif) c.sasar = aktif.i;
+            else { c.jenis = 'lebar'; c.sasar = -1; c.lawan = -1; }
+            hasil.kameraPerbaiki++;
+          }
+        }
+      }
+      // 3. Pecah shot statis >10 detik yang tidak tertutup cutaway
+      const kamBaru = [];
+      for (const c of ad.kamera) {
+        kamBaru.push(c);
+        const tertutup = (ad.detail || []).some(d => d.t0 < c.t1 - 1 && d.t1 > c.t + 1);
+        if (!c.manual && !['sisip', 'sisipHp', 'establish'].includes(c.jenis) && c.t1 - c.t > 10 && !tertutup) {
+          const tMid = (c.t + c.t1) / 2;
+          const jenis2 = c.jenis === 'dekat' ? 'sedang' : c.jenis === 'sedang' ? 'dekat' : 'sedang';
+          let sasar2 = c.sasar;
+          if (c.jenis === 'lebar' || sasar2 < 0 || !ad.tokoh[sasar2] || !S.adaDi(ad.tokoh[sasar2], tMid)) {
+            const aktif = ad.tokoh.find(l => S.adaDi(l, tMid));
+            sasar2 = aktif ? aktif.i : -1;
+          }
+          kamBaru.push({ t: tMid, t1: c.t1, jenis: sasar2 >= 0 ? jenis2 : 'lebar', sasar: sasar2, lawan: -1 });
+          hasil.shotPecah++;
+        }
+      }
+      if (kamBaru.length !== ad.kamera.length) {
+        kamBaru.forEach((c, i) => { c.t1 = i + 1 < kamBaru.length ? kamBaru[i + 1].t : ad.t1; });
+        ad.kamera = kamBaru;
+      }
+    }
+    al.audit = hasil;
+    return hasil;
   };
 
   // Keadaan satu tokoh pada waktu t: nilai muka yang sudah dihaluskan, pose, arah pandang.

@@ -247,7 +247,14 @@
     const pertama = ad.no === 0, terakhir = ad.no === al.adegan.length - 1, berikut = al.adegan[ad.no + 1];
     const masuk = al.cepat && pertama || ad.transisi === 'potong' || ad.transisi === 'kilat' ? 0 : 1 - (t - ad.t0) / (pertama ? .18 : .22);
     const keluar = al.cepat && terakhir || berikut && (berikut.transisi === 'potong' || berikut.transisi === 'kilat') ? 0 : 1 - (ad.t1 - t) / (terakhir ? .45 : .22);
-    const gelap = Math.max(masuk, keluar, 0);
+    let dipLompat = 0;
+    if (ad.lompat && ad.lompat.length) {
+      for (const l of ad.lompat) {
+        const dt = Math.abs(t - l.t);
+        if (dt < .2) dipLompat = Math.max(dipLompat, Math.cos(dt / .2 * (Math.PI / 2)) * .85);
+      }
+    }
+    const gelap = Math.max(masuk, keluar, dipLompat, 0);
     if (gelap > 0) { g.fillStyle = 'rgba(18,10,24,' + clamp(gelap, 0, 1) + ')'; g.fillRect(0, 0, W, H); }
     if (ad.transisi === 'kilat' && t - ad.t0 < .18) { const a = clamp((1 - (t - ad.t0) / .18) * .85, 0, 1); g.fillStyle = 'rgba(235,245,255,' + a + ')'; g.fillRect(0, 0, W, H); }
     if (al.akhir && t >= al.akhir.t0 && !(o && o.tanpaDialog)) { // gambar terakhir digelapkan, lalu tulisannya masuk bergantian
