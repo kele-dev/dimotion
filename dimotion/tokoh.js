@@ -49,7 +49,8 @@
     jongkok: { L: [-92, -165], R: [92, -165], gerak: .15 },
     pingsan: { L: [-156, -195], R: [156, -195] },
     tarik: { L: [108, -570], R: [126, -495], tarik: 1 },
-    sorot: { L: [-112, -210], R: [248, -365], bawa: 'senter', sorot: 1 }
+    sorot: { L: [-112, -210], R: [248, -365], bawa: 'senter', sorot: 1 },
+    batin: { L: [-122, -172], R: [118, -172] }
   };
   const targetTangan = (nama, sisi, t, ph, bicara, st, napas) => {
     const p = POSE[nama] || POSE.santai; let [x, y] = p[sisi];

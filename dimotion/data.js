@@ -74,8 +74,8 @@
     if (/^[.…\s]+$/.test(b.teks) || !b.teks.trim()) return null;
     const c = b.siapa === 'Narator' ? null : S.tokoh(p, b.siapa), v = c || S.pengisi(p, b.siapa), tempo = p.tempo || 1;
     if ((c ? c.suara : p.suaraNarator) === 'diam') return null;
-    const gaya = ['casual spoken Indonesian', (c ? c.gaya : p.gayaNarator || v && v.gaya) || (c ? '' : 'storyteller'), GAYA_EMOSI[c ? emosi : 'netral'], tempo > 1.15 ? 'fast pace' : tempo < .85 ? 'slow pace' : ''].filter(Boolean).join(', ');
-    if (p.layananSuara === 'eleven') return { layanan: 'eleven', model: S.MODEL_ELEVEN[p.modelEleven] ? p.modelEleven : 'eleven_v4', suara: (v ? v.suaraEleven : p.suaraNaratorEleven) || '', gaya: '', teks: (b.pose === 'bisik' ? '[whispering] ' : c && TANDA_ELEVEN[emosi] || '') + b.teks.replace(/[<>|[\]]/g, ' ').replace(/\d{5,}|\b0\d+/g, x => x.split('').join(' ')).trim() };
+    const gaya = ['casual spoken Indonesian', (c ? c.gaya : p.gayaNarator || v && v.gaya) || (c ? '' : 'storyteller'), c && b.pose === 'batin' ? 'quiet intimate inner monologue, soft voice' : '', GAYA_EMOSI[c ? emosi : 'netral'], tempo > 1.15 ? 'fast pace' : tempo < .85 ? 'slow pace' : ''].filter(Boolean).join(', ');
+    if (p.layananSuara === 'eleven') return { layanan: 'eleven', model: S.MODEL_ELEVEN[p.modelEleven] ? p.modelEleven : 'eleven_v4', suara: (v ? v.suaraEleven : p.suaraNaratorEleven) || '', gaya: '', teks: (b.pose === 'bisik' || b.pose === 'batin' ? '[whispering] ' : c && TANDA_ELEVEN[emosi] || '') + b.teks.replace(/[<>|[\]]/g, ' ').replace(/\d{5,}|\b0\d+/g, x => x.split('').join(' ')).trim() };
     // Deretan angka panjang (kata sandi, nomor) dibaca satu per satu.
     const teks = (c && TANDA_EMOSI[emosi] || '') + b.teks.replace(/[<>|]/g, ' ').replace(/\d{5,}|\b0\d+/g, x => x.split('').join(' ')).trim();
     let suara = (v ? v.suaraApi || S.suaraBawaan(v) : p.suaraNaratorApi) || 'Charon';
@@ -195,7 +195,8 @@
     jongkok: ['Jongkok', 'berjongkok', 'merunduk'],
     pingsan: ['Pingsan / jatuh', 'pingsan', 'terjatuh', 'tergeletak'],
     tarik: ['Menarik tali', 'tarik', 'menarik'],
-    sorot: ['Menyorot senter', 'sorot', 'menyorot']
+    sorot: ['Menyorot senter', 'sorot', 'menyorot'],
+    batin: ['Dalam hati', 'batin', 'pikiran', 'monolog']
   };
   S.BENDA = {
     tanpa: ['Tanpa benda'], hp: ['HP', 'ponsel', 'handphone'], kopi: ['Kopi', 'minum', 'gelas', 'teh'],

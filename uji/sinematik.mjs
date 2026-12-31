@@ -838,3 +838,109 @@ test('perbaikan audit Kos Melati: buku, gepeng, lari anti-tabrak, mata framing, 
   assert.equal(kataMeleset('Sudah kubilang jangan pernah kamu buka.', 'Yan sudah kubilang jangan pernah kamu buka.'), true);
   assert.equal(kataMeleset('Sudah kubilang jangan pernah kamu buka.', 'Sudah kubilang jangan pernah kamu buka.'), false);
 });
+
+test('perbaikan evaluasi Sosok di Atas Lemari dan mode solo/batin', () => {
+  const ctx = makeCtx();
+
+  // 1. kipas angin -> kipasAngin (bukan kipas tangan lipat) + pose/benda kipas diblokir
+  const pKipas = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar Kos Rian, malam',
+    'Rian: Dingin banget, padahal kipas angin mati.',
+    'Narator: Di sana, tampak gumpalan rambut hitam sangat lebat.',
+    'Narator: Sesosok perempuan sedang berjongkok di atas lemari kayu.',
+    'Rian: Tolong! Buka pintunya!'
+  ].join('\n'), null).p;
+  pKipas.irama = 3; pKipas.musik = 'horor';
+  assert.notEqual(pKipas.adegan[0].baris[0].pose, 'kipas', 'kipas angin tidak boleh memicu pose kipas tangan');
+  assert.notEqual(pKipas.adegan[0].baris[0].benda, 'kipas', 'kipas angin tidak boleh memicu benda kipas tangan');
+  S.pasangAtur(pKipas, { baris: [{ no: 1, pose: 'kipas', benda: 'kipas' }], adegan: [] }, 'naskah');
+  assert.equal(pKipas.adegan[0].baris[0].pose, '', 'AI pose kipas pada kipas angin harus diblokir');
+  assert.equal(pKipas.adegan[0].baris[0].benda, '', 'AI benda kipas pada kipas angin harus diblokir');
+  const klipKipas = Object.fromEntries(pKipas.adegan[0].baris.map(b => [b.id, { dur: 3.2 }]));
+  const alKipas = S.susun(pKipas, klipKipas);
+  const detJenis = alKipas.adegan[0].detail.map(d => d.jenis);
+  assert.ok(detJenis.includes('kipasAngin'), 'kipas angin harus memicu detail kipasAngin');
+  assert.ok(!detJenis.includes('kipas'), 'kipas angin tidak boleh memicu detail kipas tangan');
+  assert.ok(detJenis.includes('rambut'), 'gumpalan rambut harus memicu detail rambut');
+
+  // Render detail baru tanpa error (mati vs nyala, kepala/menganga, jongkok lemari, pintu setengah terbuka, senter)
+  S.gambarDetail(ctx, 'kipasAngin', .5, { waktu: 'malam' }, 1.0, null, 'kipas angin mati', 0);
+  S.gambarDetail(ctx, 'kipasAngin', .5, { waktu: 'siang' }, 1.0, null, 'kipas angin menyala', 0);
+  S.gambarDetail(ctx, 'rambut', .5, { waktu: 'malam' }, 1.0, null, 'gumpalan rambut hitam kepala terbalik mulut menganga', 0);
+  S.gambarDetail(ctx, 'sosok', .5, { waktu: 'malam' }, 1.0, null, 'Sesosok perempuan sedang berjongkok di atas lemari kayu', 0);
+  S.gambarDetail(ctx, 'pintu', .5, { waktu: 'malam' }, 1.0, null, 'pintu yang masih setengah terbuka', 0);
+  S.gambarDetail(ctx, 'senter', .5, { waktu: 'malam' }, 1.0, null, 'Aku menyalakan senter kecil', 0);
+
+  // 2. 3-tokoh jarak lebih lebar, kunci tidak bocor oleh "membawa kopi", keluar tidak meninggalkan kamera kosong, dan "pergi dari sini"
+  const pLemari = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar Kos Rian, sore',
+    'Pak Darmo: Ini kunci kamarmu, nak Rian.',
+    'Rian: Makasih, Pak.',
+    'Bagas: Kamar ini murah banget ya.',
+    '# Kamar Kos Rian, malam',
+    'Narator: Malamnya Bagas mampir membawa kopi hangat.',
+    'Bagas: Tidur sana, jangan mikir aneh-aneh.',
+    'Narator: Pukul dua dini hari, hawa kamar berubah dingin.',
+    'Rian: Malam ini juga, aku pergi dari sini.'
+  ].join('\n'), null).p;
+  pLemari.irama = 3; pLemari.musik = 'horor';
+  pLemari.adegan[0].baris[0].benda = 'kunci'; pLemari.adegan[0].baris[0].beri = 'Rian'; pLemari.adegan[0].baris[0].asal = { benda: 't', beri: 't' };
+  pLemari.adegan[1].baris[1].gerak = 'keluar'; pLemari.adegan[1].baris[1].asal = { gerak: 't' };
+  S.lengkapiTambahan(pLemari);
+  const klipL = Object.fromEntries(pLemari.adegan.flatMap(a => a.baris).map(b => [b.id, { dur: 3.0 }]));
+  const alL = S.susun(pLemari, klipL);
+  const xs3 = alL.adegan[0].tokoh.map(k => k.x).sort((a, b) => a - b);
+  assert.ok(xs3[1] - xs3[0] >= 325, 'jarak tataHidup 3 tokoh harus >= 325');
+  assert.notEqual(alL.adegan[1].tokoh.find(k => k.nama === 'Rian').kunci[0].benda, 'kunci', 'kunci adegan 1 tidak boleh terbawa oleh kalimat membawa kopi');
+  const dDingin = alL.dialog.find(d => /dingin/.test(d.teks));
+  const kamDingin = alL.adegan[1].kamera.find(c => c.t <= dDingin.t + .1 && c.t1 > dDingin.t + .1);
+  assert.equal(alL.adegan[1].tokoh[kamDingin.sasar]?.nama, 'Rian', 'setelah Bagas keluar, narator harus membidik Rian yang masih ada');
+  const bPergi = pLemari.adegan[1].baris[3];
+  assert.equal(bPergi.emosi, 'takut', 'kalimat pergi dari sini di horor harus beremosi takut');
+  const rian1 = alL.adegan[1].tokoh.find(k => k.nama === 'Rian');
+  assert.ok(rian1.tampil.some(x => x.ke === 0), 'kalimat pergi dari sini harus memicu keluar');
+
+  // 3. Lepas senter saat gedor / tolong buka pintu
+  const pSenter = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar Kos, malam',
+    'Rian: Aku menyalakan senter kecil.',
+    'Rian: Tolong! Buka pintunya!'
+  ].join('\n'), null).p;
+  pSenter.irama = 3;
+  pSenter.adegan[0].baris[0].benda = 'senter'; pSenter.adegan[0].baris[0].asal = { benda: 't' };
+  const alS = S.susun(pSenter, Object.fromEntries(pSenter.adegan[0].baris.map(b => [b.id, { dur: 2.5 }])));
+  const rianS = alS.adegan[0].tokoh[0];
+  assert.equal(rianS.kunci.find(k => k.t >= alS.dialog[1].t - .2).benda, 'tanpa', 'senter harus dilepas saat meminta tolong buka pintu');
+
+  // 4. Mode solo & monolog dalam hati (batin)
+  assert.ok(S.POSE.batin, 'S.POSE harus punya batin');
+  const pBatin = S.siapkanNaskah(S.proyekBaru(' '), [
+    '# Kamar Kos Rian, malam',
+    'Rian (batin): Kok rasanya ada yang mengawasi dari atas lemari.',
+    'Rian: Siapa di sana?',
+    'Rian (batin): Jangan menoleh dulu, tahan napas.'
+  ].join('\n'), null).p;
+  pBatin.irama = 3; pBatin.musik = 'horor'; pBatin.bentuk = 'cerita';
+  pBatin.adegan[0].tempat = S.rapiTempat({ nama: 'Kamar Kos Rian', ruang: 'dalam', alas: 'kayu', dinding: 'abu', unsur: [{ benda: 'lemari', x: 88, jarak: 'tengah' }] });
+  assert.equal(pBatin.adegan[0].baris[0].pose, 'batin', 'tag (batin) harus terbaca sebagai pose batin');
+  const alB = S.susun(pBatin, Object.fromEntries(pBatin.adegan[0].baris.map(b => [b.id, { dur: 2.5 }])));
+  assert.equal(alB.dialog[0].batin, true, 'dialog batin harus ditandai batin: true');
+  assert.equal(alB.teks[0].batin, true, 'teks subtitle batin harus ditandai batin: true');
+  assert.ok(alB.adegan[0].tokoh[0].lihat.some(l => l.ke === -2), 'adegan solo harus punya arah pandang lingkungan/batin');
+  assert.ok(alB.adegan[0].kamera.some(c => c.jenis === 'lebar' || c.jenis === 'bingkai'), 'kamera solo harus variatif');
+  const mGem = S.mintaSuara(pBatin, pBatin.adegan[0].baris[0], 'takut');
+  assert.match(mGem.gaya, /inner monologue/i);
+  const mEl = S.mintaSuara({ ...pBatin, layananSuara: 'eleven' }, pBatin.adegan[0].baris[0], 'takut');
+  assert.match(mEl.teks, /^\[whispering\] /);
+  const fonts = [];
+  const fCtx = new Proxy({
+    fillStyle: '', strokeStyle: '', lineWidth: 1, lineJoin: '', lineCap: '', globalAlpha: 1, globalCompositeOperation: 'source-over', font: '', textAlign: '', textBaseline: '',
+    createLinearGradient: () => ({ addColorStop: () => {} }),
+    createRadialGradient: () => ({ addColorStop: () => {} }),
+    measureText: s => ({ width: String(s).length * 10 }),
+    strokeText: () => { fonts.push(fCtx.font); }
+  }, { get: (o, k) => k in o ? o[k] : () => {}, set: (o, k, v) => (o[k] = v, true) });
+  S.bingkai(fCtx, alB, alB.dialog[0].t + .5, 1);
+  assert.ok(fonts.some(f => f.startsWith('italic ')), 'subtitle batin harus dirender miring (italic)');
+  assert.ok(S.periksaNaskah(pBatin, { bentuk: 'cerita', nada: 'seram' }).find(x => x.kunci === 'reaksi').ok, 'naskah solo tidak boleh gagal di cek reaksi');
+});

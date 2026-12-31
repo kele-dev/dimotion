@@ -30,6 +30,13 @@
         const a = depan[m], b = depan[m + 1], minD = JARI(a.x) + JARI(b.x) + 16, jarak = xs[b.i] - xs[a.i];
         if (jarak < minD) { const dorong = (minD - jarak) / 2; xs[a.i] -= dorong; xs[b.i] += dorong; o.geser[a.x.i] = (o.geser[a.x.i] || 0) - dorong; o.geser[b.x.i] = (o.geser[b.x.i] || 0) + dorong; }
       }
+      const semua = d.map((x, i) => ({ x, i })).sort((p, q) => xs[p.i] - xs[q.i]);
+      for (let m = 0; m + 1 < semua.length; m++) {
+        const a = semua[m], b = semua[m + 1];
+        if (a.x.dalam === b.x.dalam) continue;
+        const minD = 230 * Math.max(a.x.s, b.x.s), jarak = xs[b.i] - xs[a.i];
+        if (jarak < minD) { const dorong = (minD - jarak) / 2; xs[a.i] -= dorong; xs[b.i] += dorong; o.geser[a.x.i] = (o.geser[a.x.i] || 0) - dorong; o.geser[b.x.i] = (o.geser[b.x.i] || 0) + dorong; }
+      }
       const judul = al.judulLayar && u < 3, tinggi = Math.max(...d.map(x => (S.tinggiKepala(x.c) + 250) * x.s + (x.dalam ? S.NAIK : 0)), 700), x0 = Math.min(...d.map((x, i) => xs[i] - JARI(x))), x1 = Math.max(...d.map((x, i) => xs[i] + JARI(x)));
       if (!d.length) { o.x = 540; o.z = 1.05; o.y = 960; return o; }
       const kaki = judul ? 1780 : 1690, atas = judul ? (al.episode ? 590 : 500) : 330; o.z = Math.min(1080 / (x1 - x0 + 64), (kaki - atas) / tinggi, 1.42); o.x = (x0 + x1) / 2; o.y = S.LANTAI + 24 - (kaki - 960) / o.z; o.dalam = true; return o;
@@ -120,8 +127,9 @@
       const prog = frac * totalB;
       let aktifIdx = 0, acc = 0; for (let i = 0; i < bobot.length; i++) { acc += bobot[i]; if (prog <= acc) { aktifIdx = i; break; } aktifIdx = i; }
       let px = 80; g.save(); g.globalAlpha = Math.min(clamp((t - k.t0) / .05, 0, 1), akhir); g.translate(W / 2, 1440); g.scale(z, z);
-      g.font = '800 ' + px + 'px ' + S.HURUF; const maxL = Math.max(...k.baris.map(b => g.measureText(b).width)); if (maxL > 940) px = Math.floor(px * 940 / maxL);
-      g.font = '800 ' + px + 'px ' + S.HURUF; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      const gayaHuruf = (k.batin ? 'italic 800 ' : '800 ');
+      g.font = gayaHuruf + px + 'px ' + S.HURUF; const maxL = Math.max(...k.baris.map(b => g.measureText(b).width)); if (maxL > 940) px = Math.floor(px * 940 / maxL);
+      g.font = gayaHuruf + px + 'px ' + S.HURUF; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       let cursor = 0; const spasi = g.measureText(' ').width;
       k.baris.forEach((b, bi) => {
         const y = (bi - (k.baris.length - 1) / 2) * LH * px / 80, ks = b.split(/\s+/).filter(Boolean);
@@ -129,7 +137,7 @@
         ks.forEach((kata, ki) => {
           const w = g.measureText(kata).width;
           g.lineWidth = 22; g.strokeStyle = '#141019'; g.strokeText(kata, x, y);
-          g.fillStyle = cursor === aktifIdx ? '#ffd84d' : '#ffffff'; g.fillText(kata, x, y);
+          g.fillStyle = cursor === aktifIdx ? (k.batin ? '#8fe3ff' : '#ffd84d') : (k.batin ? '#d9ecff' : '#ffffff'); g.fillText(kata, x, y);
           x += w + (ki < ks.length - 1 ? spasi : 0); cursor++;
         });
       });
@@ -142,10 +150,12 @@
     const frac = d && d.amplop && d.amplop.length > 4 && k.f1 > k.f0 && S.progresKata ? clamp((S.progresKata(d, t) - k.f0) / (k.f1 - k.f0), 0, 1) : clamp((t - k.t0) / Math.max(.2, k.t1 - k.t0 - .12), 0, 1);
     const prog = frac * totalB;
     let aktifIdx = 0, acc = 0; for (let i = 0; i < bobot.length; i++) { acc += bobot[i]; if (prog <= acc) { aktifIdx = i; break; } aktifIdx = i; }
-    const warnaAktif = k.warna === '#ffffff' ? '#ffd84d' : k.warna;
+    const warnaAktif = k.batin ? '#8fe3ff' : k.warna === '#ffffff' ? '#ffd84d' : k.warna;
+    const warnaBiasa = k.batin ? '#d9ecff' : '#ffffff';
+    const gayaHuruf = (k.batin ? 'italic 800 ' : '800 ');
     g.save(); g.globalAlpha = Math.min(clamp((t - k.t0) / .06, 0, 1), akhir); g.translate(W / 2, S.adeganPada(al, t).kamera.some(x => x.jenis === 'sisip' && t >= x.t && t < x.t1) ? 1318 : S.adeganPada(al, t).hidup ? tinggiTeks(al, k) : 1244); g.scale(z, z);
-    let px = 82; g.font = '800 ' + px + 'px ' + S.HURUF; const lebar = Math.max(...k.baris.map(b => g.measureText(b).width)); if (lebar > 940) px = Math.floor(px * 940 / lebar);
-    g.font = '800 ' + px + 'px ' + S.HURUF; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    let px = 82; g.font = gayaHuruf + px + 'px ' + S.HURUF; const lebar = Math.max(...k.baris.map(b => g.measureText(b).width)); if (lebar > 940) px = Math.floor(px * 940 / lebar);
+    g.font = gayaHuruf + px + 'px ' + S.HURUF; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     let cursor = 0; const spasi = g.measureText(' ').width;
     k.baris.forEach((b, i) => {
       const y = (i - (k.baris.length - 1) / 2) * LH * px / 82, ks = b.split(/\s+/).filter(Boolean);
@@ -153,7 +163,7 @@
       ks.forEach((kata, ki) => {
         const w = g.measureText(kata).width;
         g.lineWidth = 22; g.strokeStyle = '#1b1322'; g.strokeText(kata, x, y);
-        g.fillStyle = cursor === aktifIdx ? warnaAktif : '#ffffff'; g.fillText(kata, x, y);
+        g.fillStyle = cursor === aktifIdx ? warnaAktif : warnaBiasa; g.fillText(kata, x, y);
         x += w + (ki < ks.length - 1 ? spasi : 0); cursor++;
       });
     });
@@ -175,7 +185,7 @@
       const suasAktif = (ad.suasana || []).find(s => t >= s.t0 && t < s.t1)?.jenis || '';
       const cahaya = suasAktif === 'kilat' ? 'kilat' : suasAktif === 'matiLampu' ? 'padam' : ad.waktu === 'malam' ? 'malam' : '';
       for (const k of urut) {
-        const milik = dlg && dlg.tokoh === k.i && !dlg.hening, bicara = milik ? clamp(Math.min((t - dlg.t) / .08, (dlg.t + dlg.dur - t) / .08), 0, 1) : 0;
+        const milik = dlg && dlg.tokoh === k.i && !dlg.hening && !dlg.batin, bicara = milik ? clamp(Math.min((t - dlg.t) / .08, (dlg.t + dlg.dur - t) / .08), 0, 1) : 0;
         const st = S.keadaan(ad, k, t); if (ad.hidup) { if (c.bahu === k.i) Object.assign(st, { x: c.xBahu, dy: c.yBahu, skala: c.sBahu, belakang: true }); else { st.x += c.geser[k.i] || 0; st.tandaAtas = !!c.dalam; if (c.dalam && k.dalam) { st.dy = -S.NAIK; st.skala = .95; } const temu = u => { if (!u) return null; const [a, b] = u.map(i => ad.tokoh[i]); return { x: (S.posisi(a, t) + (c.geser[a.i] || 0) + S.posisi(b, t) + (c.geser[b.i] || 0)) / 2, y: S.LANTAI - 400 * Math.min(a.s, b.s) - (c.dalam && (a.dalam || b.dalam) ? 80 : 0) }; }; st.tuju = temu(st.tuju); st.tuju0 = temu(st.tuju0); } }
         st.cahaya = cahaya;
         st.sinar = !st.belakang && Math.abs(st.x - c.x) * c.z < W / 2 + 160 * k.s;
