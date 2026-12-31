@@ -67,8 +67,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 #muat{position:absolute;inset:auto 0 0;padding:8px;text-align:center;font-size:13px;background:#1b1322;color:#fff}
 .kendali{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
 #waktu{font-variant-numeric:tabular-nums;font-weight:800}
-#sumberSuara{grid-column:1/-1;font-size:14px;font-weight:800;text-align:center;overflow-wrap:anywhere}
+#sumberSuara{font-size:14px;font-weight:800;text-align:center;overflow-wrap:anywhere}
 #sumberSuara.mainan{color:var(--aksen)}
+.kendali-bawah{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px}
+#panduan[aria-pressed=true]{background:var(--aksen);color:var(--diAksen)}
+.lompat-adegan{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.lompat-adegan button{min-height:38px;min-width:44px;padding:4px 10px;font-size:13px;border-width:2px}
+.lompat-adegan button[aria-current=true]{background:var(--pilih);border-color:var(--aksen)}
 nav{display:grid;gap:8px;padding-bottom:4px}
 .menu{display:flex;gap:6px}
 .menu button{flex:1;padding-inline:4px;background:transparent;border-color:transparent}

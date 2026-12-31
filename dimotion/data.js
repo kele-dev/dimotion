@@ -28,7 +28,10 @@
     taruhan: ['Taruhan', 'dua tokoh berbeda keyakinan dan salah satunya pasti salah']
   };
   S.HOOK_BENTUK = { cerita: ['kejadian', 'intip', 'sindiran', 'ribut', 'pengakuan', 'salahpaham', 'bongkar', 'akibat', 'taruhan'], fakta: ['fakta', 'hasil', 'tanya', 'bongkar', 'akibat', 'kejadian', 'taruhan', 'pengakuan', 'ribut', 'salahpaham'] };
-  S.NADA_CERITA = { drama: 'Drama', lucu: 'Lucu', kejutan: 'Penuh kejutan', haru: 'Mengharukan', edukasi: 'Edukasi', sindiran: 'Sindiran halus', seram: 'Seram', motivasi: 'Motivasi', promosi: 'Promosi' };
+  S.NADA_CERITA = { drama: 'Drama', lucu: 'Lucu', konyol: 'Konyol (Parodi 3D)', kejutan: 'Penuh kejutan', haru: 'Mengharukan', edukasi: 'Edukasi', sindiran: 'Sindiran halus', seram: 'Seram', motivasi: 'Motivasi', promosi: 'Promosi' };
+  S.GAYA_VISUAL = { '2d': 'Kartun 2D', '3d': 'Kartun 3D Konyol' };
+  S.AKSI_3D = { '': 'Otomatis', berdiri: 'Berdiri bengong', pristel: 'Tidur pristel (nungging)', melayang: 'Mulai melayang', plafon: 'Menempel di plafon', panik: 'Warga panik', tegur: 'Menegur ke atas', mikir: 'Mikir serius', berhasil: 'Berhasil (kilau)', terikat: 'Diikat melayang' };
+  S.PROP_3D = { '': 'Tanpa efek khusus', jam12: 'Zoom jam pukul 12', tanya: 'Tanda tanya (?)', resign: 'Surat resign melayang', kulkas: 'Kulkas melayang', gerobak: 'Gerobak bubur melayang', gelembung: 'Suara terbang ke atas', bulan7: '7 fase bulan', cincin: 'Ledakan titik cahaya', jemuran: 'Tiang jemuran + tali' };
 
   // Ide cerita buatan sendiri, dipakai di tab Ide dan sebagai usulan di tab Mulai.
   S.IDE = {
@@ -69,40 +72,78 @@
   // jadi suara yang sudah pernah dibuat bisa dipakai lagi.
   S.mintaSuara = (p, b, emosi) => {
     if (/^[.…\s]+$/.test(b.teks) || !b.teks.trim()) return null;
-    const c = b.siapa === 'Narator' ? null : S.tokoh(p, b.siapa), tempo = p.tempo || 1;
+    const c = b.siapa === 'Narator' ? null : S.tokoh(p, b.siapa), v = c || S.pengisi(p, b.siapa), tempo = p.tempo || 1;
     if ((c ? c.suara : p.suaraNarator) === 'diam') return null;
-    const gaya = ['casual spoken Indonesian', (c ? c.gaya : p.gayaNarator) || (c ? '' : 'storyteller'), GAYA_EMOSI[c ? emosi : 'netral'], tempo > 1.15 ? 'fast pace' : tempo < .85 ? 'slow pace' : ''].filter(Boolean).join(', ');
-    if (p.layananSuara === 'eleven') return { layanan: 'eleven', model: S.MODEL_ELEVEN[p.modelEleven] ? p.modelEleven : 'eleven_v4', suara: (c ? c.suaraEleven : p.suaraNaratorEleven) || '', gaya: '', teks: (b.pose === 'bisik' ? '[whispering] ' : c && TANDA_ELEVEN[emosi] || '') + b.teks.replace(/[<>|[\]]/g, ' ').replace(/\d{5,}|\b0\d+/g, x => x.split('').join(' ')).trim() };
+    const gaya = ['casual spoken Indonesian', (c ? c.gaya : p.gayaNarator || v && v.gaya) || (c ? '' : 'storyteller'), GAYA_EMOSI[c ? emosi : 'netral'], tempo > 1.15 ? 'fast pace' : tempo < .85 ? 'slow pace' : ''].filter(Boolean).join(', ');
+    if (p.layananSuara === 'eleven') return { layanan: 'eleven', model: S.MODEL_ELEVEN[p.modelEleven] ? p.modelEleven : 'eleven_v4', suara: (v ? v.suaraEleven : p.suaraNaratorEleven) || '', gaya: '', teks: (b.pose === 'bisik' ? '[whispering] ' : c && TANDA_ELEVEN[emosi] || '') + b.teks.replace(/[<>|[\]]/g, ' ').replace(/\d{5,}|\b0\d+/g, x => x.split('').join(' ')).trim() };
     // Deretan angka panjang (kata sandi, nomor) dibaca satu per satu.
     const teks = (c && TANDA_EMOSI[emosi] || '') + b.teks.replace(/[<>|]/g, ' ').replace(/\d{5,}|\b0\d+/g, x => x.split('').join(' ')).trim();
-    return { model: p.modelSuara || 'gemini-3.8-flash-tts', suara: (c ? c.suaraApi || S.suaraBawaan(c) : p.suaraNaratorApi) || 'Charon', gaya, teks };
+    let suara = (v ? v.suaraApi || S.suaraBawaan(v) : p.suaraNaratorApi) || 'Charon';
+    if (b.siapa === 'Narator' && !v && Array.isArray(p.tokoh)) {
+      const dipakai = new Set(p.tokoh.map(x => x.suaraApi || S.suaraBawaan(x)));
+      if (dipakai.has(suara)) suara = ['Charon', 'Rasalgethi', 'Alnilam', 'Orus', 'Sadaltager', 'Schedar', 'Enceladus'].find(k => !dipakai.has(k)) || suara;
+    }
+    return { model: p.modelSuara || 'gemini-3.8-flash-tts', suara, gaya, teks };
   };
   // Permintaan suara untuk semua dialog: { [id baris]: permintaan }. Emosi terbawa di satu adegan, sama seperti gambarnya.
   S.semuaMinta = p => { const o = {}; for (const a of p.adegan) { const kini = {}; for (const b of a.baris) { const n = b.siapa.toLowerCase(); if (b.emosi) kini[n] = b.emosi; const m = S.mintaSuara(p, b, kini[n] || 'netral'); if (m) o[b.id] = m; } } return o; };
   S.tandaSuara = m => m && (m.layanan ? [m.layanan] : []).concat(m.model, m.suara, m.gaya, m.teks).join('\u241f');
 
-  S.LATAR = {
-    kampung: ['Jalan kampung', 'gang', 'jalan', 'komplek', 'halaman'],
-    teras: ['Teras rumah', 'teras', 'depan rumah', 'depan pintu', 'halaman rumah'],
-    ruangtamu: ['Ruang tamu', 'rumah', 'ruang keluarga'],
-    ruangmakan: ['Ruang makan', 'meja makan'],
-    dapur: ['Dapur'],
-    kamar: ['Kamar', 'kamar tidur', 'kos', 'kosan'],
-    jendela: ['Balik jendela', 'jendela', 'mengintip'],
-    warung: ['Warung', 'toko', 'kios'],
-    pasar: ['Pasar', 'pasar pagi'],
-    posronda: ['Pos ronda', 'ronda', 'gardu'],
-    kelas: ['Kelas', 'sekolah', 'kampus'],
-    kantor: ['Kantor', 'ruang rapat', 'ruang kerja'],
-    klinik: ['Klinik', 'rumah sakit', 'puskesmas', 'lorong'],
-    taman: ['Taman', 'lapangan', 'kebun'],
-    studio: ['Studio polos', 'studio', 'polos'],
-    server: ['Ruang server', 'server', 'pusat data', 'data center'],
-    lab: ['Lab robot', 'lab', 'laboratorium', 'pabrik', 'bengkel robot'],
-    tokohp: ['Toko gadget', 'toko hp', 'konter', 'konter hp', 'toko laptop'],
-    panggung: ['Panggung peluncuran', 'panggung', 'acara', 'peluncuran', 'seminar'],
-    maya: ['Dunia digital', 'internet', 'dunia maya', 'digital', 'dalam komputer']
+  // Latar tiap adegan berupa nama tempat bebas. Gambarnya berupa resep yang dirancang sesudah naskah disetujui, lalu digambar tempat.js.
+  S.ALAS = { tanah: 'Tanah', rumput: 'Rumput', aspal: 'Aspal', semen: 'Semen', kayu: 'Kayu', ubin: 'Ubin', pasir: 'Pasir', lumpur: 'Lumpur', karpet: 'Karpet', batu: 'Batu' };
+  S.CUACA = { cerah: 'Cerah', mendung: 'Mendung', kabut: 'Berkabut', hujan: 'Hujan' };
+  S.UNSUR = {
+    pohon: 'Pohon', beringin: 'Beringin', kelapa: 'Pohon kelapa', bambu: 'Bambu', semak: 'Semak', rumput: 'Rumput', bunga: 'Bunga', batu: 'Batu', gunung: 'Gunung', bukit: 'Bukit', sungai: 'Sungai', laut: 'Laut', airterjun: 'Air terjun', padi: 'Padi', pohonmati: 'Pohon mati',
+    rumah: 'Rumah', gubuk: 'Gubuk', gedung: 'Gedung', masjid: 'Masjid', menara: 'Menara', gapura: 'Gapura', pagar: 'Pagar', tembok: 'Tembok', jembatan: 'Jembatan', dermaga: 'Dermaga', tangga: 'Tangga', pintu: 'Pintu', jendela: 'Jendela', sumur: 'Sumur', tenda: 'Tenda', kios: 'Kios',
+    jalan: 'Jalan', rel: 'Rel kereta', tianglistrik: 'Tiang listrik', lampujalan: 'Lampu jalan', rambu: 'Rambu', mobil: 'Mobil', bus: 'Bus', motor: 'Motor', perahu: 'Perahu', kereta: 'Kereta', bangku: 'Bangku',
+    meja: 'Meja', kursi: 'Kursi', lemari: 'Lemari', rak: 'Rak', ranjang: 'Ranjang', sofa: 'Sofa', lampugantung: 'Lampu gantung', papantulis: 'Papan tulis', papan: 'Papan', kardus: 'Kardus', peti: 'Peti', drum: 'Drum', tirai: 'Tirai', cermin: 'Cermin', jam: 'Jam dinding', lukisan: 'Lukisan', kompor: 'Kompor', kulkas: 'Kulkas', wastafel: 'Wastafel', tv: 'TV', komputer: 'Komputer', server: 'Lemari server', robot: 'Robot', panggung: 'Panggung', layar: 'Layar', etalase: 'Etalase', gerobak: 'Gerobak', kasur: 'Kasur', infus: 'Infus',
+    nisan: 'Nisan', obor: 'Obor', lentera: 'Lentera', apiunggun: 'Api unggun', sesajen: 'Sesajen', gentong: 'Gentong', ayunan: 'Ayunan', bendera: 'Bendera', lonceng: 'Lonceng gantung'
   };
+  // Resep bawaan, dipakai bila AI tidak ada dan untuk pratinjau di editor: [pola, 'ruang alas dinding', 'benda,x,jarak,ukuran,jumlah,warna;...']. Yang lebih khusus lebih dulu.
+  S.RESEP = [
+    [/\bbalik jendela\b/i, 'dalam ubin krem', 'tirai,6,d,1.2,1,merah;tirai,94,d,1.2,1,merah;jendela,50,j,1.6;lemari,12,t;lampugantung,50,t;lukisan,82,t'],
+    [/\bjembatan\b/i, 'luar aspal', 'gunung,50,j;pohon,8,j,1,3;sungai,50,j;jembatan,50,t;lampujalan,6,t;lampujalan,94,t'],
+    [/\b(sungai|bendungan)\b|(^|\b(di|ke|pinggir|tepi|pinggiran|bantaran)\s+)kali\b(?!\s+(ini|itu|lain|aja|saja)\b)/i, 'luar tanah', 'bukit,50,j;bambu,10,j,1,2;sungai,50,j;pohon,90,t;batu,20,d,1,3;rumput,80,d,1,4'],
+    [/\b(hutan|rimba)\b/i, 'luar tanah', 'pohon,20,j,1.2,4;pohon,75,j,1.1,4;beringin,6,t,1.2;pohonmati,92,t;bambu,82,t;semak,12,d,1,3;batu,90,d'],
+    [/\b(gunung|lereng|bukit|pendakian)\b/i, 'luar tanah', 'gunung,50,j,1.4;bukit,50,j;pohon,10,t,.9,2;tenda,85,t;batu,18,d,1.2,3;rumput,70,d,1,4'],
+    [/\b(pantai|laut|pesisir)\b/i, 'luar pasir', 'laut,50,j;perahu,75,j,1.2;kelapa,8,t,1.2;kelapa,93,t;batu,80,d,1,2;perahu,18,t,.8'],
+    [/\b(dermaga|pelabuhan)\b/i, 'luar kayu', 'laut,50,j;perahu,20,j;perahu,80,j,1.3;dermaga,50,t;lentera,8,t;peti,88,d,1,2;drum,12,d,1,2'],
+    [/\b(makam|kuburan|pemakaman)\b/i, 'luar tanah', 'pohonmati,82,j,1.2;beringin,10,t,1.2;nisan,30,j,1,6;nisan,10,t,1,3;nisan,88,t,1,3;pagar,50,j;obor,94,d'],
+    [/\b(sawah|ladang)\b/i, 'luar lumpur', 'gunung,50,j;kelapa,8,j,1,3;padi,50,j;gubuk,84,t;padi,12,d,1,4;tianglistrik,6,t'],
+    [/\b(jalan raya|jalan sepi|tol)\b/i, 'luar aspal', 'bukit,50,j;pohon,15,j,1,4;jalan,50,t;tianglistrik,7,t;rambu,92,t;mobil,85,j;lampujalan,80,t'],
+    [/\b(stasiun|rel kereta)\b/i, 'luar semen', 'gedung,12,j;rel,50,j;kereta,70,j,1.1;tianglistrik,92,t;jam,10,t,1.2;bangku,86,d;lampujalan,6,t'],
+    [/\b(terminal|halte)\b/i, 'luar aspal', 'gedung,20,j,1,2;jalan,50,j;bus,22,t;rambu,92,t;bangku,80,t,1.2;lampujalan,66,t'],
+    [/\b(masjid|musala|musholla|surau)\b/i, 'luar ubin', 'masjid,50,j,1.7;menara,10,j,1.3;pohon,90,t;pagar,50,j;lampujalan,8,t;bunga,88,d,1,3'],
+    [/\b(gudang|rumah kosong|rumah tua)\b/i, 'dalam semen abu', 'jendela,50,j;rak,8,t,1.2;kardus,88,t,1.2,2;peti,14,d,1,2;drum,86,d,1,2;lampugantung,50,t'],
+    [/\b(pendopo|balai desa)\b/i, 'luar ubin', 'rumah,50,j,1.8;pohon,8,t;bendera,88,t;bangku,14,d;gentong,90,d;lentera,22,t'],
+    [/\b(gua|goa)\b/i, 'dalam batu abu', 'batu,8,j,2.5;batu,92,j,2.5;batu,30,j,1.6,2;obor,12,t,1.3;obor,88,t,1.3;batu,10,d,1.6;batu,90,d,1.4'],
+    [/\b(atap gedung|rooftop)\b/i, 'luar semen', 'gedung,14,j,1.3;gedung,48,j;gedung,84,j,1.5;tembok,50,j;menara,92,t;drum,10,d,1,2'],
+    [/\b(parkiran|garasi)\b/i, 'dalam semen abu', 'jendela,50,j;mobil,12,j,1.4;motor,86,t,1,2;rak,94,t;drum,8,d;lampugantung,50,t'],
+    [/\b(kamar mandi|toilet)\b/i, 'dalam ubin biru muda', 'pintu,86,j,1.2;wastafel,14,t,1.2;cermin,14,j,1.2;gentong,88,d;lampugantung,50,t'],
+    [/\b(pos ronda|ronda|gardu)\b/i, 'luar tanah', 'rumah,82,j;pohon,10,j;gubuk,16,t,1.2;bangku,26,d;lentera,8,t;tianglistrik,92,t;jalan,50,j'],
+    [/\b(kampung|gang|komplek)\b/i, 'luar semen', 'pohon,35,j,1,3;rumah,10,t;rumah,90,t;tianglistrik,66,j;pagar,50,j;bendera,30,j;bunga,8,d,1,3'],
+    [/\b(teras|depan rumah)\b/i, 'luar ubin', 'rumah,50,j,1.8;pintu,8,t;jendela,90,t;kursi,86,d;bunga,12,d,1,3;pohon,95,j'],
+    [/\b(ruang tamu|ruang keluarga)\b/i, 'dalam kayu krem', 'jendela,18,j,1.2;lukisan,58,j;jam,82,j;sofa,50,t,1.2;lemari,94,t;meja,12,d;lampugantung,50,t'],
+    [/\b(ruang makan|meja makan)\b/i, 'dalam ubin krem', 'jendela,20,j;jam,78,j;lemari,92,t;meja,50,t,1.3;kursi,16,d;kursi,84,d;lampugantung,50,t'],
+    [/\bdapur\b/i, 'dalam ubin kuning', 'jendela,50,j;rak,18,j;kompor,14,t,1.2;kulkas,90,t,1.1;wastafel,70,t;gentong,8,d'],
+    [/\b(kamar tidur|kamar|kos|kosan)\b/i, 'dalam kayu lilac', 'jendela,50,j,1.2;jam,26,j;ranjang,18,t,1.2;lemari,90,t,1.1;meja,82,d;lampugantung,50,t'],
+    [/\b(warung|toko(?! online\b)|kios)\b/i, 'luar tanah', 'rumah,85,j;pohon,8,j;kios,50,j,1.8;etalase,14,t;bangku,82,d;gentong,94,d;lentera,88,t'],
+    [/\bpasar\b/i, 'luar tanah', 'gedung,50,j;kios,12,j,1,2;kios,86,t,1.2;gerobak,10,t;peti,16,d,1,3;kardus,90,d,1,2'],
+    [/\b(kelas|sekolah|kampus)\b/i, 'dalam ubin krem', 'papantulis,50,j,1.6;jam,86,j;jendela,8,j;lemari,94,t;meja,10,t;kursi,88,d;meja,14,d'],
+    [/\b(kantor|ruang rapat)\b/i, 'dalam karpet biru muda', 'jendela,22,j,1.3;jendela,78,j,1.3;meja,14,t,1.2;komputer,14,t;rak,92,t;jam,50,j;kursi,86,d'],
+    [/\b(klinik|rumah sakit|puskesmas)\b/i, 'dalam ubin putih', 'jendela,50,j;jam,76,j;ranjang,15,t,1.1;infus,32,t;lemari,90,t;tirai,97,d;kursi,82,d'],
+    [/\b(taman|lapangan|kebun)\b/i, 'luar rumput', 'bukit,50,j;pohon,8,t,1.1;pohon,92,t;bangku,82,t;ayunan,20,j,1.2;bunga,14,d,1,4;semak,88,d,1,2'],
+    [/\b(ruang server|pusat data)\b/i, 'dalam ubin biru tua', 'server,8,j,1.2,2;server,92,j,1.2,2;server,50,j;komputer,86,d;meja,86,d;lampugantung,50,t'],
+    [/\b(lab|laboratorium|bengkel)\b/i, 'dalam ubin biru muda', 'jendela,50,j;rak,8,j,1.2;robot,88,t,1.2;meja,14,t,1.2;komputer,14,t;peti,90,d'],
+    [/\b(panggung|acara)\b/i, 'dalam kayu ungu', 'layar,50,j,1.8;tirai,4,t,1.4;tirai,96,t,1.4;panggung,50,j,1.4;lampugantung,22,t;lampugantung,78,t'],
+  ].map(([pola, kepala, isi]) => { const [ruang, alas, ...dinding] = kepala.split(' '); return [pola, { ruang, alas, cuaca: 'cerah', dinding: dinding.join(' '), unsur: isi.split(';').map(x => { const [benda, x0, jarak, ukuran, jumlah, warna] = x.split(','); return { benda, x: +x0, jarak: { j: 'jauh', t: 'tengah', d: 'dekat' }[jarak], ukuran: +(ukuran || 1), jumlah: +(jumlah || 1), warna: warna || '' }; }) }]; });
+  // Huruf pertama selalu besar, supaya nama tempat tidak pernah tertukar dengan kunci latar versi lama.
+  S.rapiNamaTempat = x => { const s = typeof x === 'string' ? x.replace(/[\u0000-\u001f,#|:<>]+/g, ' ').replace(/\s[-\u2013\u2014](?=\s)/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40).trim() : ''; return s.charAt(0).toUpperCase() + s.slice(1); };
+  S.salinResep = (r, nama) => Object.assign({ nama }, JSON.parse(JSON.stringify(r)));
+  S.tempatDari = nama => { const n = S.rapiNamaTempat(nama), x = n && S.RESEP.find(r => r[0].test(n)); return x ? S.salinResep(x[1], n) : null; };
+  S.tempatSah = a => !!(a.tempat && a.latar && a.tempat.nama === a.latar); // resep berlaku hanya untuk nama tempatnya
+  // Tempat yang namanya tidak berubah tetap memakai gambarnya.
+  S.bawaTempat = (lama, baru) => { for (const a of baru) { if (S.tempatSah(a) || !a.latar) continue; const x = lama.find(y => S.tempatSah(y) && y.latar.toLowerCase() === a.latar.toLowerCase()); if (x) a.tempat = Object.assign(JSON.parse(JSON.stringify(x.tempat)), { nama: a.latar }); } };
   S.WAKTU = { siang: ['Siang', 'pagi'], sore: ['Sore', 'senja'], malam: ['Malam', 'tengah malam'] };
 
   // Nilai muka tiap emosi. by: alis naik, bt: miring alis (+ sedih, - marah), eo: bukaan mata,
@@ -149,24 +190,30 @@
     jidat: ['Tepuk jidat', 'tepok jidat', 'facepalm'],
     jempol: ['Jempol', 'acungkan jempol'],
     satu: ['Telunjuk ke atas', 'ingat', 'penting'],
-    stop: ['Menolak', 'stop', 'jangan']
+    stop: ['Menolak', 'stop', 'jangan'],
+    duduk: ['Duduk', 'duduk'],
+    jongkok: ['Jongkok', 'berjongkok', 'merunduk'],
+    pingsan: ['Pingsan / jatuh', 'pingsan', 'terjatuh', 'tergeletak'],
+    tarik: ['Menarik tali', 'tarik', 'menarik'],
+    sorot: ['Menyorot senter', 'sorot', 'menyorot']
   };
   S.BENDA = {
     tanpa: ['Tanpa benda'], hp: ['HP', 'ponsel', 'handphone'], kopi: ['Kopi', 'minum', 'gelas', 'teh'],
     surat: ['Surat', 'kertas', 'dokumen'], uang: ['Uang', 'duit'], belanja: ['Kantong belanja', 'kantong', 'plastik'],
     kipas: ['Kipas tangan', 'kipas'], sapu: ['Sapu'], keranjang: ['Keranjang sayur', 'keranjang'], rantang: ['Rantang', 'bekal'], piring: ['Piring makanan', 'piring', 'makanan'], amplop: ['Amplop'], obat: ['Obat', 'botol obat'], payung: ['Payung'], paket: ['Paket', 'kardus'],
-    laptop: ['Laptop', 'komputer'], tablet: ['Tablet', 'tab'], robot: ['Robot kecil', 'robot'], gembok: ['Gembok', 'kunci'], chip: ['Chip', 'prosesor'], lup: ['Kaca pembesar', 'lup'], kabel: ['Kabel cas', 'kabel', 'charger'], kamera: ['Kamera', 'kamera foto'], mik: ['Mikrofon', 'mik', 'mic']
+    laptop: ['Laptop', 'komputer'], tablet: ['Tablet', 'tab'], robot: ['Robot kecil', 'robot'], gembok: ['Gembok'], kunci: ['Kunci', 'anak kunci'], lonceng: ['Lonceng', 'bel'], senter: ['Senter'], lilin: ['Lilin'], foto: ['Foto', 'bingkai foto'], chip: ['Chip', 'prosesor'], lup: ['Kaca pembesar', 'lup'], kabel: ['Kabel cas', 'kabel', 'charger'], kamera: ['Kamera', 'kamera foto'], mik: ['Mikrofon', 'mik', 'mic']
   };
   // Gambar sisipan yang muncul saat dialognya diucapkan. Isinya di sisipTeks (tulisan utama) dan sisipKet (tulisan kecil).
   S.SISIPAN = { tanpa: ['Tanpa sisipan'], angka: ['Angka besar', 'angka'], berita: ['Kartu berita', 'berita'], hp: ['Layar HP: pemberitahuan', 'hp', 'notifikasi'], chat: ['Layar HP: chat', 'chat', 'pesan'] };
   S.ISI_SISIPAN = { angka: ['Angkanya', 'Keterangan', 'Misalnya: 9,4 juta', 'Misalnya: akun bocor'], berita: ['Judul kartunya', 'Sumbernya', 'Tulis dengan kata-katamu sendiri', 'Nama media dan tanggalnya'], hp: ['Isi pemberitahuan', 'Judul kecil', 'Misalnya: Ada login baru', 'Misalnya: Keamanan akun'], chat: ['Isi pesan', 'Nama pengirim', 'Misalnya: Kamu di mana?', 'Misalnya: Ibu'] };
   // Efek suara untuk satu dialog. Kosong berarti seperti biasa: bunyi pop kecil saat emosinya berganti.
   S.EFEK = { tanpa: ['Tanpa efek'], pop: ['Pop'], dentang: ['Dentang kaget', 'dentang'], ting: ['Ting', 'ide'], kilau: ['Kilau', 'gemerlap'], tanya: ['Nada tanya'], boing: ['Boing', 'pegas'], dentum: ['Dentuman', 'gebrak'], merinding: ['Merinding', 'horor'], gores: ['Piringan digores', 'gores'], benar: ['Ting tung', 'benar'], salah: ['Tetot', 'salah'], drum: ['Drum lucu', 'ba dum tss'], trombon: ['Trombon sedih', 'trombon'], jangkrik: ['Jangkrik', 'krik krik'], tegang: ['Dum dum dum', 'jeng jeng'],
-    langkah: ['Langkah kaki'], derit: ['Derit pintu'], petir: ['Petir', 'guntur'], jantung: ['Detak jantung'], kejut: ['Kejutan horor', 'jumpscare'] };
+    langkah: ['Langkah kaki'], derit: ['Derit pintu'], petir: ['Petir', 'guntur'], jantung: ['Detak jantung'], kejut: ['Kejutan horor', 'jumpscare'], dengung: ['Dengung / statis', 'headset berdengung, statis'] };
   S.EFEK_AKHIR = { drum: .5, trombon: .75, jangkrik: .5, tegang: .7, langkah: 1.1, derit: 1, petir: 1.7, jantung: 1.4, kejut: .7 }; // dibunyikan sesudah kalimatnya selesai, dengan jeda tambahan sekian detik
   S.EFEK_ADEGAN = { tanpa: ['Tanpa efek'], desir: ['Desir angin'], detak: ['Detak jam'], lonceng: ['Lonceng'] };
-  S.KAMERA = { otomatis: ['Otomatis', 'auto'], lebar: ['Lebar', 'jauh'], sedang: ['Sedang'], dekat: ['Dekat', 'close up', 'closeup'], sangat: ['Sangat dekat', 'zoom'], berdua: ['Berdua'], bahu: ['Dari balik bahu', 'balik bahu'] };
-  S.GERAK = { diam: ['Tetap'], masuk: ['Masuk', 'datang'], keluar: ['Keluar', 'pergi'], hampiri: ['Menghampiri', 'mendekat', 'maju'], mundur: ['Mundur', 'menjauh'] };
+  S.KAMERA = { otomatis: ['Otomatis', 'auto'], establish: ['Establish latar', 'establish'], lebar: ['Lebar', 'jauh'], sedang: ['Sedang'], dekat: ['Dekat', 'close up', 'closeup'], sangat: ['Sangat dekat', 'zoom'], mata: ['Close-up mata', 'mata'], miring: ['Sudut miring', 'miring', 'dutch'], bingkai: ['Bingkai depan', 'bingkai'], berdua: ['Berdua'], bahu: ['Dari balik bahu', 'balik bahu'] };
+  S.SUASANA = { normal: ['Normal'], matiLampu: ['Lampu padam', 'mati lampu'], dingin: ['Dingin berkabut', 'dingin'], kilat: ['Kilat petir', 'kilat'], kabut: ['Kabut tebal', 'kabut'], mencekam: ['Mencekam', 'vinyet tegang'] };
+  S.GERAK = { diam: ['Tetap'], masuk: ['Masuk', 'datang'], keluar: ['Keluar', 'pergi'], hampiri: ['Menghampiri', 'mendekat', 'maju'], mundur: ['Mundur', 'menjauh'], lari: ['Berlari', 'lari', 'kabur'] };
 
   S.KEPALA = { bulat: 'Bulat', lonjong: 'Lonjong', kotak: 'Kotak tumpul' };
   S.RAMBUT = { pendek: 'Pendek', belah: 'Belah samping', jambul: 'Jambul', ikal: 'Ikal', bob: 'Bob', panjang: 'Panjang', kuncir: 'Kuncir', cepol: 'Dua cepol', konde: 'Konde', kepang: 'Kepang dua', hijab: 'Hijab', peci: 'Peci', topi: 'Topi', botak: 'Botak' };
@@ -207,7 +254,7 @@
   };
 
   let nomor = 0;
-  const barisBaru = o => Object.assign({ id: 'b' + Date.now().toString(36) + (nomor++).toString(36), siapa: '', teks: '', emosi: '', pose: '', benda: '', kamera: '', gerak: '', ke: '', beri: '', sisip: '', sisipTeks: '', sisipKet: '', efek: '' }, o);
+  const barisBaru = o => Object.assign({ id: 'b' + Date.now().toString(36) + (nomor++).toString(36), siapa: '', teks: '', emosi: '', pose: '', benda: '', kamera: '', gerak: '', ke: '', beri: '', sisip: '', sisipTeks: '', sisipKet: '', efek: '', suasana: '', sorot: null, aksi: '', prop3d: '' }, o);
   S.barisBaru = barisBaru;
 
   // Naskah teks menjadi adegan. Format:
@@ -225,9 +272,10 @@
     const akhir = s.slice(i).replace(/^[\s.,]+/, ''); if (out.length && /[a-z]/i.test(akhir)) out.push({ siapa: 'Narator', teks: akhir }); return out;
   };
   const isiKata = (d, teks) => { teks = ' ' + teks.toLowerCase() + ' '; let baik = null, n = 0; for (const k in d) for (const x of d[k]) if (x.length > n && teks.includes(' ' + x.toLowerCase() + ' ')) { baik = k; n = x.length; } return baik; };
+  const LABEL = /^(adegan|scene|babak|bagian|hook|pembuka|penutup|intro|ending|klimaks)(\s*\d+)?$/i, LABEL_DEPAN = /^(?:(?:adegan|scene|babak|bagian|latar)(?:\s*\d+)?\s*[:.\u2013-]\s*)+/i, EKOR_WAKTU = /(?<!pasar)\s+(siang|sore|senja|malam|tengah malam|malam hari)$/i;
   S.bacaNaskah = (teks) => {
     const adegan = []; let a = null, tunda = null, judul = ''; const asing = [];
-    const baru = () => { a = { latar: 'ruangtamu', waktu: 'siang', hadir: [], baris: [] }; adegan.push(a); return a; }, buka = () => a || baru();
+    const baru = () => { a = { latar: '', waktu: 'siang', hadir: [], baris: [] }; adegan.push(a); return a; }, buka = () => a || baru();
     for (const mentah of String(teks).split(/\r?\n/)) {
       const s = mentah.replace(/\*\*|__/g, '').replace(/^\s*(?:[-\u2022*\u2013>]|\d{1,2}[.)])\s+/, '').replace(/^\[?\d{1,2}[:.]\d{2}(?::\d{2})?\]?\s*[-\u2013]?\s+(?=\S+.*:)/, '').trim();
       if (!s || /^[-=_*]{3,}$/.test(s)) continue;
@@ -235,9 +283,14 @@
       m = s.match(/^(?:#+|==+|(?:adegan|scene|babak)\s*\d*\s*[:.\u2013-]|latar\s*:|(?:int|ext)[.\s\/])\s*(.*?)\s*=*$/i) || s.match(/^(?:adegan|scene|babak)\s*\d+()$/i);
       if (m) {
         baru(); tunda = null; a.tetap = true; a.tulis = m[1].trim().slice(0, 80);
-        for (const kata of m[1].split(/[,|]|\s[-\u2013]\s/)) {
-          if (!kata.trim()) continue; const l = S.cari(S.LATAR, kata) || isiKata(S.LATAR, kata), w = S.cari(S.WAKTU, kata) || isiKata(S.WAKTU, kata);
-          if (l) { a.latar = l; (a.asal = a.asal || {}).latar = 't'; } if (w) { a.waktu = w; (a.asal = a.asal || {}).waktu = 't'; } if (!l && !w) asing.push(kata.trim());
+        for (let kata of m[1].split(/[,|]|\s[-\u2013]\s/)) {
+          kata = kata.trim().replace(LABEL_DEPAN, ''); if (!kata) continue; let w = S.cari(S.WAKTU, kata.replace(/\s+hari$/i, ''));
+          if (!w && !a.latar && !LABEL.test(kata)) {
+            const e = EKOR_WAKTU.exec(kata); w = isiKata(S.WAKTU, e ? e[1] : kata); // "Jembatan malam": waktunya dipisah dari nama
+            a.latar = S.rapiNamaTempat((e ? kata.slice(0, e.index) : kata).replace(/^\s*(?:(?:int|ext)(?:\s*[.\/]\s*|\s+))+/i, '').replace(/^di\s+/i, ''));
+            if (a.latar) (a.asal = a.asal || {}).latar = 't';
+          } else if (!w) { w = isiKata(S.WAKTU, kata); if (!w) asing.push(kata); }
+          if (w) { a.waktu = w; (a.asal = a.asal || {}).waktu = 't'; }
         }
         continue;
       }
@@ -258,7 +311,7 @@
       const b = barisBaru({ siapa: m ? m[1].trim() : 'Narator', teks: isi });
       if (BUKAN_TOKOH.test(b.siapa)) b.siapa = 'Narator';
       if (tag) for (const kata of tag.split(/[,|]/)) {
-        const k = [['emosi', S.EMOSI], ['pose', S.POSE], ['benda', S.BENDA], ['kamera', S.KAMERA], ['gerak', S.GERAK], ['efek', S.EFEK]].find(([f, d]) => { const v = S.cari(d, kata); if (v) { b[f] = v; (b.asal = b.asal || {})[f] = 't'; } return v; });
+        const k = [['emosi', S.EMOSI], ['pose', S.POSE], ['benda', S.BENDA], ['kamera', S.KAMERA], ['gerak', S.GERAK], ['efek', S.EFEK], ['suasana', S.SUASANA]].find(([f, d]) => { const v = S.cari(d, kata); if (v) { b[f] = v; (b.asal = b.asal || {})[f] = 't'; } return v; });
         const q = k ? null : /^\s*(?:(memberi|beri|menyerahkan|serahkan|kasih|menyodorkan)\s+(?:ke\s+|kepada\s+)?|(?:ke|kepada|menoleh ke|bicara ke)\s+)(.{1,28}?)\s*$/i.exec(kata); if (q) { const f = q[1] ? 'beri' : 'ke'; b[f] = /^(penonton|kamera)$/i.test(q[2]) ? 'penonton' : q[2]; (b.asal = b.asal || {})[f] = 't'; }
         else if (!k && kata.trim()) asing.push(kata.trim());
       }
@@ -267,18 +320,19 @@
     return { adegan: adegan.filter(x => x.baris.length), asing, judul };
   };
 
+  S.kepalaAdegan = a => '# ' + (a.latar ? a.latar + ', ' + S.WAKTU[a.waktu][0].toLowerCase() : S.WAKTU[a.waktu][0]);
   S.tulisNaskah = (p) => p.adegan.map(a => {
-    const kepala = '# ' + S.LATAR[a.latar][0] + ', ' + S.WAKTU[a.waktu][0].toLowerCase();
+    const kepala = S.kepalaAdegan(a);
     const hadir = a.hadir.length ? ['Hadir: ' + a.hadir.join(', ')] : [];
     return [kepala].concat(hadir, a.baris.map(b => {
-      const tag = [b.emosi && S.EMOSI[b.emosi].label, b.pose && S.POSE[b.pose][0], b.benda && b.benda !== 'tanpa' && S.BENDA[b.benda][0], b.kamera && b.kamera !== 'otomatis' && S.KAMERA[b.kamera][0], b.gerak && b.gerak !== 'diam' && S.GERAK[b.gerak][0], b.efek && S.EFEK[b.efek][0]].filter(Boolean).map(x => x.toLowerCase()).concat(b.beri ? 'beri ' + b.beri : [], b.ke ? 'ke ' + b.ke : []).join(', ');
+      const tag = [b.emosi && S.EMOSI[b.emosi].label, b.pose && S.POSE[b.pose][0], b.benda && b.benda !== 'tanpa' && S.BENDA[b.benda][0], b.kamera && b.kamera !== 'otomatis' && S.KAMERA[b.kamera][0], b.gerak && b.gerak !== 'diam' && S.GERAK[b.gerak][0], b.efek && S.EFEK[b.efek][0], b.suasana && b.suasana !== 'normal' && S.SUASANA[b.suasana][0]].filter(Boolean).map(x => x.toLowerCase()).concat(b.beri ? 'beri ' + b.beri : [], b.ke ? 'ke ' + b.ke : []).join(', ');
       const sisip = b.sisip && b.sisip !== 'tanpa' && b.sisipTeks ? '\n[' + { angka: 'Angka', berita: 'Berita', hp: 'HP', chat: 'Chat' }[b.sisip] + ': ' + [b.sisipTeks, b.sisipKet].filter(Boolean).map(x => x.replace(/[|()\[\]\n]/g, ' ')).join(' | ') + ']' : '';
       return b.siapa + (tag ? ' (' + tag + ')' : '') + ': ' + b.teks + sisip;
     })).join('\n');
   }).join('\n\n');
 
   // Naskah yang enak dibaca: tanpa tanda kurung.
-  S.tulisPolos = p => p.adegan.map(a => ['# ' + S.LATAR[a.latar][0] + ', ' + S.WAKTU[a.waktu][0].toLowerCase()].concat(a.baris.map(b => b.siapa + ': ' + b.teks)).join('\n')).join('\n\n');
+  S.tulisPolos = p => p.adegan.map(a => [S.kepalaAdegan(a)].concat(a.baris.map(b => b.siapa + ': ' + b.teks)).join('\n')).join('\n\n');
 
   // Tokoh yang tampil di satu adegan, urut dari kiri.
   S.hadir = (a) => {
@@ -294,6 +348,8 @@
     return p;
   };
   S.tokoh = (p, n) => p.tokoh.find(c => c.name.toLowerCase() === String(n).toLowerCase());
+  // Tokoh yang suaranya dipakai untuk satu baris. Narator meminjam suara tokoh penceritanya bila ada.
+  S.pengisi = (p, siapa) => { const n = siapa === 'Narator' ? p.pencerita : siapa; return n ? S.tokoh(p, n) : undefined; };
 
   S.CONTOH = `# Balik jendela, malam
 Bu Ratmi (sinis, kipas-kipas): Loh, Sari bawa apa malam-malam?
@@ -320,5 +376,55 @@ Narator: Rantang itu ternyata tidak pernah benar-benar kosong`;
 
   // Tokoh video contoh selalu memakai rupa bawaannya.
   const bawaan = () => S.TOKOH_AWAL.map(c => { const o = Object.assign({}, c, { aks: c.aks.slice(), asal: {} }); for (const k of S.RUPA || []) o.asal[k] = 'p'; return [c.name.toLowerCase(), o]; });
-  S.proyekBaru = (teks) => S.lengkapiTokoh({ v: 1, judul: teks ? 'Tanpa judul' : 'Rantang hijau yang hilang', seri: teks ? '' : 'Rumah Nomor 7', episode: 1, akhir: teks ? '' : 'bersambung', irama: 3, bentuk: teks ? '' : 'cerita', akun: '@kele.dev', musik: teks ? 'hangat' : 'tegang', volMusik: .5, tempo: 1, tokoh: [], adegan: S.bacaNaskah(teks || S.CONTOH).adegan }, teks || !S.tebakTokoh ? null : Object.fromEntries(bawaan()));
+  S.proyekBaru = (teks) => S.lengkapiTokoh({ v: 1, judul: teks ? 'Tanpa judul' : 'Rantang hijau yang hilang', seri: teks ? '' : 'Rumah Nomor 7', episode: 1, akhir: teks ? '' : 'bersambung', irama: 3, bentuk: teks ? '' : 'cerita', akun: '@kele.dev', musik: teks ? 'hangat' : 'tegang', volMusik: .5, tempo: 1, gayaVisual: '2d', peringatan: '', tokoh: [], adegan: S.bacaNaskah(teks || S.CONTOH).adegan.map(a => teks ? a : Object.assign(a, { tempat: S.tempatDari(a.latar) })) }, teks || !S.tebakTokoh ? null : Object.fromEntries(bawaan()));
+
+  // Proyek contoh gaya Kartun 3D Konyol (narator tunggal parodi peringatan).
+  S.proyekKonyol = () => {
+    const b = (teks, aksi, prop3d, efek) => barisBaru({ siapa: 'Narator', teks, aksi: aksi || '', prop3d: prop3d || '', efek: efek || '' });
+    const adegan = [
+      {
+        latar: 'Kamar', waktu: 'malam', hadir: ['Ujang'],
+        baris: [
+          b('Jangan pernah tidur dengan posisi pristel, walaupun terasa paling nyaman di dunia.', 'pristel'),
+          b('Pada suatu malam, Ujang tertidur dengan kepala di bantal, pantat ke langit, dan kaki melayang.', 'berdiri'),
+          b('Posisi tidurnya terlalu tidak masuk akal untuk akal sehat manusia.', 'pristel'),
+          b('Tepat pukul dua belas malam, gravitasi melihatnya, lalu kebingungan.', 'pristel', 'jam12', 'detak'),
+          b('Mana atas? Mana bawah?', 'pristel', 'tanya', 'tanya'),
+          b('Karena tidak sanggup menghitung, gravitasi pun memutuskan resign.', 'melayang', 'resign', 'gores')
+        ]
+      },
+      {
+        latar: 'Kamar', waktu: 'siang', hadir: ['Ujang', 'Pak RT', 'Istri Ujang', 'Tukang Bubur'],
+        baris: [
+          b('Pagi harinya, Ujang terbangun menempel di plafon.', 'plafon', '', 'dentum'),
+          b('Bukan cuma dia. Kulkas, motor, bahkan tukang bubur beserta gerobaknya ikut melayang.', 'plafon', 'gerobak'),
+          b('Warga satu kampung panik melihat ruang kamar penuh kendaraan.', 'panik', 'kulkas'),
+          b('Pak RT mencoba menegur Ujang, tetapi suaranya ikut terbang sebelum sampai.', 'tegur', 'gelembung'),
+          b('Satu-satunya cara mengembalikan gravitasi adalah mengulang posisi tidur itu, persis sama.', 'mikir')
+        ]
+      },
+      {
+        latar: 'Kamar', waktu: 'malam', hadir: ['Ujang'],
+        baris: [
+          b('Ujang mencobanya selama tujuh malam berturut-turut.', 'pristel', 'bulan7'),
+          b('Di malam kedelapan, ia akhirnya berhasil.', 'berhasil', 'cincin', 'kilau')
+        ]
+      },
+      {
+        latar: 'Kamar', waktu: 'siang', hadir: ['Ujang', 'Istri Ujang'],
+        baris: [
+          b('Gravitasi akhirnya kembali! Sayangnya, hanya untuk benda.', 'plafon', 'gerobak'),
+          b('Sampai hari ini, istrinya masih mengikat Ujang di tiang jemuran, supaya tidak terbang ke kecamatan sebelah.', 'terikat', 'jemuran', 'drum')
+        ]
+      }
+    ];
+    const tokoh = [
+      { name: 'Ujang', jenis: 'L', usia: 'dewasa', rambut: 'pendek', warnaRambut: '#231c24', baju: 'kaos', warna: '#9ab0c7', warna2: '#dfe9f3', bawah: 'celana', warnaBawah: '#1f1e26', kulit: '#d9a47e', aks: [], teks: '#ffd84d', nada: 1, tinggi: 1, suara: 'mainan', suaraApi: 'Achird', gaya: 'polos, bengong' },
+      { name: 'Pak RT', jenis: 'L', usia: 'paruh', rambut: 'peci', warnaRambut: '#231c24', baju: 'kemeja', warna: '#d97634', warna2: '#fff3dc', bawah: 'celana', warnaBawah: '#22222a', kulit: '#d49d75', aks: [], teks: '#ffb86b', nada: .85, tinggi: 1, suara: 'mainan', suaraApi: 'Orus', gaya: 'tegas, sok bijak' },
+      { name: 'Istri Ujang', jenis: 'P', usia: 'dewasa', rambut: 'panjang', warnaRambut: '#231c24', baju: 'kaos', warna: '#d94d7a', warna2: '#ffd9e6', bawah: 'rok', warnaBawah: '#6b3e7c', kulit: '#e0af8c', aks: ['lentik'], teks: '#ff8fa3', nada: 1.45, tinggi: .95, suara: 'mainan', suaraApi: 'Kore', gaya: 'kesal, tegas' },
+      { name: 'Tukang Bubur', jenis: 'L', usia: 'paruh', rambut: 'pendek', warnaRambut: '#2a2430', baju: 'kaos', warna: '#dfe3e8', warna2: '#9aa3b0', bawah: 'celana', warnaBawah: '#22222a', kulit: '#cf966e', aks: ['kumis'], teks: '#b7e4c7', nada: .92, tinggi: .98, suara: 'mainan', suaraApi: 'Alnilam', gaya: 'panik' }
+    ];
+    for (const a of adegan) a.tempat = S.tempatDari(a.latar);
+    return { v: 1, judul: 'Jangan Pernah Tidur Pristel', seri: '', episode: 1, akhir: '', irama: 3, bentuk: 'cerita', akun: '', musik: 'lucu', volMusik: .42, volEfek: .6, tempo: 1.05, nadaNarator: 1.08, suaraNarator: 'mainan', suaraNaratorApi: 'Aoede', gayaNarator: 'narator dokumenter serius tapi konyol, datar dan meyakinkan', gayaVisual: '3d', peringatan: 'ADEGAN KARTUN • JANGAN DITIRU', tokoh, adegan };
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

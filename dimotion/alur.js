@@ -86,8 +86,7 @@
 
   S.LANTAI = 1440;
   // rapat: gaya cerita, orang banyak berdiri berdekatan seperti sedang berkerumun.
-  const tataLetak = (n, rapat, latar) => {
-    if (rapat && latar === 'jendela' && n < 3) return { x: [306, 782].slice(0, n), s: 1, z: 1.04 }; // tiang tengah jendela tidak menutupi wajah
+  const tataLetak = (n, rapat) => {
     if (rapat && n === 3) return { x: [196, 540, 884], s: .92, z: 1 };
     if (rapat && n > 3) { const j = n === 4 ? 256 : 236; return { x: Array.from({ length: n }, (_, i) => 540 + (i - (n - 1) / 2) * j), s: .84, z: Math.min(1, 1080 / (n * j + 40)) }; }
     if (n <= 1) return { x: [540], s: 1.04, z: 1.12 };
@@ -97,18 +96,18 @@
   };
 
   // Irama 3: tokoh berjalan masuk dan keluar, menoleh ke lawan bicaranya, dan menyerahkan barang. Kamera mengikuti siapa yang ada di adegan.
-  const tataHidup = (n, latar) => {
-    if (latar === 'jendela' && n < 3) return { x: [306, 782].slice(0, n), s: 1, z: 1.04 };
-    if (n <= 1) return { x: [540], s: 1.04, z: 1 }; if (n === 2) return { x: [336, 744], s: 1, z: 1 };
+  const tataHidup = n => {
+    if (n <= 1) return { x: [540], s: 1.04, z: 1 }; if (n === 2) return { x: [316, 764], s: 1, z: 1 };
     // Tiga orang atau lebih berdiri dua lapis: yang di belakang sedikit lebih jauh, di sela yang depan. Jadi kelompoknya rapat dan semua mulut tetap terlihat.
     const j = { 3: 280, 4: 218, 5: 190 }[n] || 168, s = { 3: .94, 4: .88, 5: .82 }[n] || .8; return { x: Array.from({ length: n }, (_, i) => 540 + (i - (n - 1) / 2) * j), s, z: 1, dalam: Array.from({ length: n }, (_, i) => (n % 2 ? i % 2 : (i + 1) % 2) ? 1 : 0) };
   };
-  S.NAIK = 238; // lapis belakang digambar setinggi ini lebih jauh
+  S.NAIK = 155; // lapis belakang digambar setinggi ini lebih jauh
   // Siapa yang di belakang: yang paling sedikit bicara. Yang bicara, datang, atau pergi berdiri di depan. Kalau seimbang, yang berkonde tidak di depan orang lain.
   const lapis = (ad, a) => { const T = ad.tokoh; if (T.length < 3) return; const n = k => k.nama.toLowerCase(), peran = k => a.baris.reduce((v, b) => v + (b.siapa.toLowerCase() === n(k) ? 1 + (b.gerak === 'masuk' || b.gerak === 'keluar' ? 1.5 : 0) + (b.beri ? 1.5 : 0) : (b.beri || '').toLowerCase() === n(k) ? 1.5 : 0), 0) - (k.c.rambut === 'konde' ? .6 : 0), jml = p => T.reduce((v, k, i) => v + (i % 2 === p ? peran(k) : 0), 0) / T.filter((k, i) => i % 2 === p).length, p = jml(1) <= jml(0) ? 1 : 0; T.forEach((k, i) => { k.dalam = i % 2 === p ? 1 : 0; }); };
   // Letak tokoh pada waktu t, dalam piksel dunia. jalur: potongan perjalanannya, urut waktu.
   S.posisi = (k, t) => { let x = k.x; if (!k.jalur) return x; for (const j of k.jalur) { if (t < j.t0) { if (j === k.jalur[0]) x = j.x0; break; } x = lerp(j.x0, j.x1, halus((t - j.t0) / (j.t1 - j.t0))); } return x; };
-  S.adaDi = (k, t) => { let a = 0; for (const q of k.tampil) if (t >= q.t) a = q.ke; return a; };
+  S.adaDi = (k, t) => { let a = 0; for (const q of k.tampil) if (t >= q.t) a = q.pudar && t < q.t + q.dur ? 1 : q.ke; return a; };
+  S.pudarDi = (k, t) => { let p = 1; for (const q of k.tampil) if (t >= q.t) p = q.pudar ? (t < q.t + q.dur ? 1 - halus((t - q.t) / q.dur) : 0) : q.ke; return p; };
   const berjalan = (k, t) => (k.jalur || []).find(j => t >= j.t0 && t < j.t1);
   const tepiKelompok = d => { const r = 205, x0 = Math.min(...d.map(k => k.x - r * k.s)), x1 = Math.max(...d.map(k => k.x + r * k.s)); return [x0, x1]; };
   // Nama yang disapa di dialog: di ujung kalimat, atau di awal sebelum koma. "Sari bawa apa" bukan sapaan.
@@ -124,57 +123,100 @@
   const saatUcap = (teks, cari, dur) => { const k = teks.toLowerCase(), i = k.indexOf((/\d[\d.,]*/.exec(cari) || cari.toLowerCase().match(/[a-z]{4,}/) || ['\u0000'])[0]), j = i < 0 && /\d/.test(cari) ? k.search(/\b(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus)\s(puluh|belas|ratus|ribu|juta|miliar|triliun|persen|kali)/) : i; return j < 0 ? dur * .12 : j ? S.bunyi(teks.slice(0, j), 1).dur / S.bunyi(teks, 1).dur * dur : 0; };
 
   // Nama konkret saja: "dua langkah" dan "kunci jawaban" bukan petunjuk visual.
-  const objek = /\b(langkah kaki|jejak kaki|pintu|cermin|petir|kilat|bayangan|hp|ponsel|handphone|kopi|surat|uang|duit|kipas|sapu|keranjang|rantang|piring|amplop|obat|payung|paket|kardus|laptop|tablet|robot|gembok|chip|kaca pembesar|kabel|kamera|mikrofon|kantong belanja)(?:nya|ku|mu)?\b/i;
-  const namaObjek = { 'langkah kaki': 'langkah', 'jejak kaki': 'langkah', kilat: 'petir', ponsel: 'hp', handphone: 'hp', duit: 'uang', kardus: 'paket', 'kaca pembesar': 'lup', mikrofon: 'mik', 'kantong belanja': 'belanja' };
-  const detailDialog = (b, t, dur, awal, terakhir) => {
+  const objek = /\b(kardus mie|kardus mi|bungkus mie|bungkus mi|bumbu mi|serpihan mi|mie instan|mi instan|mi hangat|mi goreng|mi rebus|mi kering|mangkuk|mangkok|bubur|soto|bakso|kompor|panci|wajan|gas dapur|sesosok|sosok bayangan|sosok hitam|sosok gelap|sosok putih|bayangan panjang|bayangan hitam|bayangan gelap|sumur|keran|air mengalir|ember|gayung|anak tangga|tangga|loteng|batu nisan|nisan|kuburan|makam|catatan|buku harian|diary|kertas kusut|kertas tua|tulisan tangan|tali lonceng|lonceng|bel|senter|gerbang|jam dinding|jam tangan|tengah malam|jam \d{1,2}|lilin|lentera|sandal|sendal|sepatu|bingkai foto|foto lama|foto|lukisan|jendela|langkah kaki|jejak kaki|pintu|cermin|petir|kilat|bayangan|hp|ponsel|handphone|kopi|surat|uang|duit|kipas|sapu|keranjang|rantang|piring|amplop|obat|payung|paket|kardus|laptop|tablet|robot|gembok|kunci|chip|kaca pembesar|kabel|kamera pengawas|layar kamera|layar cctv|cctv|monitor|lampu merah|tanda rekaman|on air|kamera|mikrofon|kantong belanja)(?:nya|ku|mu)?\b/i;
+  const namaObjek = { 'kardus mie': 'kardusMi', 'kardus mi': 'kardusMi', 'bungkus mie': 'kardusMi', 'bungkus mi': 'kardusMi', 'bumbu mi': 'kardusMi', 'serpihan mi': 'kardusMi', 'mie instan': 'mangkuk', 'mi instan': 'mangkuk', 'mi hangat': 'mangkuk', 'mi goreng': 'mangkuk', 'mi rebus': 'mangkuk', 'mi kering': 'mangkuk', mangkok: 'mangkuk', bubur: 'mangkuk', soto: 'mangkuk', bakso: 'mangkuk', panci: 'kompor', wajan: 'kompor', 'gas dapur': 'kompor', sesosok: 'sosok', 'sosok bayangan': 'sosok', 'sosok hitam': 'sosok', 'sosok gelap': 'sosok', 'sosok putih': 'sosok', 'bayangan panjang': 'sosok', 'bayangan hitam': 'sosok', 'bayangan gelap': 'sosok', keran: 'sumur', 'air mengalir': 'sumur', ember: 'sumur', gayung: 'sumur', 'anak tangga': 'tangga', loteng: 'tangga', 'batu nisan': 'nisan', kuburan: 'nisan', makam: 'nisan', 'buku harian': 'catatan', diary: 'catatan', 'kertas kusut': 'catatan', 'kertas tua': 'catatan', 'tulisan tangan': 'catatan', 'tali lonceng': 'lonceng', bel: 'lonceng', 'jam dinding': 'jam', 'jam tangan': 'jam', 'tengah malam': 'jam', lentera: 'lilin', sendal: 'sandal', sepatu: 'sandal', 'bingkai foto': 'foto', 'foto lama': 'foto', lukisan: 'foto', 'langkah kaki': 'langkah', 'jejak kaki': 'langkah', kilat: 'petir', ponsel: 'hp', handphone: 'hp', duit: 'uang', kardus: 'paket', 'kaca pembesar': 'lup', 'kamera pengawas': 'cctv', 'layar kamera': 'cctv', 'layar cctv': 'cctv', cctv: 'cctv', monitor: 'cctv', 'lampu merah': 'lampuRekam', 'tanda rekaman': 'lampuRekam', 'on air': 'lampuRekam', mikrofon: 'mik', 'kantong belanja': 'belanja' };
+  const detailDialog = (b, t, dur, awal, terakhir, ib) => {
     if (dur < 1.5 || b.beri || b.sisip === 'tanpa' || b.kamera && b.kamera !== 'otomatis' && b.asal?.kamera !== 'o') return;
     const kata = objek.exec(b.teks);
     if (!kata) return;
-    const nama = kata[1].toLowerCase(), jenis = namaObjek[nama] || nama;
+    const nama = kata[1].toLowerCase(), jenis = /^jam \d/.test(nama) ? 'jam' : (namaObjek[nama] || nama);
     if (jenis === 'bayangan' && !/\b(?:hilang|lenyap|menghilang|sirna)\b/i.test(b.teks)) return;
+    if (nama === 'kardus' && /\b(mi|mie|instan|makan|bungkus|minum|air|bumbu)\b/i.test(b.teks)) return;
+    if (jenis === 'uang' && /\b(meninggal|mati|kelaparan|kubur|arwah|jenazah)\b/i.test(b.teks)) return;
+    if (nama === 'tengah malam' && ib < 2) return;
     // Sisakan waktu untuk melihat pembicara dan hindari potongan pendek di ujung kalimat.
     const akhir = t + dur + .12, lama = clamp(dur * .56, 1.35, 2.4);
     const ucap = saatUcap(b.teks, kata[0], dur);
     const t0 = Math.max(awal, t + .58, Math.min(t + ucap - .32, akhir - lama));
     if (akhir - t0 < 1 || t0 - (terakhir.get(jenis) ?? -Infinity) < 12) return;
-    return { jenis, t0, t1: akhir - t0 - lama < .7 ? akhir : t0 + lama };
+    return { jenis, t0, t1: akhir - t0 - lama < .7 ? akhir : t0 + lama, teks: b.teks };
   };
+  const LARI_TEKS = /\b(berlari|lari|kabur|melarikan diri|berhamburan)\b/i;
+  const BUKAN_LARI = /\b(jangan|tidak|nggak|gak|tak|bukan|belum|gagal)\s+(?:(?:pernah|bisa|sanggup|sempat|mau)\s+)?(?:ber)?(?:lari|kabur)\b/i;
+  const PERGI_NAR = /\b(pergi|keluar|meninggalkan|pulang)\b/i;
+  const LENYAP_NAR = /\b(lenyap|menghilang|sirna|hilang\s+begitu\s+saja|raib)\b/i;
+  const BUKAN_LENYAP = /\b(jangan|tidak|nggak|gak|tak|belum|bukan)\s+(?:pernah\s+|bisa\s+)?(?:lenyap|menghilang|sirna|raib)\b/i;
+  const SOSOK_TEKS = /\b(sosok|bayangan\s+(?:panjang|hitam|gelap|tinggi|aneh|berdiri|jongkok|di\s+ambang|di\s+pojok)|hantu|arwah|penampakan|entitas|makhluk\s+gelap|mata\s+merah)\b/i;
+  const BUKAN_SOSOK = /\b(bukan|tidak ada|nggak ada|gak ada|hilang|lenyap|bukan pencuri)\b/i;
+  const SUASANA_TEKS = [
+    ['matiLampu', /\b(lampu\w*\s+(?:tiba-tiba\s+|mendadak\s+)?(?:padam|mati)|listrik\s+(?:padam|mati)|gelap\s+gulita)\b/i],
+    ['kilat', /\b(petir|kilat|halilintar|geledek)\b/i],
+    ['dingin', /\b(sedingin|es batu|dingin\s+(?:banget|sekali|menusuk|mencekam)|udara\s+(?:mendadak\s+)?dingin|menggigil|membeku)\b/i],
+    ['kabut', /\b(kabut\s+(?:tebal|pekat|turun|menyelimuti)|berkabut|asap\s+tebal)\b/i]
+  ];
+  const MUSIK_TEGANG = ['horor', 'mistis', 'psikologis', 'teror', 'kejut', 'tegang'];
 
   // Gaya cerita: apa yang dilakukan pendengar saat sebuah kalimat mengenai dia, dan apa yang dilakukan orang di sekitarnya.
   const KENA = { marah: ['kaget', ''], sinis: ['kaget', ''], tawa: ['malu', ''], nangis: ['sedih', 'dekap'], tahan: ['sedih', ''], kaget: ['bingung', ''], takut: ['kaget', ''], senang: ['senang', ''], sedih: ['sedih', ''] };
   const MENUDUH = /\b(kamu|situ|dirimu|anakmu|suamimu|istrimu|ibumu|pantes|pantesan|dasar)\b/;
   const SEKITAR = { marah: ['kaget', 'tutup'], sinis: ['sinis', 'bisik'], tawa: ['tawa', ''], nangis: ['sedih', ''], kaget: ['kaget', 'tutup'], takut: ['takut', ''], senang: ['senang', ''], sedih: ['sedih', ''], tahan: ['bingung', ''] };
 
+  S.progresKata = (d, t) => {
+    if (!d || !d.amplop || d.amplop.length <= 4) return clamp((t - (d ? d.t : 0)) / Math.max(.1, d ? d.dur : .1), 0, 1);
+    if (!d.kurva) { let q = 0; d.kurva = d.amplop.map(v => q += v > .08 ? v : .015); }
+    const k = d.kurva, f = clamp((t - d.t) * 60, 0, k.length - 1), i = Math.floor(f);
+    const v = lerp(k[i] || 0, k[Math.min(i + 1, k.length - 1)] || 0, f - i);
+    return clamp(v / (k[k.length - 1] || 1), 0, 1);
+  };
+  S.waktuKurva = (amplop, dur, frac) => {
+    if (!amplop || amplop.length <= 4) return dur * clamp(frac, 0, 1);
+    let q = 0; const k = amplop.map(v => q += v > .08 ? v : .015), tot = k[k.length - 1] || 1, target = clamp(frac, 0, 1) * tot;
+    let lo = 0, hi = k.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (k[m] < target) lo = m + 1; else hi = m; }
+    const prev = lo > 0 ? k[lo - 1] : 0, span = Math.max(1e-6, k[lo] - prev);
+    return clamp(((lo - 1 + (target - prev) / span) / (k.length - 1)) * dur, 0, dur);
+  };
   // klip: { [id baris]: { dur, amplop } } untuk baris yang punya rekaman suara.
   S.susun = (p, klip) => {
     klip = klip || {};
-    const al = { fps: 30, adegan: [], dialog: [], teks: [], bunyi: [], sisip: [], dur: 0, akun: p.akun, cepat: !!p.hook, judulLayar: p.judulLayar || '', suka: !!p.suka };
+    const al = { fps: 30, adegan: [], dialog: [], teks: [], bunyi: [], sisip: [], dur: 0, akun: p.akun, cepat: !!p.hook, judulLayar: p.judulLayar || '', suka: !!p.suka, gayaVisual: p.gayaVisual === '3d' ? '3d' : '2d', peringatan: p.peringatan || '', seram: MUSIK_TEGANG.includes(p.musik) || p.musik === 'misteri' };
     const cerita = p.irama >= 2, hidup = p.irama >= 3; if (cerita) { al.seri = p.seri || ''; al.episode = p.akhir === 'bersambung' || p.episode > 1 ? p.episode || 1 : 0; if (!al.judulLayar) al.judulLayar = al.seri; }
-    const sorotan = new Map();
+    const sorotan = new Map(), emosiAkhir = {};
     let t = 0, no = 0, sejakReaksi = 9, bolehDetail = al.judulLayar ? 3 : 0;
     p.adegan.forEach((a, ia) => {
-      const nama = S.hadir(a), tl = hidup ? tataHidup(nama.length, a.latar) : tataLetak(nama.length, cerita, a.latar);
+      const nama = S.hadir(a), tl = hidup ? tataHidup(nama.length) : tataLetak(nama.length, cerita);
       if (hidup) for (const n of nama.slice()) { const b = a.baris.find(x => x.siapa.toLowerCase() === n.toLowerCase()); if (nama.length > 2 && b && b.gerak === 'masuk') { const i = nama.indexOf(n); nama.splice(i, 1); i < (nama.length + 1) / 2 && i < nama.length ? nama.unshift(n) : nama.push(n); } } // yang datang belakangan berdiri di pinggir
       if (hidup && !a.hadir.length) for (const b of a.baris) if (b.beri) { const i = nama.findIndex(n => n.toLowerCase() === b.siapa.toLowerCase()), j = nama.findIndex(n => n.toLowerCase() === b.beri.toLowerCase()); if (i >= 0 && j >= 0 && Math.abs(i - j) > 1) nama.splice(i < j ? i + 1 : i - 0, 0, nama.splice(j, 1)[0]); } // yang menyerahkan dan yang menerima berdiri bersebelahan
-      const ad = { no: ia, latar: a.latar, waktu: a.waktu, t0: t, tokoh: [], kamera: [], detail: [] }; if (cerita) ad.cerita = true;
+      const ad = { no: ia, latar: a.latar, waktu: a.waktu, t0: t, tokoh: [], kamera: [], detail: [], suasana: [], sosok: [] }; if (cerita) ad.cerita = true; if (S.tempatSah(a)) ad.tempat = a.tempat;
       nama.forEach((n, i) => {
         const c = S.tokoh(p, n) || S.tokohBaru(n, i);
         const arah = nama.length === 1 ? 1 : tl.x[i] < 540 ? 1 : tl.x[i] > 540 ? -1 : 1;
         const barisku = a.baris.filter(b => b.siapa.toLowerCase() === n.toLowerCase());
         const telat = barisku.some(b => b.gerak === 'masuk');
-        ad.tokoh.push({ c, nama: n, i, x: tl.x[i], s: tl.s * (c.tinggi || 1), arah, kunci: [{ t: -1, emosi: 'netral', pose: 'santai', benda: 'tanpa' }], tampil: telat ? [] : [{ t: -9, ke: 1 }], lihat: [] }); if (hidup) Object.assign(ad.tokoh[i], { hidup: true, jalur: [], bicara: [], dalam: tl.dalam ? tl.dalam[i] : 0 });
+        const eLalu = ia > 0 && (MUSIK_TEGANG.includes(p.musik) || p.musik === 'misteri') ? emosiAkhir[n.toLowerCase()] : '';
+        const eAwal = ['takut', 'kaget', 'sedih', 'marah'].includes(eLalu) ? (eLalu === 'sedih' ? 'sedih' : 'takut') : 'netral';
+        ad.tokoh.push({ c, nama: n, i, x: tl.x[i], s: tl.s * (c.tinggi || 1), arah, kunci: [{ t: -1, emosi: eAwal, pose: 'santai', benda: 'tanpa' }], tampil: telat ? [] : [{ t: -9, ke: 1 }], lihat: [] }); if (hidup) Object.assign(ad.tokoh[i], { hidup: true, jalur: [], bicara: [], dalam: tl.dalam ? tl.dalam[i] : 0 });
       });
       if (hidup) { ad.hidup = true; if (tl.dalam) lapis(ad, a); }
       const cari = n => ad.tokoh.find(k => k.nama.toLowerCase() === n.toLowerCase());
       // jalan(k, ke, t): tokoh melangkah ke titik lain. keTepi: titik di luar bingkai, di sisi yang terdekat.
       const adaKini = t => ad.tokoh.filter(l => S.adaDi(l, t));
-      const jalan = (k, x1, t, laju) => { const x0 = S.posisi(k, t), d = clamp(Math.abs(x1 - x0) / (laju || 640), .35, 1.5); k.jalur.push({ t0: t, t1: t + d, x0, x1 }); k.x = x1; al.bunyi.push({ t, jenis: 'langkah', lama: d }); return d; };
-      const keTepi = (k, d) => { const [a0, a1] = tepiKelompok(d.length ? d : [k]), kanan = d.length < 2 ? k.x >= 540 : k.x > (a0 + a1) / 2; return kanan ? Math.max(a1, k.x) + 420 : Math.min(a0, k.x) - 420; };
+      const jalan = (k, x1, t, laju, lari, durasi) => { const x0 = S.posisi(k, t), d = durasi || clamp(Math.abs(x1 - x0) / (laju || (lari ? 1180 : 640)), lari ? .65 : .35, lari ? 2.0 : 1.5); k.jalur.push({ t0: t, t1: t + d, x0, x1, lari: !!lari }); k.x = x1; al.bunyi.push({ t, jenis: 'langkah', lama: d }); return d; };
+      const keTepi = (k, d, masuk) => {
+        const [a0, a1] = tepiKelompok(d.length ? d : [k]);
+        if (masuk && ad.tempat && Array.isArray(ad.tempat.unsur)) {
+          const pintu = ad.tempat.unsur.find(u => u.benda === 'pintu');
+          if (pintu && pintu.x < 40) return Math.min(a0, k.x) - 420;
+          if (pintu && pintu.x > 60) return Math.max(a1, k.x) + 420;
+        }
+        const kanan = d.length < 2 ? k.x >= 540 : k.x > (a0 + a1) / 2;
+        return kanan ? Math.max(a1, k.x) + 420 : Math.min(a0, k.x) - 420;
+      };
       const lega = (k, x, t) => ad.tokoh.every(l => l === k || !S.adaDi(l, t) || Math.abs(l.x - x) >= 180 * Math.min(l.s, k.s) || Math.abs(l.x - x) >= Math.abs(l.x - k.x)); // tidak menabrak yang lain
       const kini = {}; // emosi yang dipilih sendiri
       if (ia && a.efek && a.efek !== 'tanpa') al.bunyi.push({ t: Math.max(0, t - .2), jenis: a.efek });
       t += al.cepat && ia === 0 ? .1 : .45; // pembuka langsung bicara
-      let bicaraLalu = null, urut = 0, terkena = null, serah = 0; const barang2 = x => !!x;
+      let bicaraLalu = null, urut = 0, terkena = null, serah = 0, terakhirMiring = -9, terakhirBingkai = -9; const barang2 = x => !!x;
       a.baris.forEach((b, ib) => {
         const k = b.siapa === 'Narator' ? null : cari(b.siapa);
         const hening = /^[.…\s]+$/.test(b.teks), kl = hening ? null : klip[b.id];
@@ -183,16 +225,34 @@
         const mulaiAdegan = t; serah = 0;
         const beri = hidup && k && b.beri ? cari(b.beri) : null, tujuan = hidup && k ? b.ke === 'penonton' ? -1 : (b.ke && cari(b.ke) !== k && cari(b.ke)) || beri || disapa(b.teks, ad, k) || (bicaraLalu && bicaraLalu !== k && S.adaDi(bicaraLalu, t) ? bicaraLalu : null) || (a.baris.slice(ib + 1).map(x => x.siapa !== 'Narator' && cari(x.siapa)).find(l => l && l !== k && S.adaDi(l, t))) || ad.tokoh.filter(l => l !== k && S.adaDi(l, t)).sort((x, y) => Math.abs(x.x - k.x) - Math.abs(y.x - k.x))[0] || null : null;
         if (k && b.gerak === 'masuk' && hidup) {
-          if (!S.adaDi(k, t)) { const ke = k.x, d = adaKini(t), x0 = keTepi(k, d.concat(k)); k.tampil.push({ t, ke: 1 }); k.jalur.push({ t0: t - .01, t1: t, x0, x1: x0 }); const lama = jalan(k, ke, t); for (const l of d) l.lihat.push({ t: t + .15 + l.i * .06, ke: k.i }); t += lama * .72; }
+          if (!S.adaDi(k, t)) { const ke = k.x, d = adaKini(t), x0 = keTepi(k, d.concat(k), true); k.tampil.push({ t, ke: 1 }); k.jalur.push({ t0: t - .01, t1: t, x0, x1: x0 }); const lama = jalan(k, ke, t); for (const l of d) l.lihat.push({ t: t + .15 + l.i * .06, ke: k.i }); t += lama * .72; }
         } else if (k && b.gerak === 'masuk') { k.tampil.push({ t, ke: 1 }); t += .55; }
         else if (hidup && k && !S.adaDi(k, t)) { k.tampil.push({ t: t - .01, ke: 1 }); k.jalur.push({ t0: t - .02, t1: t - .01, x0: k.x, x1: k.x }); }
-        if (hidup && k && (b.gerak === 'hampiri' || b.gerak === 'mundur') && tujuan && tujuan !== -1) { const arah = Math.sign(tujuan.x - k.x) || 1, x = b.gerak === 'mundur' ? k.x - arah * 90 : tujuan.x - arah * Math.max(290 * k.s, Math.min(330 * k.s, Math.abs(tujuan.x - k.x) - 60)); if (b.gerak === 'mundur' ? lega(k, x, t) : Math.abs(tujuan.x - k.x) > 310 * k.s) t += jalan(k, x, t, 420) * .5; }
+        if (hidup && k && (b.gerak === 'hampiri' || b.gerak === 'mundur') && tujuan && tujuan !== -1) { const arah = Math.sign(tujuan.x - k.x) || 1, x = b.gerak === 'mundur' ? k.x - arah * 90 : tujuan.x - arah * Math.max(390 * k.s, Math.min(430 * k.s, Math.abs(tujuan.x - k.x) - 60)); if (b.gerak === 'mundur' ? lega(k, x, t) : Math.abs(tujuan.x - k.x) > 420 * k.s) t += jalan(k, x, t, 420) * .5; }
+        const sedangLari = hidup && ((k && b.gerak === 'lari') || (LARI_TEKS.test(b.teks) && !BUKAN_LARI.test(b.teks)));
+        if (sedangLari) {
+          const aktif = adaKini(t), teksK = b.teks.toLowerCase();
+          let pelari = [];
+          if (k) pelari = /\b(ayo|kami|kita|semua|kabur)\b/i.test(b.teks) ? [k].concat(aktif.filter(r => r !== k)) : [k];
+          else {
+            const disebut = aktif.filter(r => { const kata = r.nama.toLowerCase().split(/\s+/); return kata.some(w => w.length >= 2 && w !== 'pak' && w !== 'bu' && w !== 'mas' && w !== 'mbak' && teksK.includes(w)); });
+            pelari = disebut.length ? disebut : aktif;
+          }
+          pelari.forEach((r, ri) => {
+            const masihAda = a.baris.slice(ib + 1).some(x => x.siapa.toLowerCase() === r.nama.toLowerCase()) || (!k && pelari.length > 1 && ib < a.baris.length - 1 && a.baris.slice(ib + 1).some(x => x.siapa !== 'Narator'));
+            const tMulai = t + ri * .06;
+            const ul = r.kunci[r.kunci.length - 1];
+            if (ul && ul.emosi === 'netral') r.kunci.push({ t: tMulai, emosi: 'takut', pose: 'santai', benda: ul.benda });
+            if (!masihAda) { const x1 = keTepi(r, aktif), lama = jalan(r, x1, tMulai, 1180, true); r.tampil.push({ t: tMulai + lama, ke: 0 }); }
+            else { const arahLari = r.x <= 540 ? 1 : -1, x1 = clamp(r.x + arahLari * 260, 160, 920); jalan(r, x1, tMulai, 1180, true, clamp(dur * .85, .8, 2.0)); }
+          });
+        }
         if (beri && beri !== k && Math.abs(beri.x - k.x) > 520 * k.s) t += jalan(k, beri.x - Math.sign(beri.x - k.x) * 400 * k.s, t, 520) * .6;
         if (k) {
           const lalu = k.kunci[k.kunci.length - 1], emosi = b.emosi || kini[k.nama] || 'netral';
           if (b.emosi) kini[k.nama] = b.emosi;
           k.kunci.push({ t: t - .12, emosi, pose: b.pose || (b.benda && b.benda !== 'tanpa' ? 'pegang' : 'bicara'), benda: b.benda || lalu.benda, tanda: b.emosi && b.emosi !== lalu.emosi });
-          k.kunci.push({ t: t + dur + .1, emosi, pose: b.pose && b.pose !== 'jelasin' && b.pose !== 'tunjuk' && b.pose !== 'lambai' ? b.pose : 'santai', benda: b.benda || lalu.benda });
+          k.kunci.push({ t: t + dur + .1, emosi, pose: b.pose && !['jelasin', 'tunjuk', 'lambai', 'sorot', 'tarik', 'stop', 'angkat', 'ulur', 'jempol'].includes(b.pose) ? b.pose : 'santai', benda: b.benda || lalu.benda });
           const r = S.REAKSI[b.emosi];
           if (hidup) terkena = tujuan === -1 ? null : tujuan; else if (cerita) terkena = bicaraLalu && bicaraLalu !== k ? bicaraLalu : (a.baris.slice(ib + 1).map(x => x.siapa !== 'Narator' && cari(x.siapa)).find(l => l && l !== k) || ad.tokoh.find(l => l !== k) || null);
           if (cerita) { for (const l of ad.tokoh) if (l !== k && !(l.sibuk > t)) {
@@ -221,13 +281,59 @@
           else if (b.emosi && b.emosi !== lalu.emosi) al.bunyi.push({ t: t - .1, jenis: 'pop' });
         }
         // Kamera: awal adegan lebar, lalu mendekat ke yang bicara, sesekali kembali lebar.
-        let kam = b.kamera && b.kamera !== 'otomatis' ? b.kamera : '', pelan = null;
-        if (!kam && hidup && !k && urut > 0 && ad.tokoh.length) { const u = ad.kamera[ad.kamera.length - 1], n = adaKini(t).length, l = bicaraLalu || ad.tokoh[0]; kam = u && u.sasar === l.i && (u.jenis === 'dekat' || u.jenis === 'sangat') && dur > 1.6 && n > 1 ? 'lebar' : 'dekat'; if (kam === 'lebar') pelan = l; }
+        const suas = b.suasana === 'normal' ? '' : (b.suasana || (SUASANA_TEKS.find(x => x[1].test(b.teks)) || [])[0] || (hidup && (a.waktu === 'malam' || MUSIK_TEGANG.includes(p.musik)) && (b.emosi === 'takut' || b.emosi === 'kaget') ? 'mencekam' : ''));
+        if (suas) {
+          const s0 = Math.max(ad.t0, mulaiAdegan - .05), s1 = t + dur + .35, prevS = ad.suasana[ad.suasana.length - 1];
+          if (prevS && prevS.jenis === suas && s0 - prevS.t1 < .5) prevS.t1 = Math.max(prevS.t1, s1);
+          else ad.suasana.push({ t0: s0, t1: s1, jenis: suas, tokoh: k ? k.i : -1 });
+        }
+        if (hidup && p.bentuk !== 'fakta' && SOSOK_TEKS.test(b.teks) && !BUKAN_SOSOK.test(b.teks)) {
+          const gaya = /\b(jongkok|merunduk|pojok|sudut)\b/i.test(b.teks) ? 'jongkok' : /\b(intip|mengintip|jendela|balik)\b/i.test(b.teks) ? 'intip' : 'berdiri';
+          const s0 = Math.max(ad.t0, mulaiAdegan), s1 = t + dur + .4, prevK = ad.sosok[ad.sosok.length - 1];
+          let sosokSisi = 0;
+          if (prevK && prevK.gaya === gaya && s0 - prevK.t1 < .5) { prevK.t1 = Math.max(prevK.t1, s1); sosokSisi = prevK.sisi; }
+          else { sosokSisi = ad.sosok.length % 2 ? -1 : 1; ad.sosok.push({ t0: s0, t1: s1, gaya, sisi: sosokSisi }); }
+          for (const l of adaKini(mulaiAdegan)) {
+            l.lihat.push({ t: mulaiAdegan + .18 + l.i * .05, ke: -2, arah: sosokSisi });
+            const u = l.kunci[l.kunci.length - 1];
+            if (l !== k && u && ['netral', 'senang', 'bingung'].includes(u.emosi)) {
+              l.kunci.push({ t: mulaiAdegan + .24 + l.i * .06, emosi: 'kaget', pose: ['pinggang', 'lipat', 'dekap', 'pegang'].includes(u.pose) ? u.pose : 'santai', benda: u.benda, tanda: true });
+            }
+          }
+        }
+        if (hidup && !k && (b.efek === 'derit' || b.efek === 'petir' || b.efek === 'kejut' || suas === 'matiLampu' || suas === 'dingin' || suas === 'kilat')) {
+          const unsurT = ad.tempat && Array.isArray(ad.tempat.unsur) ? ad.tempat.unsur : [];
+          let sisiCue = 0;
+          if (b.efek === 'derit' || /\b(pintu|berderit)\b/i.test(b.teks)) { const pt = unsurT.find(u => u.benda === 'pintu'); if (pt) sisiCue = pt.x < 50 ? -1 : 1; }
+          else if (b.efek === 'petir' || suas === 'kilat' || /\bjendela\b/i.test(b.teks)) { const jd = unsurT.find(u => u.benda === 'jendela'); if (jd) sisiCue = jd.x < 50 ? -1 : 1; }
+          const kagetCue = b.efek === 'kejut' || b.efek === 'petir' || suas === 'matiLampu' || suas === 'kilat';
+          for (const l of adaKini(mulaiAdegan)) {
+            if (sisiCue) l.lihat.push({ t: mulaiAdegan + .2 + l.i * .05, ke: -2, arah: sisiCue });
+            const u = l.kunci[l.kunci.length - 1];
+            if (u && !['takut', 'kaget', 'nangis'].includes(u.emosi)) {
+              l.kunci.push({ t: mulaiAdegan + .25 + l.i * .06, emosi: kagetCue ? 'kaget' : 'takut', pose: ['pinggang', 'lipat', 'dekap', 'pegang'].includes(u.pose) ? u.pose : 'santai', benda: u.benda, tanda: b.efek === 'kejut' || b.efek === 'petir' });
+            }
+          }
+        }
+        let kam = b.kamera && b.kamera !== 'otomatis' ? b.kamera : '', pelan = null, adaEstablish = false;
+        const targetNar = (u, teks) => {
+          if (p.pencerita && /\b(aku|ku|diriku|tulangku|mataku|telingaku|hatiku)\b/i.test(teks || '')) {
+            const pc = cari(p.pencerita);
+            if (pc && S.adaDi(pc, u)) return pc;
+          }
+          return (bicaraLalu && S.adaDi(bicaraLalu, u) ? bicaraLalu : adaKini(u)[0]) || null;
+        };
+        const suasanaSeram = a.waktu === 'malam' || MUSIK_TEGANG.includes(p.musik);
+        if (!kam && hidup && !k && urut === 0 && ad.tempat && dur >= 2.2) { kam = 'establish'; adaEstablish = true; }
+        if (!kam && hidup && k && hening && ['kaget', 'takut', 'marah', 'tahan', 'nangis'].includes(b.emosi)) kam = 'mata';
+        if (!kam && hidup && k && !b.gerak && b.emosi === 'takut' && suasanaSeram && t - terakhirMiring >= 5) { kam = 'miring'; terakhirMiring = t; }
+        if (!kam && hidup && !k && urut > 0 && ad.tokoh.length) { const u = ad.kamera[ad.kamera.length - 1], n = adaKini(t).length, l = targetNar(t, b.teks); if (l) { kam = u && u.sasar === l.i && (u.jenis === 'dekat' || u.jenis === 'sangat') && dur > 1.6 && n > 1 ? 'lebar' : 'dekat'; if (kam === 'lebar') pelan = l; } else kam = 'lebar'; }
         if (!kam && cerita && !k && urut > 0) kam = 'dekat';
         const kLalu = ad.kamera[ad.kamera.length - 1], nAda = hidup ? adaKini(t).length : 0;
         if (!kam && hidup && k) {
           if (b.gerak && b.gerak !== 'diam') kam = 'lebar'; else if (beri && beri !== k) kam = 'berdua'; else if (urut === 0) kam = 'lebar';
           else if (['kaget', 'nangis', 'marah', 'takut', 'sedih', 'tahan'].includes(b.emosi)) kam = kLalu && kLalu.sasar === k.i && kLalu.jenis === 'dekat' ? 'sangat' : 'dekat';
+          else if (urut > 1 && !beri && suasanaSeram && urut % 5 === 3 && t - terakhirBingkai >= 7) { kam = 'bingkai'; terakhirBingkai = t; }
           else { const p1 = nAda > 2 ? ['berdua', 'dekat', 'bahu', 'berdua', 'sedang', 'lebar'] : nAda === 2 ? ['dekat', 'bahu', 'sedang', 'lebar', 'bahu'] : ['sedang', 'dekat']; kam = p1[urut % p1.length]; if (kLalu && kLalu.jenis === kam && kLalu.sasar === k.i) kam = p1[(urut + 1) % p1.length]; }
           if ((kam === 'berdua' || kam === 'bahu') && (!tujuan || tujuan === -1 || !S.adaDi(tujuan, t))) kam = 'sedang';
         }
@@ -237,12 +343,22 @@
           else if (['kaget', 'nangis', 'marah', 'takut', 'sedih', 'tahan'].includes(b.emosi)) kam = 'dekat';
           else kam = ['sedang', 'dekat', 'dekat', 'lebar'][urut % 4];
         }
+        if (sedangLari && !(b.kamera && b.kamera !== 'otomatis')) kam = 'lebar';
         const sp = hening ? null : S.sisipNya(p, b), layar = sp && (sp.jenis === 'hp' || sp.jenis === 'chat'); let jeda = 0;
-        const detail = hidup && p.bentuk !== 'fakta' && !sp && !hening && detailDialog(b, t, dur, bolehDetail, sorotan);
+        const bolehKamDetail = !(b.kamera && b.kamera !== 'otomatis' && b.asal?.kamera !== 'o');
+        let detail = null;
+        if (hidup && p.bentuk !== 'fakta' && !sp && !hening && !sedangLari && bolehKamDetail && b.sorot && b.sorot.bentuk && b.sorot.bentuk.length >= 2 && dur >= 1.4) {
+          const dt0 = Math.max(bolehDetail, t + .38), dt1 = Math.min(t + dur + .12, dt0 + clamp(dur * .6, 1.4, 2.5));
+          const keyS = 'kustom:' + b.sorot.nama;
+          if (dt1 - dt0 >= 1 && dt0 - (sorotan.get(keyS) ?? -Infinity) >= 12) detail = { jenis: 'kustom', t0: dt0, t1: dt1, teks: b.teks, sorot: b.sorot };
+        }
+        if (!detail && hidup && p.bentuk !== 'fakta' && !sp && !hening && !sedangLari) detail = detailDialog(b, t, dur, bolehDetail, sorotan, ib);
         if (detail) {
+          detail.id = b.id;
           detail.tokoh = k ? k.i : -1;
-          ad.detail.push(detail); sorotan.set(detail.jenis, detail.t1); bolehDetail = detail.t1 + 2.4;
-          if (kam === 'dekat' || kam === 'sangat') kam = nAda === 2 && tujuan && tujuan !== -1 ? 'berdua' : 'sedang';
+          detail.variasi = ad.no * 7 + ad.detail.length;
+          ad.detail.push(detail); sorotan.set(detail.jenis === 'kustom' ? 'kustom:' + detail.sorot.nama : detail.jenis, detail.t1); bolehDetail = detail.t1 + 2.4;
+          if (kam === 'dekat' || kam === 'sangat' || kam === 'mata') kam = nAda === 2 && tujuan && tujuan !== -1 ? 'berdua' : 'sedang';
         }
         if (sp && !((b.asal || {}).kamera === 't' && b.kamera === 'lebar')) kam = layar ? 'sisipHp' : 'sisip';
         if (sp) {
@@ -254,33 +370,62 @@
         const ekor = S.EFEK_AKHIR[b.efek] || 0; if (ekor) al.bunyi.push({ t: hening ? t + .1 : t + dur + .06, jenis: b.efek }); if (ekor && !hening) jeda = Math.max(jeda, ekor);
         if (!k && b.efek && b.efek !== 'tanpa' && !ekor) al.bunyi.push({ t: Math.max(0, t - .1), jenis: b.efek });
         if (!hening || k) urut++;
-        const kl0 = ad.kamera[ad.kamera.length - 1], sasar = k ? k.i : cerita && urut > 1 ? (bicaraLalu || ad.tokoh[0] || { i: -1 }).i : -1; // narator di tengah cerita: wajah yang terakhir bicara
+        const kl0 = ad.kamera[ad.kamera.length - 1], sasar = k ? k.i : cerita && urut > 1 ? (targetNar(t, b.teks) || { i: -1 }).i : -1; // narator di tengah cerita: wajah yang terakhir bicara dan masih ada di layar
         const lawanK = hidup && k && tujuan && tujuan !== -1 ? tujuan.i : -1;
         if (!kl0 || kl0.jenis !== kam || kam !== 'lebar' && kl0.sasar !== sasar || kam === 'berdua' && kl0.lawan !== lawanK || hidup && b.gerak && b.gerak !== 'diam') ad.kamera.push(Object.assign({ t: ad.kamera.length ? mulaiAdegan - .1 : ad.t0, jenis: kam, sasar, kejut: b.emosi === 'kaget' }, hidup ? { lawan: lawanK } : null));
         if (pelan) ad.kamera.push({ t: t + dur * .5, jenis: 'dekat', sasar: pelan.i, lawan: -1 });
+        if (adaEstablish && ad.tokoh.length && dur >= 2.2) ad.kamera.push({ t: t + Math.min(1.5, dur * .48), jenis: 'lebar', sasar: -1, lawan: -1 });
         // Gambar lebar cukup sebentar: sesudah semua orang terlihat, potong ke yang bicara.
         if (hidup && k && kam === 'lebar' && !(b.kamera && b.kamera !== 'otomatis') && dur > 2.1 && !sp && !detail) ad.kamera.push({ t: t + Math.min(1.5, dur * .5), jenis: nAda > 2 && lawanK >= 0 ? 'berdua' : 'dekat', sasar: k.i, lawan: lawanK });
-        const d = { no: no++, id: b.id, siapa: b.siapa, tokoh: k ? k.i : -1, adegan: ia, t, dur, teks: b.teks, bunyi: ap.bunyi, amplop: kl && kl.amplop, hening, c: k ? k.c : null, emosi: b.emosi || (k && kini[k.nama]) || 'netral' };
+        const d = { no: no++, id: b.id, siapa: b.siapa, tokoh: k ? k.i : -1, adegan: ia, t, dur, teks: b.teks, bunyi: ap.bunyi, amplop: kl && kl.amplop, hening, c: k ? k.c : null, emosi: b.emosi || (k && kini[k.nama]) || 'netral', aksi: b.aksi || '', prop3d: b.prop3d || '' };
         al.dialog.push(d);
         if (!hening) {
           const bag = potongTeks(b.teks), berat = bag.map(x => beratTeks(x.join(' '))), jml = berat.reduce((x, y) => x + y, 0);
-          let u = t;
-          bag.forEach((baris, i) => { const l = dur * berat[i] / jml; al.teks.push({ t0: u - (i ? 0 : .05), t1: u + l + (i === bag.length - 1 ? .22 : 0), baris, warna: k ? k.c.teks : '#ffffff' }); u += l; });
+          const pakaiKurva = kl && kl.amplop && kl.amplop.length > 4;
+          let u = t, accBerat = 0;
+          bag.forEach((baris, i) => {
+            const f0 = accBerat / jml, f1 = (accBerat + berat[i]) / jml;
+            const l = dur * berat[i] / jml;
+            const u0 = pakaiKurva ? t + S.waktuKurva(kl.amplop, dur, f0) : u;
+            const u1 = pakaiKurva ? t + S.waktuKurva(kl.amplop, dur, f1) : u + l;
+            al.teks.push({ t0: u0 - (i ? 0 : .05), t1: u1 + (i === bag.length - 1 ? .22 : 0), baris, warna: k ? k.c.teks : '#ffffff', no: d.no, f0, f1 });
+            u += l; accBerat += berat[i];
+          });
         }
         // Potongan reaksi: wajah yang terkena kalimat tadi, sebentar dan tanpa bicara.
         const depan = a.baris[ib + 1]; sejakReaksi++;
-        if (cerita && k && terkena && !hening && !sp && !ekor && !b.gerak && sejakReaksi > 1 && ['marah', 'sinis', 'kaget', 'nangis', 'tahan'].includes(b.emosi) && ad.tokoh.length > 1 && !(depan && (depan.siapa === 'Narator' || /^[.…\s]+$/.test(depan.teks)))) {
+        if (cerita && k && terkena && S.adaDi(terkena, t + dur + .14) && !(ia === p.adegan.length - 1 && ib === a.baris.length - 1) && !hening && !sp && !ekor && !b.gerak && sejakReaksi > 1 && ['marah', 'sinis', 'kaget', 'nangis', 'tahan'].includes(b.emosi) && ad.tokoh.length > 1 && !(depan && (depan.siapa === 'Narator' || /^[.…\s]+$/.test(depan.teks)))) {
           const lagi = depan && depan.siapa.toLowerCase() === terkena.nama.toLowerCase(), l = lagi ? .6 : .95; ad.kamera.push(Object.assign({ t: t + dur + .14, jenis: 'dekat', sasar: terkena.i }, hidup ? { lawan: k.i } : null)); jeda = Math.max(jeda, l); sejakReaksi = 0;
         }
         jeda = Math.max(jeda, serah); t += dur + (hening ? .1 : .34) + jeda;
         // Jangan kembali ke wajah selama beberapa bingkai saja sebelum potong atau gelap.
         if (detail && !jeda && b.gerak !== 'keluar' && t - detail.t1 < .35) detail.t1 = depan ? t - .1 : t + .4;
+        if (hidup && LENYAP_NAR.test(b.teks) && !BUKAN_LENYAP.test(b.teks)) {
+          const aktifL = adaKini(mulaiAdegan), teksK = b.teks.toLowerCase();
+          const cocokNama = r => r.nama.toLowerCase().split(/\s+/).some(w => w.length >= 2 && w !== 'pak' && w !== 'bu' && w !== 'mas' && w !== 'mbak' && teksK.includes(w));
+          const takBicaraLagi = r => !a.baris.slice(ib + 1).some(x => x.siapa.toLowerCase() === r.nama.toLowerCase());
+          const disebut = aktifL.find(r => cocokNama(r) && takBicaraLagi(r));
+          const referensiSosok = /\b(sosok\w*|hantu|arwah|penampakan|tamu\w*|dia|ia)\b/i.test(b.teks);
+          const lenyapTarget = disebut || (referensiSosok ? aktifL.filter(r => r !== k && (!p.pencerita || r.nama.toLowerCase() !== p.pencerita.toLowerCase()) && takBicaraLagi(r)).pop() : null);
+          if (lenyapTarget) lenyapTarget.tampil.push({ t: mulaiAdegan + .15, ke: 0, pudar: true, dur: .85 });
+        }
+        if (!k && !sedangLari && hidup && PERGI_NAR.test(b.teks) && !/\b(jangan|tidak|nggak|gak|tak|belum)\b/i.test(b.teks)) {
+          const d = adaKini(t), teksK = b.teks.toLowerCase();
+          const pergi = d.find(r => { const kata = r.nama.toLowerCase().split(/\s+/); return kata.some(w => w.length >= 2 && w !== 'pak' && w !== 'bu' && w !== 'mas' && w !== 'mbak' && teksK.includes(w)) && !a.baris.slice(ib + 1).some(x => x.siapa.toLowerCase() === r.nama.toLowerCase()); });
+          if (pergi) { const mulai = mulaiAdegan + Math.min(.3, dur * .25), x1 = keTepi(pergi, d), lama = jalan(pergi, x1, mulai); pergi.tampil.push({ t: mulai + lama, ke: 0 }); ad.kamera.push({ t: mulai - .02, jenis: 'lebar', sasar: -1, lawan: -1, pergi: pergi.i }); for (const l of d) if (l !== pergi) l.lihat.push({ t: mulai + .2 + l.i * .06, ke: pergi.i }); }
+        }
         if (k && b.gerak === 'keluar' && hidup) { const d = adaKini(t), mulai = t - .18, x1 = keTepi(k, d), lama = jalan(k, x1, mulai); k.kunci.push({ t: mulai, emosi: k.kunci[k.kunci.length - 1].emosi, pose: 'santai', benda: k.kunci[k.kunci.length - 1].benda }); k.tampil.push({ t: mulai + lama, ke: 0 }); ad.kamera.push({ t: mulai - .02, jenis: 'lebar', sasar: -1, lawan: -1, pergi: k.i }); for (const l of d) if (l !== k) l.lihat.push({ t: mulai + .2 + l.i * .06, ke: k.i }); t += lama * .8; }
         else if (k && b.gerak === 'keluar') { k.tampil.push({ t: t - .15, ke: 0 }); t += .6; }
         if (k) bicaraLalu = k;
       });
       t += .4;
-      ad.t1 = t; ad.z = tl.z; if (hidup) for (const k of ad.tokoh) { k.kunci.sort((x, y) => x.t - y.t); k.lihat.sort((x, y) => x.t - y.t); } if (hidup) ad.kamera.sort((x, y) => x.t - y.t);
+      ad.t1 = t; ad.z = tl.z; for (const k of ad.tokoh) emosiAkhir[k.nama.toLowerCase()] = k.kunci[k.kunci.length - 1].emosi; if (hidup) for (const k of ad.tokoh) { k.kunci.sort((x, y) => x.t - y.t); k.lihat.sort((x, y) => x.t - y.t); } if (hidup) ad.kamera.sort((x, y) => x.t - y.t);
+      if (ia > 0) {
+        const b0 = a.baris[0], samaLatar = a.latar && p.adegan[ia - 1].latar && a.latar.toLowerCase() === p.adegan[ia - 1].latar.toLowerCase() && a.waktu === p.adegan[ia - 1].waktu;
+        if (b0 && (b0.suasana === 'kilat' || b0.efek === 'petir' || (ad.suasana[0] && ad.suasana[0].jenis === 'kilat' && ad.suasana[0].t0 <= ad.t0 + .6))) ad.transisi = 'kilat';
+        else if (samaLatar || b0 && (b0.emosi === 'kaget' || b0.emosi === 'marah' || b0.gerak === 'lari' || a.efek === 'tanpa')) ad.transisi = 'potong';
+        else ad.transisi = 'gelap';
+      }
       ad.kamera.forEach((c, i) => c.t1 = i + 1 < ad.kamera.length ? ad.kamera[i + 1].t : t);
       al.adegan.push(ad);
     });
@@ -310,8 +455,8 @@
     const m = halus((t - b.t) / Math.min(.22, sela)), va = S.EMOSI[a.emosi].v, vb = S.EMOSI[b.emosi].v, v = {};
     for (const n in vb) v[n] = lerp(va[n], vb[n], m);
     if (k.hidup) {
-      const x = S.posisi(k, t), arahPada = u => { const w = berjalan(k, u); if (w && Math.abs(w.x1 - w.x0) > 130 && !(u > w.t1 - .12)) return Math.sign(w.x1 - w.x0); let q = null; for (const l of k.lihat) if (l.t <= u && l.ke >= 0) q = l; if (!q) return k.arah; const d = S.posisi(ad.tokoh[q.ke], u) - S.posisi(k, u); return Math.abs(d) < 8 ? k.arah : Math.sign(d); };
-      let f = 0; for (let n = 0; n < 7; n++) f += arahPada(t - n * .024) / 7; let q = null; for (const l of k.lihat) if (l.t <= t) q = l; const w = berjalan(k, t), tepat = q && q.ke < 0, jarak = q && q.ke >= 0 ? Math.abs(S.posisi(ad.tokoh[q.ke], t) - x) : 420;
+      const x = S.posisi(k, t), arahPada = u => { const w = berjalan(k, u); if (w && Math.abs(w.x1 - w.x0) > 130 && !(u > w.t1 - .12)) return Math.sign(w.x1 - w.x0); let q = null; for (const l of k.lihat) if (l.t <= u && (l.ke >= 0 || l.ke === -2)) q = l; if (!q) return k.arah; if (q.ke === -2) return q.arah || k.arah; const d = S.posisi(ad.tokoh[q.ke], u) - S.posisi(k, u); return Math.abs(d) < 8 ? k.arah : Math.sign(d); };
+      let f = 0; for (let n = 0; n < 7; n++) f += arahPada(t - n * .024) / 7; let q = null; for (const l of k.lihat) if (l.t <= t) q = l; const w = berjalan(k, t), tepat = q && q.ke === -1, jarak = q && q.ke >= 0 ? Math.abs(S.posisi(ad.tokoh[q.ke], t) - x) : q && q.ke === -2 ? 460 : 420;
       const lihat = (tepat && !w ? .1 : clamp(jarak / 460, .62, 1)) * f;
       let bic = 0, aksen = 0, angguk = 0, dengar = 0;
       for (const l of ad.tokoh) for (const r of l.bicara) {
@@ -334,11 +479,11 @@
       const miring = .11 * lerp(+(a.emosi === 'bingung'), +(b.emosi === 'bingung'), m) + .03 * halus(v.bt / .45);
       v.by += 5 * aksen - 7 * dengar;
       v.py += .32 * (dengar - aksen);
-      return { v, emosi: b.emosi, sejakEmosi: b.tanda ? t - b.t : 9, pose: b.pose, pose0: a.pose, mPose: halus((t - b.t) / Math.min(.3, sela)), benda: b.benda, tuju: b.tuju, tuju0: a.tuju, lihat, hadir: S.adaDi(k, t), jalan: w ? Math.min(1, Math.abs(w.x1 - w.x0) / 150) * halus((t - w.t0) / .12) * halus((w.t1 - t) / .16) : 0, dari: 1, hidup: true, x, arah: f, condong, miring, aksen, angguk, dengar };
+      return { v, emosi: b.emosi, sejakEmosi: b.tanda ? t - b.t : 9, pose: b.pose, pose0: a.pose, mPose: halus((t - b.t) / Math.min(.3, sela)), benda: b.benda, tuju: b.tuju, tuju0: a.tuju, lihat, hadir: S.adaDi(k, t), pudar: S.pudarDi(k, t), jalan: w ? Math.min(1, Math.abs(w.x1 - w.x0) / 150) * halus((t - w.t0) / .12) * halus((w.t1 - t) / .16) : 0, lari: w && w.lari ? halus((t - w.t0) / .1) * halus((w.t1 - t) / .14) : 0, dari: 1, hidup: true, x, arah: f, condong, miring, aksen, angguk, dengar };
     }
     let j = -1; while (j + 1 < k.lihat.length && k.lihat[j + 1].t <= t) j++;
-    const arahKe = q => q < 0 ? .12 * k.arah : clamp((ad.tokoh[q].x - k.x) / 420, -1, 1);
-    const l1 = j < 0 ? k.arah * .55 : arahKe(k.lihat[j].ke), l0 = j < 1 ? k.arah * .55 : arahKe(k.lihat[j - 1].ke);
+    const arahKe = (q, l) => q === -2 ? (l && l.arah ? l.arah * .85 : 0) : q < 0 ? .12 * k.arah : clamp((ad.tokoh[q].x - k.x) / 420, -1, 1);
+    const l1 = j < 0 ? k.arah * .55 : arahKe(k.lihat[j].ke, k.lihat[j]), l0 = j < 1 ? k.arah * .55 : arahKe(k.lihat[j - 1].ke, k.lihat[j - 1]);
     const lihat = lerp(l0, l1, j < 0 ? 1 : halus((t - k.lihat[j].t) / .28));
     let h = 0, jalan = 0, dari = 0;
     for (const q of k.tampil) { const u = clamp((t - q.t) / .7, 0, 1); if (t >= q.t) { h = q.ke ? u : 1 - u; if (u < 1) { jalan = 1; } dari = q.ke; } }

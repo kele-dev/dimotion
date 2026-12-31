@@ -20,7 +20,7 @@ Pembuat video cerita kartun tegak (9:16): drama keluarga, tetangga, sekolah, tem
 - **Cerita berseri:** tokoh dan suaranya tetap, kejadian episode sebelumnya diingat, dan ada layar "Bersambung" di akhir.
 - **Akting dan kamera:** tokoh masuk, pergi, menoleh ke lawan bicara, dan menyerahkan barang. Gambarnya berpindah ke wajah yang disindir, dan wajah di tepi tidak terpotong.
 - **46 ide cerita:** buatan sendiri, dikelompokkan menurut tempatnya.
-- **Tokoh otomatis:** rupa, suara, emosi, dan latar dipilih dari ceritanya.
+- **Tokoh otomatis:** rupa, suara, dan emosi dipilih dari ceritanya, lalu latarnya digambar sesuai tempat di naskah.
 - **Berita dan fakta juga bisa:** topik dari RSS media lengkap dengan sumbernya, angka besar, dan kartu berita di layar.
 - **Antrean:** beberapa ide dikerjakan berurutan.
 - **Sampul dan caption:** tersimpan di samping tiap MP4.

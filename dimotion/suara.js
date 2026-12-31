@@ -95,7 +95,7 @@
     let B = jeda.map(j => ({ n: beda((j.a - a0) / 100, 0) + suka(j), jalur: [j] }));
     for (let k = 1; k < N - 1; k++) { const C = jeda.map(() => null); for (let i = k; i < M; i++) for (let q = k - 1; q < i; q++) if (B[q]) { const n = B[q].n + beda((jeda[i].a - jeda[q].b) / 100, k) + suka(jeda[i]); if (!C[i] || n < C[i].n) C[i] = { n, jalur: B[q].jalur.concat(jeda[i]) }; } B = C; }
     let pilih = null; B.forEach((b, i) => { if (b) { const n = b.n + beda((a1 + 1 - jeda[i].b) / 100, N - 1); if (!pilih || n < pilih.n) pilih = { n, jalur: b.jalur }; } }); if (!pilih) return null;
-    const tepi = [a0].concat(pilih.jalur.flatMap(j => [j.a, j.b]), a1 + 1), out = []; for (let k = 0; k < N; k++) { const s = tepi[k * 2], t = tepi[k * 2 + 1], r = (t - s) / 100 / (kira[k] * skala); if (r < .45 || r > 2.2) return null; out.push(x.slice(Math.max(0, (s - 4) * h), Math.min(x.length, (t + 8) * h))); }
+    const tepi = [a0].concat(pilih.jalur.flatMap(j => [j.a, j.b]), a1 + 1), out = []; for (let k = 0; k < N; k++) { const s = tepi[k * 2], t = tepi[k * 2 + 1], r = (t - s) / 100 / (kira[k] * skala); if (r < .5 || r > 2.0) return null; let daya = 0, cnt = 0; for (let i = s; i < t; i++) { daya += e[i] * e[i]; cnt++; } if (!cnt || Math.sqrt(daya / cnt) < keras * .14) return null; out.push(x.slice(Math.max(0, (s - 4) * h), Math.min(x.length, (t + 8) * h))); }
     return out;
   };
 
@@ -162,7 +162,10 @@
     tanya: (L, R, t) => { sapu(L, R, t, .13, 330, 350, .1, { warna: [1, .25], redam: 1 }); sapu(L, R, t + .14, .24, 400, 590, .1, { warna: [1, .25], redam: 1 }); },
     boing: (L, R, t) => sapu(L, R, t, .5, 190, 330, .12, { warna: [1, .5, .25], getar: [17, .2], redam: 1.6 }),
     dentum: (L, R, t) => { sapu(L, R, t, .42, 125, 44, .22, { warna: [1, .3], redam: 1.8, naik: .003 }); derau(L, R, t, .12, 900, 300, 1.2, .16, 'pukul'); },
-    merinding: (L, R, t) => { for (const [f, p] of [[587, .3], [622, .7], [440, .5]]) sapu(L, R, t, .8, f, f * 1.03, .048, { warna: [1, .5, .3], getar: [8, .012], tahan: 1, naik: .16, pan: p }); },
+    merinding: (L, R, t) => {
+      for (const [f, p] of [[220, .35], [233, .65]]) sapu(L, R, t, 1.0, f, f * .985, .062, { warna: [1, .4, .18], getar: [5.5, .01], tahan: 1, naik: .22, pan: p });
+      derau(L, R, t, 1.0, 1800, 2400, 3.2, .035, 'lewat', .3, .7);
+    },
     gores: (L, R, t) => { derau(L, R, t, .13, 900, 3200, 3, .25, 'lewat'); derau(L, R, t + .12, .24, 3600, 500, 3, .28, 'lewat'); sapu(L, R, t + .12, .22, 900, 180, .05, { warna: [1, .6, .4], redam: 1 }); },
     benar: (L, R, t) => { lonceng(L, R, t, 79, .085, .5, .45); lonceng(L, R, t + .16, 84, .095, .9, .55); },
     salah: (L, R, t) => { for (const d of [0, .2]) sapu(L, R, t + d, d ? .34 : .15, 155, 150, .075, { warna: [1, .8, .7, .5, .4, .3], tahan: 1 }); },
@@ -187,12 +190,17 @@
       }
     },
     kejut: (L, R, t) => {
-      sapu(L, R, t, .93, 146, 38, .21, { warna: [1, .53, .36], naik: .002 });
-      for (const [f, pan] of [[642, .23], [682, .77]]) sapu(L, R, t, .62, f, f * .74, .066, { pan, warna: BRASS, getar: [12, .035] });
-      derau(L, R, t, .42, 3100, 370, 2, .14, 'pukul');
+      sapu(L, R, t, .96, 110, 34, .24, { warna: [1, .48, .28], naik: .002 });
+      for (const [f, pan] of [[311, .28], [330, .72]]) sapu(L, R, t, .58, f, f * .88, .085, { pan, warna: [1, .6, .4, .2], getar: [11, .02] });
+      derau(L, R, t, .46, 2800, 420, 2.2, .16, 'pukul');
+    },
+    dengung: (L, R, t) => {
+      sapu(L, R, t, 1.1, 2180, 2160, .032, { tahan: 1, naik: .08, pan: .5 });
+      sapu(L, R, t, 1.1, 110, 108, .045, { warna: [1, .4], tahan: 1, naik: .06, pan: .5 });
+      derau(L, R, t, 1.1, 2400, 1800, 3, .035, 'lewat', .35, .65);
     },
     // antar adegan
-    desir: (L, R, t) => { derau(L, R, t - .12, .55, 420, 2600, 1.6, .36, 'lewat', .15, .85); },
+    desir: (L, R, t) => { derau(L, R, t - .1, .45, 240, 980, 1.8, .18, 'lewat', .2, .8); },
     detak: (L, R, t) => { derau(L, R, t - .12, .4, 500, 2200, 1.6, .1, 'lewat', .8, .2); for (let k = 0; k < 4; k++) { sapu(L, R, t + .02 + k * .17, .05, k % 2 ? 1500 : 2100, k % 2 ? 1200 : 1700, .16, { redam: 3, naik: .001, pan: k % 2 ? .6 : .4 }); } },
     lonceng: (L, R, t) => { lonceng(L, R, t, 76, .07, 1.2, .4); lonceng(L, R, t + .22, 72, .07, 1.3, .6); },
     // langkah kaki tokoh yang berjalan, dan barang yang berpindah tangan
@@ -214,7 +222,19 @@
     pesan: (L, R, t) => { sapu(L, R, t + .42, .09, 520, 860, .17, { warna: [1, .2], redam: 1.2 }); sapu(L, R, t + .52, .12, 780, 1180, .15, { warna: [1, .2], redam: 1.4 }); }
   };
   S.JENIS_EFEK = Object.keys(EFEK);
-  const efek = (L, R, e) => { const s = Math.floor(e.t * SR); if (s < 0) return; if (e.jenis === 'pop') { const n = Math.min(Math.floor(.09 * SR), L.length - s); let f = 0; for (let i = 0; i < n; i++) { const u = i / n; f += TAU * lerp(420, 980, u) / SR; const v = Math.sin(f) * (1 - u) * (1 - u) * .11; L[s + i] += v; R[s + i] += v; } } if (e.jenis === 'kaget') { petik(L, R, e.t, 79, .13, .4, .7); petik(L, R, e.t + .07, 84, .15, .6, .9); petik(L, R, e.t, 55, .13, .5, .8); } if (EFEK[e.jenis]) EFEK[e.jenis](L, R, e.t, e); };
+  S.FOLEY = {};
+  S.pasangFoley = map => { S.FOLEY = map && typeof map === 'object' ? Object.assign({}, map) : {}; };
+  const FOLEY_GAIN = { kejut: .35, petir: .32, derit: .24, jantung: .24, langkah: .22, dengung: .18 };
+  const putarFoley = (L, R, t, pcm, gain, pan) => {
+    const s = Math.floor(t * SR), f = Math.min(Math.floor(.015 * SR), pcm.length >> 2), p = pan === undefined ? .5 : pan;
+    const gL = gain * (1 - p) * 2, gR = gain * p * 2;
+    for (let i = 0; i < pcm.length && s + i < L.length; i++) {
+      if (s + i < 0) continue;
+      const e = i < f ? i / f : i > pcm.length - f ? (pcm.length - 1 - i) / f : 1, v = pcm[i] * e;
+      L[s + i] += v * gL; R[s + i] += v * gR;
+    }
+  };
+  const efek = (L, R, e) => { const s = Math.floor(e.t * SR); if (s < 0) return; if (e.jenis === 'pop') { const n = Math.min(Math.floor(.09 * SR), L.length - s); let f = 0; for (let i = 0; i < n; i++) { const u = i / n; f += TAU * lerp(420, 980, u) / SR; const v = Math.sin(f) * (1 - u) * (1 - u) * .11; L[s + i] += v; R[s + i] += v; } } if (e.jenis === 'kaget') { petik(L, R, e.t, 79, .13, .4, .7); petik(L, R, e.t + .07, 84, .15, .6, .9); petik(L, R, e.t, 55, .13, .5, .8); } const fk = e.jenis === 'langkah' && e.lama ? null : S.FOLEY[e.jenis]; if (fk) { putarFoley(L, R, e.t, fk, FOLEY_GAIN[e.jenis] || .24, e.pan); return; } if (EFEK[e.jenis]) EFEK[e.jenis](L, R, e.t, e); };
 
   // PCM stereo 16 bit berselang-seling. Satu penguat untuk kedua kanal menjaga posisi instrumen.
   const putarLagu = (L, R, lagu) => {
@@ -244,6 +264,7 @@
     if (/berderit|derit|engsel|pintu.*(?:terbuka|membuka|bergerak)/i.test(teks)) return 'derit';
     if (/langkah|berjalan|berjingkat|tapak kaki/i.test(teks)) return 'langkah';
     if (/jantung|berdebar|berdetak|degup|detak/i.test(teks)) return 'detak';
+    if (/dengung|berdengung|statis|tinnitus|headset.*(?:memekakkan|nyaring)/i.test(teks)) return 'dengung';
     return '';
   };
   const manual = x => x?.efek && x.asal?.efek !== 'o';
@@ -287,7 +308,9 @@
         if (n <= 0) continue;
         kiri ??= new Float32Array(2 * SR); kanan ??= new Float32Array(2 * SR);
         const x = kiri.subarray(0, n), y = kanan.subarray(0, n); x.fill(0); y.fill(0);
-        EFEK[jenis === 'detak' ? 'jantung' : jenis](x, y, 0);
+        const ej = jenis === 'detak' ? 'jantung' : jenis, fk = S.FOLEY[ej];
+        if (fk) putarFoley(x, y, 0, fk, FOLEY_GAIN[ej] || .24, .5);
+        else EFEK[ej](x, y, 0);
         for (let k = 0; k < n; k++) {
           const g = ve * 2 * Math.min(1, (n - 1 - k) / (.02 * SR));
           L[s + k] += x[k] * g; R[s + k] += y[k] * g;
@@ -299,27 +322,80 @@
     return pop;
   };
 
+  const ambient = (L, R, al, vol) => {
+    for (const ad of al.adegan || []) {
+      if (!ad.tempat) continue;
+      const d = ad.t1 - ad.t0; if (d <= .2) continue;
+      const s0 = Math.max(0, Math.floor(ad.t0 * SR)), s1 = Math.min(L.length, Math.floor(ad.t1 * SR)), n = s1 - s0; if (n <= 0) continue;
+      const aL = new Float32Array(n), aR = new Float32Array(n), cuaca = ad.tempat.cuaca;
+      if (cuaca === 'hujan') {
+        const fh = S.FOLEY.hujan;
+        if (fh && fh.length > 1000) {
+          const silang = Math.min(Math.floor(fh.length / 5), Math.floor(.25 * SR)), gH = .08 * vol;
+          for (let i = 0, j = 0; i < n; i++, j++) {
+            let v = fh[j];
+            const k = j - (fh.length - silang);
+            if (k >= 0 && n - i > fh.length - j) { v = lerp(v, fh[k], k / silang); if (j === fh.length - 1) j = silang - 1; }
+            aL[i] += v * gH; aR[i] += v * gH;
+          }
+        } else derau(aL, aR, 0, d, 1800, 3400, 1.4, .018 * vol, 'lewat', .3, .7);
+      } else if (cuaca === 'kabut' || (ad.suasana || []).some(s => s.jenis === 'kabut' || s.jenis === 'dingin')) {
+        derau(aL, aR, 0, d, 190, 420, 2.2, .015 * vol, 'lewat', .25, .75);
+      } else if (ad.waktu === 'malam' && ad.tempat.ruang === 'luar') {
+        derau(aL, aR, 0, d, 220, 390, 2.5, .009 * vol, 'lewat', .4, .6);
+        for (let t = .6; t + .5 < d; t += 3.6) for (let k = 0; k < 3; k++) sapu(aL, aR, t + k * .065, .045, 4200, 4350, .012 * vol, { redam: .8, pan: (Math.floor(t) % 2) ? .3 : .7, naik: .01 });
+      } else continue;
+      const f = Math.min(Math.floor(n / 2), Math.floor(.25 * SR));
+      for (let i = 0; i < n; i++) { const e = i < f ? i / f : i > n - f ? (n - 1 - i) / f : 1; L[s0 + i] += aL[i] * e; R[s0 + i] += aR[i] * e; }
+    }
+  };
+
   // rekaman: { [id baris]: { pcm } }. simpan: Map untuk suara yang sudah pernah dihitung.
   // lagu: PCM stereo Int16Array 44,1 kHz, sedikitnya setengah detik, menggantikan musik lokal.
   S.campurSuara = (p, al, rekaman, simpan, lagu) => {
-    rekaman = rekaman || {}; const n = Math.ceil(al.dur * SR), vL = new Float32Array(n), vol = p.volMusik === undefined ? .5 : p.volMusik;
+    rekaman = rekaman || {}; const n = Math.ceil(al.dur * SR), vL = new Float32Array(n), vR = new Float32Array(n), vol = p.volMusik === undefined ? .5 : p.volMusik;
     const musik = vol > 0 && (!!lagu || p.musik !== 'tanpa');
     const [L, R] = musik && !lagu ? S.musik(p.musik, al.dur) : [new Float32Array(n), new Float32Array(n)];
     for (const d of al.dialog) {
-      if (d.hening) continue; const c = d.c || { nada: p.nadaNarator || 1.12, suara: p.suaraNarator || 'mainan' }; let pcm = rekaman[d.id] && rekaman[d.id].pcm;
+      if (d.hening) continue; const c = d.c || { nada: (S.pengisi(p, 'Narator') || {}).nada || p.nadaNarator || 1.12, suara: p.suaraNarator || 'mainan' };
+      const dariRek = !!(rekaman[d.id] && rekaman[d.id].pcm);
+      let pcm = dariRek ? rekaman[d.id].pcm : null;
       if (!pcm) { if (c.suara === 'diam') continue; const kunci = [d.teks, c.nada, d.emosi, p.tempo].join('|'); pcm = simpan && simpan.get(kunci); if (!pcm) { pcm = S.suaraMainan(d.bunyi, d.dur, { nada: c.nada, emosi: d.emosi, tanya: /\?\s*$/.test(d.teks), no: d.no }); simpan && simpan.set(kunci, pcm); } }
-      const s = Math.floor(d.t * SR); for (let i = 0; i < pcm.length && s + i < n; i++) vL[s + i] += pcm[i];
+      let gain = 1;
+      if (dariRek && pcm.length) {
+        let sumSq = 0, peak = 0;
+        for (let i = 0; i < pcm.length; i++) { const a = Math.abs(pcm[i]); sumSq += pcm[i] * pcm[i]; if (a > peak) peak = a; }
+        const rms = Math.sqrt(sumSq / pcm.length);
+        if (rms > .005 && peak > .01) gain = Math.min(clamp(.16 / rms, .55, 1.85), .85 / peak);
+      }
+      let pan = .5;
+      const tok = d.tokoh >= 0 && al.adegan && al.adegan[d.adegan]?.tokoh?.[d.tokoh];
+      if (tok) {
+        const x = S.posisi ? S.posisi(tok, d.t + d.dur * .5) : tok.x;
+        if (Number.isFinite(x)) pan = .5 + clamp((x - 540) / 540, -1, 1) * .12;
+      }
+      const gL = gain * (1 - (pan - .5)), gR = gain * (1 + (pan - .5));
+      const s = Math.floor(d.t * SR); for (let i = 0; i < pcm.length && s + i < n; i++) { vL[s + i] += pcm[i] * gL; vR[s + i] += pcm[i] * gR; }
     }
     if (musik) {
       if (lagu) putarLagu(L, R, lagu);
       let e = 0; const naik = 1 - Math.exp(-1 / (.03 * SR)), turun = 1 - Math.exp(-1 / (.45 * SR));
-      for (let i = 0; i < n; i++) { const v = Math.min(1, Math.abs(vL[i]) * 9); e += (v - e) * (v > e ? naik : turun); const g = vol * 2 * (1 - .5 * e); L[i] *= g; R[i] *= g; }
+      for (let i = 0; i < n; i++) { const v = Math.min(1, Math.max(Math.abs(vL[i]), Math.abs(vR[i])) * 9); e += (v - e) * (v > e ? naik : turun); const g = vol * 2 * (1 - .5 * e); L[i] *= g; R[i] *= g; }
     }
     const ve = p.volEfek === undefined ? .5 : p.volEfek; // .5 = keras bawaan
+    if (ve > 0) ambient(L, R, al, ve);
     const pop = (musik || ve) && S.musikDinamis(p, lagu) && dinamika(p, al, L, R, musik, ve, lagu ? '' : p.musik);
     const bunyi = pop ? al.bunyi.filter(e => !((e.jenis === 'pop' || e.jenis === 'kaget') && pop.has(e.t))) : al.bunyi;
+    if (musik && S.musikDinamis(p, lagu)) for (const e of bunyi) if (e.jenis === 'kejut' || e.jenis === 'dentum') {
+      const a = Math.max(0, Math.floor((e.t - .38) * SR)), b = Math.min(n, Math.floor((e.t + .25) * SR));
+      for (let i = a; i < b; i++) {
+        const dt = i / SR - e.t;
+        const g = dt < -.02 ? clamp((-dt - .02) / .36, .04, 1) : dt < 0 ? .04 : clamp(dt / .25, .04, 1);
+        L[i] *= g; R[i] *= g;
+      }
+    }
     if (ve === .5) for (const e of bunyi) efek(L, R, e); else if (ve > 0 && bunyi.length) { const a = new Float32Array(n), b = new Float32Array(n); for (const e of bunyi) efek(a, b, e); for (let i = 0; i < n; i++) { L[i] += a[i] * ve * 2; R[i] += b[i] * ve * 2; } }
-    for (let i = 0; i < n; i++) { L[i] = Math.tanh(L[i] + vL[i] * 1.35); R[i] = Math.tanh(R[i] + vL[i] * 1.35); }
+    for (let i = 0; i < n; i++) { L[i] = Math.tanh(L[i] + vL[i] * 1.35); R[i] = Math.tanh(R[i] + vR[i] * 1.35); }
     return [L, R];
   };
   S.keWav = ([L, R]) => {

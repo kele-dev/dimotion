@@ -12,7 +12,8 @@ import { pakaiAlat } from './berkas.mjs';
 pakaiAlat();
 
 export const SINI = path.dirname(fileURLToPath(import.meta.url)), WIN = process.platform === 'win32';
-export const MESIN = ['data.js', 'otomatis.js', 'alur.js', 'tokoh.js', 'latar.js', 'sisipan.js', 'tampil.js'];
+export const MESIN = ['data.js', 'otomatis.js', 'alur.js', 'tokoh.js', 'latar.js', 'tempat.js', 'sisipan.js', 'tampil.js'];
+export const MESIN_3D = ['three.js', 'tiga.js'];
 // Video disimpan di luar folder aplikasi, supaya tidak tersentuh saat aplikasinya diperbarui. Folder hasil dari versi lama tetap dipakai bila ada isinya.
 export const HASIL = (() => { if (process.env.DIMOTION_HASIL) return path.resolve(process.env.DIMOTION_HASIL); const lama = path.join(SINI, 'hasil'); try { if (fs.readdirSync(lama).length) return lama; } catch { } return path.join(os.homedir(), process.platform === 'darwin' ? 'Movies' : 'Videos', 'dimotion'); })();
 let APP = '';
@@ -33,11 +34,11 @@ export const status = () => {
 };
 
 // ---------- membuat film ----------
-const kerangka = dur => `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Film</title><style>
+const kerangka = (dur, skrip = MESIN) => `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Film</title><style>
 @font-face{font-family:"Baloo 2";font-weight:100 900;src:url(baloo2.woff2) format("woff2")}
 html,body{margin:0;background:#1b1322}#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:"Baloo 2"}canvas{position:absolute;left:0;top:0;width:1080px;height:1920px}#huruf{position:absolute;opacity:0;font:800 20px "Baloo 2"}
 </style></head><body><div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="${dur}"><span id="huruf">Aa</span><canvas id="layar" width="1080" height="1920" data-layout-allow-overflow></canvas><audio id="suara" src="suara.wav" data-start="0" data-duration="${dur}" data-track-index="5" data-volume="1"></audio></div>
-${MESIN.concat('proyek.js').map(f => `<script src="${f}"></script>`).join('')}<script>
+${skrip.concat('proyek.js').map(f => `<script src="${f}"></script>`).join('')}<script>
 const al=dimotion.susun(PROYEK,KLIP),g=document.getElementById('layar').getContext('2d',{alpha:false});let kini=0;
 const gambar=t=>{kini=t;dimotion.bingkai(g,al,t,1)};
 const tl={duration:()=>al.dur,totalDuration:()=>al.dur,time:t=>t===undefined?kini:(gambar(t),tl),totalTime:t=>t===undefined?kini:(gambar(t),tl),seek:t=>(gambar(+t||0),tl),progress:()=>kini/al.dur,play:()=>tl,pause:t=>(t!==undefined&&gambar(+t||0),tl),paused:()=>true,timeScale:()=>tl,getChildren:()=>[],eventCallback:()=>tl,kill:()=>tl,add:()=>tl};
@@ -46,13 +47,19 @@ window.__timelines={main:tl};gambar(0);
 export const muatMesin = () => { const r = createRequire(import.meta.url); for (const f of MESIN.concat('suara.js')) r('./' + f); return globalThis.dimotion; };
 export const siapkanFolder = (proyek, klip) => {
   const S = muatMesin(), al = S.susun(proyek, klip); if (!(al.dur > .4 && al.dur < 900)) throw new Error('Panjang video harus di bawah 15 menit.');
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'dimotion-')); for (const f of MESIN) fs.copyFileSync(path.join(SINI, f), path.join(d, f));
-  fs.copyFileSync(path.join(SINI, 'huruf/baloo2.woff2'), path.join(d, 'baloo2.woff2')); fs.writeFileSync(path.join(d, 'index.html'), kerangka(al.dur.toFixed(3)));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'dimotion-')), skrip = proyek.gayaVisual === '3d' ? MESIN.concat(MESIN_3D) : MESIN;
+  for (const f of skrip) fs.copyFileSync(path.join(SINI, f), path.join(d, f));
+  fs.copyFileSync(path.join(SINI, 'huruf/baloo2.woff2'), path.join(d, 'baloo2.woff2')); fs.writeFileSync(path.join(d, 'index.html'), kerangka(al.dur.toFixed(3), skrip));
   const js = x => JSON.stringify(x).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, ' '); fs.writeFileSync(path.join(d, 'proyek.js'), `window.PROYEK=${js(proyek)};window.KLIP=${js(klip || {})};`); return { d, al, S };
 };
-export const render = (d, keluar, mutu, maju) => {
+export const render = (d, keluar, mutu, maju, rentang) => {
   const b = cari(); if (!b) return { janji: Promise.reject(new Error('bloodmotion belum terpasang.')) };
-  const pr = spawn(b.f, ['render', d, '-o', keluar, '--quality', mutu, '--fps', '30', '--progress'], { windowsHide: true, env: Object.assign({}, process.env, { BM_INSIDE: d }) }); let akhir = '';
+  const crf = { draft: '28', standard: '24', high: '21' }[mutu] || '23';
+  const args = ['render', d, '-o', keluar, '--quality', mutu, '--crf', crf, '--fps', '30', '--progress'];
+  if (rentang && Number.isFinite(rentang.mulai) && Number.isFinite(rentang.selesai) && rentang.selesai > rentang.mulai) {
+    args.push('--start', rentang.mulai.toFixed(2), '--end', rentang.selesai.toFixed(2));
+  }
+  const pr = spawn(b.f, args, { windowsHide: true, env: Object.assign({}, process.env, { BM_INSIDE: d }) }); let akhir = '';
   const baca = x => { const s = String(x); akhir = (akhir + s).slice(-3000); const m = [...s.matchAll(/(\d+)\s*(?:\/|of|dari)\s*(\d+)/g)].pop(); if (m && +m[2]) maju && maju(Math.min(1, m[1] / m[2])); }; pr.stdout.on('data', baca); pr.stderr.on('data', baca);
   return { pr, janji: new Promise((ok, gagal) => { pr.on('error', gagal); pr.on('close', k => k === 0 && fs.existsSync(keluar) ? ok() : gagal(new Error('bloodmotion berhenti: ' + akhir.trim().split('\n').slice(-3).join(' ')))); }) };
 };
@@ -61,7 +68,7 @@ const nyala = (f, a, batas) => new Promise((ok, gagal) => { const pr = spawn(f, 
 export const buatSampul = async (proyek, klip, keluar) => {
   const b = cari(); if (!b) throw new Error('bloodmotion belum terpasang.'); const { d } = siapkanFolder(proyek, klip);
   try {
-    fs.writeFileSync(path.join(d, 'sampul.html'), kerangka('1.000').replace(/<audio[^>]*><\/audio>/, '').replace('dimotion.bingkai(g,al,t,1)', 'dimotion.sampul(g,al,PROYEK,1)'));
+    fs.writeFileSync(path.join(d, 'sampul.html'), kerangka('1.000', proyek.gayaVisual === '3d' ? MESIN.concat(MESIN_3D) : MESIN).replace(/<audio[^>]*><\/audio>/, '').replace('dimotion.bingkai(g,al,t,1)', 'dimotion.sampul(g,al,PROYEK,1)'));
     await nyala(b.f, [path.join(d, 'sampul.html'), '--at', '0', '--out', path.join(d, 'sampul')]); const f = fs.readdirSync(d).find(x => /^sampul.*\.ppm$/.test(x)); if (!f) throw new Error('Gambar sampul tidak keluar.');
     await nyala('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(d, f), '-q:v', '2', keluar]);
   } finally { fs.rmSync(d, { recursive: true, force: true }); }

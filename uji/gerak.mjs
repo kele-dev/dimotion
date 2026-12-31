@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../dimotion/data.js';
+import '../dimotion/otomatis.js';
 import '../dimotion/alur.js';
 import '../dimotion/tokoh.js';
+import '../dimotion/latar.js';
+import '../dimotion/tempat.js';
 
 const S = globalThis.dimotion;
 
@@ -60,4 +63,102 @@ test('energi rekaman menggerakkan alis tanpa membuatnya tersentak atau mengubah 
   const bibir = S.mulut(d, 1), alis = t => S.keadaan(ad, ad.tokoh[0], d.t + t).v.by;
   assert.ok(alis(1) > alis(.83) && alis(.83) > alis(.65));
   assert.deepEqual(S.mulut(d, 1), bibir);
+});
+
+test('detail objek baru sesuai konteks dan lonceng tidak pernah tertukar gembok', () => {
+  const naskah = [
+    'Narator: Lonceng hiasan begitu aja ditakuti warga.',
+    'Rian: Nyalain senter hp kamu aja, Arga.',
+    'Narator: Pak Haris pergi sambil mengunci gerbang.',
+    'Arga: Tepat tengah malam jam 12 nanti.',
+    'Rian: Lilin di meja tiba-tiba padam.',
+    'Narator: Sandal di teras bergeser sendiri.',
+    'Arga: Kunci cadangan itu berkarat banget.'
+  ].join('\n');
+  const p = S.siapkanNaskah(S.proyekBaru(' '), naskah, null).p;
+  const baris = p.adegan[0].baris;
+  assert.equal(baris[0].benda, '');
+  assert.notEqual(baris[0].benda, 'gembok');
+  assert.equal(baris[6].benda, 'kunci');
+
+  const klip = Object.fromEntries(baris.map(b => [b.id, { dur: 3.5 }]));
+  const al = S.susun(p, klip);
+  assert.deepEqual(al.adegan[0].detail.map(x => x.jenis), ['lonceng', 'senter', 'gerbang', 'jam', 'lilin', 'sandal', 'kunci']);
+  assert.ok(al.adegan[0].detail.every(x => x.jenis !== 'gembok'));
+  assert.ok(al.adegan[0].detail.every(x => typeof x.teks === 'string' && Number.isFinite(x.variasi)));
+
+  // Pastikan kata "terkunci" tidak memicu detail kunci
+  const pKunci = S.proyekBaru('Rini: Pintu itu masih terkunci rapat.');
+  const alK = S.susun(pKunci, { [pKunci.adegan[0].baris[0].id]: { dur: 3.5 } });
+  assert.deepEqual(alK.adegan[0].detail.map(x => x.jenis), ['pintu']);
+});
+
+test('narasi lari menggerakkan tokoh dengan lari > 0, sembunyikan detail cutaway, dan narasi pergi mengeluarkan tokoh', () => {
+  const teks = [
+    'Arga: Suara apa itu?',
+    'Rian: Cepat!',
+    'Narator: Kami berlari ke arah pintu belakang.',
+    'Arga: Hosh, akhirnya sampai!',
+    'Narator: Pak Haris pergi meninggalkan halaman.',
+    'Rian: Kita sendiri sekarang.'
+  ].join('\n');
+  const p = S.proyekBaru(teks);
+  p.irama = 3;
+  p.adegan[0].hadir = ['Arga', 'Rian', 'Pak Haris'];
+  const klip = Object.fromEntries(p.adegan[0].baris.map(b => [b.id, { dur: 3 }]));
+  const al = S.susun(p, klip), ad = al.adegan[0];
+  const dLari = al.dialog[2];
+  assert.equal(ad.detail.some(x => x.t0 < dLari.t + dLari.dur && x.t1 > dLari.t), false);
+  const kamLari = ad.kamera.find(c => c.t <= dLari.t + .2 && c.t1 > dLari.t + .2);
+  assert.equal(kamLari.jenis, 'lebar');
+  const stArga = S.keadaan(ad, ad.tokoh.find(k => k.nama === 'Arga'), dLari.t + .4);
+  const stRian = S.keadaan(ad, ad.tokoh.find(k => k.nama === 'Rian'), dLari.t + .4);
+  assert.ok(stArga.lari > .5 && stRian.lari > .5);
+  assert.equal(stArga.hadir, 1);
+
+  const dAkhir = al.dialog[5];
+  const haris = ad.tokoh.find(k => k.nama === 'Pak Haris');
+  assert.equal(S.keadaan(ad, haris, dAkhir.t + .5).hadir, 0);
+
+  // Lari di akhir adegan membuat tokoh keluar layar
+  const pKabur = S.proyekBaru('Arga: Awas!\nNarator: Kami kabur meninggalkan vila.');
+  pKabur.irama = 3;
+  const alKabur = S.susun(pKabur), adK = alKabur.adegan[0];
+  assert.ok(S.keadaan(adK, adK.tokoh[0], alKabur.dialog[1].t + .3).lari > .5);
+  assert.equal(S.keadaan(adK, adK.tokoh[0], adK.t1 - .05).hadir, 0);
+});
+
+test('gambarDetail dan gambarTempat merender semua objek baru dan variasi pintu tanpa error', () => {
+  const noop = () => {};
+  const grad = { addColorStop: noop };
+  const ctx = new Proxy({
+    fillStyle: '', strokeStyle: '', lineWidth: 1, lineJoin: '', lineCap: '', globalAlpha: 1,
+    createLinearGradient: () => grad,
+    createRadialGradient: () => grad,
+    measureText: s => ({ width: String(s).length * 10 })
+  }, { get: (o, k) => k in o ? o[k] : noop, set: (o, k, v) => (o[k] = v, true) });
+
+  const ad = { waktu: 'malam', tempat: { ruang: 'dalam', alas: 'kayu' } };
+  for (const [jenis, teks] of [
+    ['lonceng', 'Rian menarik tali lonceng itu'],
+    ['pintu', 'Pintu itu terkunci rapat'],
+    ['pintu', 'Pintu dibanting keras'],
+    ['pintu', 'Pintu perlahan terbuka'],
+    ['jam', 'Tepat jam 12 tengah malam'],
+    ['gerbang', 'Mengunci gerbang vila'],
+    ['senter', 'Nyalain senter hp kamu'],
+    ['lilin', 'Lilin tiba-tiba padam'],
+    ['jendela', 'Ada bayangan di balik jendela'],
+    ['sandal', 'Sandal bergeser di teras'],
+    ['foto', 'Bingkai foto retak']
+  ]) {
+    S.gambarDetail(ctx, jenis, .5, ad, 1.2, null, teks, 0);
+    S.gambarDetail(ctx, jenis, .5, ad, 1.2, null, teks, 1);
+  }
+  for (const nama of ['Vila A', 'Vila B', 'Vila C']) {
+    S.gambarTempat(ctx, { nama, ruang: 'dalam', alas: 'kayu', dinding: 'krem', unsur: [{ benda: 'pintu', x: 50, jarak: 'tengah' }, { benda: 'lonceng', x: 25, jarak: 'tengah' }] }, 'malam', 1.2);
+  }
+  for (const b of ['kunci', 'lonceng', 'senter', 'lilin', 'foto']) {
+    S.gambarBenda(ctx, b, 0, 0, 1.2, 1);
+  }
 });

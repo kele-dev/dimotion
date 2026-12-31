@@ -14,7 +14,7 @@ import { tanyaNilai, periksaSuara, periksaGambar, cekVideo } from './nilai.mjs';
 const FOLDER = (r = UMUM) => path.join(dataRuang(r), 'antrean'), PEMAIN = (r = UMUM) => path.join(dataRuang(r), 'pemain.json'), BUKU = (r = UMUM) => path.join(dataRuang(r), 'cerita.json'), JEDA = () => path.join(rumah(), 'antrean', '_jeda.json');
 const tulis = (f, o) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.baru', JSON.stringify(o)); fs.renameSync(f + '.baru', f); };
 const baca = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
-const LANGKAH = ['naskah', 'suara', 'video', 'sampul'];
+const LANGKAH = ['naskah', 'latar', 'suara', 'video', 'sampul'];
 let kerja = new Map(), jeda = null, kini = null, jam = null;
 
 // Jatah harian Google terisi lagi tengah malam waktu Pasifik.
@@ -88,7 +88,7 @@ const kerjakan = async j => {
   if (!j.proyek) {
     mulaiLangkah(j, 'naskah'); const pemain = bacaPemain(r), dasar = S.bersih(Object.assign(S.proyekBaru(' '), j.dasar)); let q = dasar, cek = [];
     if (j.jenis === 'topik') {
-      const buku = bacaBuku(r); if (j.data.lanjutTerakhir && !j.data.kunciSeri && !j.data.sendiri) { const x = S.seriBuku(buku).find(y => !y.selesai); if (x) j.data.kunciSeri = x.kunci; else j.data.sendiri = true; }
+      const buku = bacaBuku(r); if (j.data.lanjutTerakhir && !j.data.kunciSeri && !j.data.sendiri) { if (j.data.induk) { const p0 = kerja.get(j.data.induk); if (p0 && p0.proyek && p0.proyek.seri) j.data.kunciSeri = p0.proyek.seri.toLowerCase(); else throw new Error('Episode 1 belum jadi, jadi episode lanjutannya tidak bisa dibuat.'); } else { const x = S.seriBuku(buku).find(y => !y.selesai); if (x) j.data.kunciSeri = x.kunci; else j.data.sendiri = true; } }
       const tambah = j.data.ulang ? S.dataUlang(buku, j.asli, j.data.catatan) : j.data.kunciSeri ? S.dataLanjut(buku, j.data.kunciSeri) : j.data.sendiri ? S.dataSendiri(buku, undefined, j.data.nada) : {}; if (!tambah) throw new Error('Serinya sudah tidak ada di daftar.');
       const tamu = j.data.ulang ? j.asli.ingatan?.tamu : j.data.tamu;
       if (j.data.tamu && !j.data.ulang) tambah.tamu = S.dataTamu(buku, tamu.seri, tamu.nama, j.data.kunciSeri);
@@ -110,6 +110,17 @@ const kerjakan = async j => {
     for (const a of q.adegan) { delete a.tulis; delete a.arah; delete a.tetap; } j.proyek = S.bersih(q); j.cek = cek; j.judul = j.proyek.judul; simpan(j); tambahPemain(j.proyek.tokoh, false, r); if (j.jenis === 'topik') { if (j.data.ulang) gantiEpisode(j, false); else catatKeBuku(j.proyek, j.id, r); }
   }
   cekHenti(j); const p = S.lengkapiTokoh(j.proyek), semua = p.adegan.flatMap(a => a.baris), suara = {}, atur = bacaLayanan();
+  for (const a of p.adegan) a.latar = S.latarLama(a); // antrean dari versi lama masih menyimpan kunci latar
+  // Latar dirancang dari naskah yang sudah jadi. Masalah kunci, jatah, atau jaringan menjeda antrean, bukan menghasilkan gambar yang salah.
+  const rancang = S.dataLatar(p);
+  if (rancang) {
+    if (bacaKunci() && !(j.jenis === 'naskah' && j.data.pakaiAi === false)) {
+      mulaiLangkah(j, 'latar');
+      try { const x = await aturCerita(S, rancang); hitung(x.permintaan); if (!S.pasangLatar(p, x.jawaban)) throw new Error('Rancangan latarnya tidak terbaca.'); }
+      catch (e) { if (['kunci', 'jatah', 'cepat', 'jaringan'].includes(e.kode)) throw e; j.catatan = (j.catatan ? j.catatan + ' ' : '') + 'AI gagal merancang latarnya, jadi dipakai latar bawaan atau polos.'; }
+    }
+    S.latarCadangan(p); simpan(j); cekHenti(j);
+  }
   // Naskah dari editor membawa pilihannya sendiri. Selain itu, termasuk seri, jadwal, dan minta ulang dari HP, mengikuti pilihan di komputer ini.
   if (j.jenis !== 'proyek' || j.dari || !p.layananSuara || !bacaKunci(p.layananSuara)) p.layananSuara = atur.layanan; if (p.layananSuara === 'eleven') p.modelEleven = atur.model; const eleven = p.layananSuara === 'eleven', namaLayanan = eleven ? 'ElevenLabs' : 'Google';
   let minta = S.semuaMinta(p); j.jumlah = Object.keys(minta).length;
@@ -129,7 +140,7 @@ const kerjakan = async j => {
     mulaiLangkah(j, 'video'); let { d } = siapkanFolder(p, {});
     try {
       j.info = 'Mencampur suara'; let klip = await campur(p, suara, path.join(d, 'suara.wav')); j.info = '';
-      if (teliti() && j.jenis === 'topik' && !(j.periksa || {}).gambar) { info('Melihat potongan gambarnya'); const x = await periksaGambar({ S, p, klip, hitung }); if (x.lewat) catatSalah('periksa gambar', x.lewat); j.periksa = Object.assign({}, j.periksa, { gambar: x.ubah ? 'diganti' : x.lewat ? 'lewat' : 'baik', diganti: x.ubah }); if (x.ubah) { j.proyek = S.bersih(p); klip = await campur(p, suara, path.join(d, 'suara.wav')); } info(''); simpan(j); cekHenti(j); }
+      if (teliti() && (j.jenis === 'topik' || j.jenis === 'proyek') && !(j.periksa || {}).gambar) { info('Melihat potongan gambarnya'); const x = await periksaGambar({ S, p, klip, hitung }); if (x.lewat) catatSalah('periksa gambar', x.lewat); j.periksa = Object.assign({}, j.periksa, { gambar: x.ubah ? 'diganti' : x.lewat ? 'lewat' : 'baik', diganti: x.ubah }); if (x.ubah) { j.proyek = S.bersih(p); klip = await campur(p, suara, path.join(d, 'suara.wav')); } info(''); simpan(j); cekHenti(j); }
       const f2 = siapkanFolder(p, klip); fs.renameSync(path.join(d, 'suara.wav'), path.join(f2.d, 'suara.wav'));
       try { cekHenti(j); const jadi = path.join(f2.d, 'film.mp4'), h = render(f2.d, jadi, j.mutu, v => j.maju = v); j.pr = () => h.pr && h.pr.kill(); try { await h.janji; } catch (e) { cekHenti(j); throw e; } finally { delete j.pr; } cekHenti(j); const rusak = await cekVideo(jadi, f2.al.dur); if (rusak) { catatSalah('periksa video', rusak); if (!j.ulangVideo) { j.ulangVideo = true; simpan(j); throw Object.assign(new Error('Video yang jadi rusak: ' + rusak + '.'), { kode: 'ulang' }); } throw new Error('Videonya rusak dua kali: ' + rusak + '. Buka Periksa dimotion di tab Setelan, lalu kirim laporannya.'); } const nama = namaBebas(p.judul, dirHasil); pindah(jadi, path.join(dirHasil, nama)); tinjauVideo(nama, null, r); j.hasil = { nama, klip, detik: Math.round(f2.al.dur), mainan: !Object.keys(suara).length }; simpan(j); }
       finally { fs.rmSync(f2.d, { recursive: true, force: true }); }
@@ -172,11 +183,14 @@ export const tambahAntrean = (m, r = UMUM) => {
     const j = { id: crypto.randomBytes(6).toString('hex'), ruang: r, urut: ++no, dibuat: new Date().toISOString(), keadaan: 'menunggu', langkah: '', maju: 0, mutu: ['draft', 'standard', 'high'].includes(m.mutu) ? m.mutu : 'standard', mainan: m.bersuara === false, teliti: m.teliti !== false, jadwal: /^\d{4}-\d\d-\d\d$/.test(m.jadwal) ? m.jadwal : '', dasar, cek: [] };
     if (x.proyek) { j.jenis = 'proyek'; j.data = {}; j.proyek = S.bersih(x.proyek); j.judul = j.proyek.judul; j.cek = (Array.isArray(x.cek) ? x.cek : []).slice(0, 8).map(y => t(y, 160)); if (!j.proyek.adegan.some(a => a.baris.length)) continue; }
     else if (x.naskah) { j.jenis = 'naskah'; j.data = { naskah: t(x.naskah, 12000), pakaiAi: x.pakaiAi !== false }; j.judul = t(x.naskah.trim().split('\n')[0], 80); if (!j.data.naskah.trim()) continue; }
-    else { j.jenis = 'topik'; j.data = { ide: t(x.ide, 6000).trim(), panjang: d(S.PANJANG, m.panjang), nada: d(S.NADA_CERITA, m.nada), ajakan: d(S.AJAKAN, m.ajakan) || 'tanpa', akhir: d(S.AKHIR, m.akhir) || 'bersambung', bentuk: x.sumber ? 'fakta' : d(S.BENTUK, m.bentuk) || S.bentukTopik(String(x.ide || ''), null) }; if (x.sumber) { const s = S.rapiSumber(x.sumber); if (s) j.data.sumber = Object.assign(s, { isi: t(x.sumber.isi, 9500) }); } j.judul = t(j.data.ide, 80);
+    else { j.jenis = 'topik'; j.data = { ide: t(x.ide, 6000).trim(), panjang: d(S.PANJANG, m.panjang), nada: d(S.NADA_CERITA, m.nada), ajakan: d(S.AJAKAN, m.ajakan) || 'tanpa', akhir: d(S.AKHIR, x.akhir || m.akhir) || 'bersambung', bentuk: x.sumber ? 'fakta' : d(S.BENTUK, m.bentuk) || S.bentukTopik(String(x.ide || ''), null) }; if (x.totalEpisode > 1) j.data.totalEpisode = Math.min(20, x.totalEpisode | 0); if (x.sumber) { const s = S.rapiSumber(x.sumber); if (s) j.data.sumber = Object.assign(s, { isi: t(x.sumber.isi, 9500) }); } j.judul = t(j.data.ide, 80);
       if (x.seri) { const buku = bacaBuku(r); if (typeof x.seri !== 'string' || !Object.hasOwn(buku.seri, x.seri)) continue; const s = buku.seri[x.seri]; j.data.kunciSeri = x.seri;
         if (x.tamu) { const t = S.dataTamu(buku, x.tamu.seri, x.tamu.nama, x.seri); if (t) j.data.tamu = { seri: t.seri, nama: t.nama }; else if (typeof x.tamu.nama === 'string') j.catatan = x.tamu.nama.slice(0, 28) + ' tidak jadi muncul di episode ini.'; }
         j.data.bentuk = 'cerita'; if (x.tamat) j.data.akhir = 'tamat'; else j.data.akhir = 'bersambung'; j.judul = s.nama + ', episode berikutnya'; }
-      else if (x.lanjut) { j.data.lanjutTerakhir = true; j.data.bentuk = 'cerita'; j.data.akhir = 'bersambung'; j.judul = 'Episode berikutnya'; } else if (x.sendiri) { j.data.sendiri = true; j.data.bentuk = 'cerita'; j.judul = 'Cerita baru'; } else if (!j.data.ide) continue; }
+      else if (x.lanjut) { j.data.lanjutTerakhir = true; j.data.bentuk = 'cerita'; j.data.akhir = x.tamat ? 'tamat' : 'bersambung'; if (x.serangkai && ids[0]) j.data.induk = ids[0]; j.judul = x.totalEpisode > 1 && x.episode ? (t(x.ide, 55) || 'Cerita baru') + ' (Ep ' + x.episode + '/' + j.data.totalEpisode + ')' : 'Episode berikutnya'; }
+      else if (x.sendiri) { j.data.sendiri = true; j.data.bentuk = 'cerita'; if (j.data.totalEpisode > 1) j.judul = 'Cerita baru (Ep 1/' + j.data.totalEpisode + ')'; else j.judul = 'Cerita baru'; }
+      else if (!j.data.ide) continue;
+      else if (j.data.totalEpisode > 1) j.judul = t(x.ide, 55) + ' (Ep 1/' + j.data.totalEpisode + ')'; }
     kerja.set(j.id, j); simpan(j); ids.push(j.id);
   }
   jalankan(); return ids;

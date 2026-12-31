@@ -13,7 +13,7 @@
   // Clipboard yang baru tidak tersedia di alamat http, jadi dipakai cara lama.
   const salin = t => { const x = b('textarea', { readonly: true }); x.value = t; x.style.position = 'fixed'; x.style.top = '0'; x.style.opacity = '0'; document.body.append(x); x.focus(); x.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } x.remove(); return ok; };
   let data = null, putus = false, kini = { putar: '', ulang: '', caption: '' }, draf = {}, penuh = {}, kartu = new Map(), t = 0, lepas = false;
-  const LANGKAH = { naskah: 'AI sedang menulis naskahnya', video: 'Videonya sedang digambar', sampul: 'Hampir selesai', suara: 'Suaranya sedang dibuat' };
+  const LANGKAH = { naskah: 'AI sedang menulis naskahnya', latar: 'Merancang latar', video: 'Videonya sedang digambar', sampul: 'Hampir selesai', suara: 'Suaranya sedang dibuat' };
   const kirim = async (u, badan, pesan, tombol) => { if (tombol) tombol.disabled = true; try { const j = await minta(u, badan); if (pesan) kabar(pesan, 5000); return j; } catch (e) { if (e.lepas) return hubungkan(); kabar(e.message, 6000); if (tombol) tombol.disabled = false; return null; } };
   const lakukan = async (u, badan, pesan, tombol) => { const j = await kirim(u, badan, pesan, tombol); if (j) { data = j; putus = false; gambar(); } return !!j; };
   const ganti = o => { Object.assign(kini, o); gambar(); };
