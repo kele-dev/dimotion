@@ -4,6 +4,7 @@ Nomor versi ditahan di 0.1.x selama dimotion masih tahap awal.
 
 ## Belum dirilis
 
+- Saat melanjutkan seri, kamu bisa mengundang satu tokoh tamu dari seri lain. Kamu bisa menyunting, menyimpan, atau menolak catatan untuk seri asalnya.
 - Kunci API, pilihan layanan suara, tokoh tersimpan, dan Periksa dimotion kini ada di tab Setelan. Kalau diminta memasang kunci, setelah menyimpannya kamu bisa menekan tombol untuk kembali ke tab sebelumnya.
 - Musik latar lokal mengikuti suasana tiap adegan dan mengecil saat tokoh berbicara.
 - Kamu bisa mengunggah musik sendiri dalam format MP3 atau WAV ke pustaka di komputer ini.

@@ -44,6 +44,13 @@ Otomatis penuh
 - Daftar serinya ada di Mulai > Ide. Di sana ada juga Buat episode terakhir untuk menamatkannya.
 - Hasilnya belum dibaca siapa pun. Tonton dulu sebelum diunggah.
 
+Tokoh tamu
+- Di Mulai > Otomatis penuh, lanjutkan sebuah seri lalu pilih satu tokoh dari seri lain.
+  Kalau membuat beberapa video sekaligus, tamu hanya datang di episode pertama.
+- Di Antrean, tekan Baca catatannya, atau buka Mulai > Ide > Serimu dan cari seri asal tamu.
+  Ubah catatannya bila perlu, satu kalimat per baris. Hanya catatan yang kamu simpan yang
+  diingat di seri asalnya. Tekan Jangan simpan untuk menolaknya.
+
 Jadwal harian
 - Mati sampai kamu menyalakannya di Mulai > Jadwal harian. Pilih jamnya, lalu tekan Nyalakan.
 - Videonya mulai dikerjakan sebelum jam itu, supaya sudah jadi pada waktunya.

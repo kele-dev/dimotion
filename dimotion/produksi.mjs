@@ -32,8 +32,30 @@ const ingatEleven = (tokoh, nama) => { const k = bacaPemain(); let ada = false; 
 // ---------- buku cerita: yang sudah dibuat, dan keadaan tiap seri ----------
 export const bacaBuku = () => { const S = muatMesin(); try { return S.rapiBuku(baca(BUKU())); } catch { return S.rapiBuku(null); } };
 // Buku yang gagal ditulis tidak boleh menggagalkan videonya.
-const ubahBuku = f => { try { const b = bacaBuku(); f(b, muatMesin()); tulis(BUKU(), b); } catch (e) { catatSalah('buku cerita', e.message); } };
+const ubahBuku = f => { try { const b = bacaBuku(); const hasil = f(b, muatMesin()); if (hasil !== false) tulis(BUKU(), b); return hasil; } catch (e) { catatSalah('buku cerita', e.message); } };
+export const putusTamu = d => { const hasil = ubahBuku((b, S) => S.putusTamu(b, d)); if (hasil === undefined) throw new Error('Catatan tamu belum tersimpan.'); return hasil; };
 export const catatKeBuku = (p, id) => ubahBuku((b, S) => S.catatBuku(b, S.bersih(p), id));
+const gantiEpisode = (j, pulihkan) => {
+  const ok = ubahBuku((b, S) => {
+    const p = S.bersih(pulihkan ? j.asli : j.proyek), k = p.seri.toLowerCase(), seri = b.seri[k], tamu = j.asli.ingatan?.tamu, asal = tamu?.seri;
+    if (!pulihkan && tamu) {
+      // Ekspor dari editor dan ulang suara mengganti id catatannya, jadi cari juga lewat episodenya.
+      const x = b.seri[asal]?.tamu?.find(y => y.id === j.dari || y.episode === (p.episode || 1) && y.seri.toLowerCase() === k && y.nama.toLowerCase() === tamu.nama.toLowerCase());
+      if (x) x.id = j.dari;
+      if (x && !j.asliTamu) { j.asliTamu = { asal, nama: x.nama, keadaan: x.keadaan, catatan: x.catatan }; simpan(j); }
+    }
+    S.cabutBuku(b, pulihkan ? j.id : j.dari);
+    S.catatBuku(b, p, pulihkan ? j.dari : j.id);
+    // Mencabut episode satu-satunya ikut menghapus catatan dari seri lain.
+    if (seri?.tamu && b.seri[k]) b.seri[k].tamu = seri.tamu;
+    if (pulihkan && j.asliTamu) {
+      const t = j.asliTamu, x = b.seri[t.asal]?.tamu?.find(y => y.id === j.dari && y.nama === t.nama);
+      if (x) { x.keadaan = t.keadaan; x.catatan = t.catatan; }
+    }
+    return true;
+  });
+  if (!ok && pulihkan) throw new Error('Penggantian episode belum tersimpan di buku cerita.');
+};
 export const catatTayang = (kunci, n) => { let ada = false; const S = muatMesin(), v = typeof n === 'string' ? S.bacaTayang(n) : n; if (Number.isNaN(v)) throw new Error('Angkanya tidak terbaca. Contohnya 12.345 atau 12 rb.'); ubahBuku((b, S) => { ada = S.isiTayang(b, kunci, v); }); return ada; }; // jumlah tayangan diisi tangan dari Instagram
 export const lupakanSeri = k => ubahBuku(b => { delete b.seri[k]; }); // ceritanya tetap diingat, supaya tidak dibuat dua kali
 
@@ -65,15 +87,24 @@ const kerjakan = async j => {
     if (j.jenis === 'topik') {
       const buku = bacaBuku(); if (j.data.lanjutTerakhir && !j.data.kunciSeri && !j.data.sendiri) { const x = S.seriBuku(buku).find(y => !y.selesai); if (x) j.data.kunciSeri = x.kunci; else j.data.sendiri = true; }
       const tambah = j.data.ulang ? S.dataUlang(buku, j.asli, j.data.catatan) : j.data.kunciSeri ? S.dataLanjut(buku, j.data.kunciSeri) : j.data.sendiri ? S.dataSendiri(buku) : {}; if (!tambah) throw new Error('Serinya sudah tidak ada di daftar.');
-      const kecil = (j.data.ide || '').toLowerCase(), pemeran = tambah.lanjut || tambah.ulang ? Object.fromEntries((tambah.ulang ? j.asli : buku.seri[j.data.kunciSeri]).tokoh.map(c => [c.name.toLowerCase(), S.salinPemain(c)])) : {}; for (const n in pemeran) if (pemain[n]) pemeran[n] = pemain[n]; Object.assign(pemain, pemeran);
+      const tamu = j.data.ulang ? j.asli.ingatan?.tamu : j.data.tamu;
+      if (j.data.tamu && !j.data.ulang) tambah.tamu = S.dataTamu(buku, tamu.seri, tamu.nama, j.data.kunciSeri);
+      const kecil = (j.data.ide || '').toLowerCase(), pemeran = tambah.lanjut || tambah.ulang ? Object.fromEntries((tambah.ulang ? j.asli : buku.seri[j.data.kunciSeri]).tokoh.map(c => [c.name.toLowerCase(), S.salinPemain(c)])) : {};
+      if (tambah.tamu) { const t = tambah.tamu, c = buku.seri[t.seri].tokoh.find(x => x.name === t.nama); pemeran[t.nama.toLowerCase()] = S.salinPemain(c); }
+      for (const n in pemeran) if (pemain[n]) pemeran[n] = pemain[n]; Object.assign(pemain, pemeran);
       const data = Object.assign({}, j.data, tambah, { mode: 'ide', ide: [tambah.ide, j.data.ide].filter(Boolean).join('\n'), hindari: hookTerakhir(), adegan: [], tetap: S.tokohTetap(Object.values(pemain).filter(c => pemeran[c.name.toLowerCase()] || kecil.includes(c.name.toLowerCase()))) });
+      if (!tambah.tamu) delete data.tamu;
       const h = await S.tulisAi({ data, dasar, pemain, buku, tanya: async d => { const x = await aturCerita(S, d); hitung(x.permintaan); return x.jawaban; }, batal: () => j.henti, nilai: teliti() && (async m => { info('AI lain membaca ulang naskahnya'); return tanyaNilai(S, m, hitung); }) }); q = h.q; cek = S.cekFakta(h.j); info(''); if (h.nilai) { j.periksa = { naskah: h.nilai.lewat ? 'lewat' : h.nilai.diperbaiki ? 'diperbaiki' : 'baik', nilai: h.nilai.rata || 0 }; if (h.nilai.lewat) catatSalah('periksa naskah', h.nilai.lewat); if (h.nilai.aman === false && !h.nilai.diperbaiki) cek.push('Menurut AI pemeriksa, ada bagian yang bisa menyinggung. ' + h.nilai.saran.slice(0, 120)); }
+      if (tamu && (!data.tamu || !q.adegan.some(a => S.hadir(a).some(n => n.toLowerCase() === tamu.nama.toLowerCase())))) {
+        if (q.ingatan) delete q.ingatan.tamu;
+        j.catatan = tamu.nama + ' tidak jadi muncul di episode ini.';
+      }
     } else {
       const h = S.siapkanNaskah(dasar, j.data.naskah, pemain); if (!h.jml) throw new Error('Tidak ada dialog yang terbaca di naskahnya.'); q = h.p;
       if (j.data.pakaiAi !== false && bacaKunci()) try { const b = JSON.parse(JSON.stringify(q)); if (S.pakaiJawaban(b, (await aturCerita(S, S.dataAtur(q)).then(x => { hitung(x.permintaan); return x.jawaban; })), 'naskah', pemain)) q = b; } catch (e) { if (['kunci', 'jatah', 'cepat', 'jaringan'].includes(e.kode)) throw e; j.catatan = 'Tokoh dan emosinya ditebak dimotion, karena jawaban AI tidak terbaca.'; }
     }
     if (Object.hasOwn(S.MUSIK, j.dasar.musik)) { q.musik = j.dasar.musik; S.tandai(q, 'musik', 't'); }
-    for (const a of q.adegan) { delete a.tulis; delete a.arah; delete a.tetap; } j.proyek = S.bersih(q); j.cek = cek; j.judul = j.proyek.judul; simpan(j); tambahPemain(j.proyek.tokoh); if (j.jenis === 'topik') { if (j.data.ulang) ubahBuku(b => S.cabutBuku(b, j.dari)); catatKeBuku(j.proyek, j.id); }
+    for (const a of q.adegan) { delete a.tulis; delete a.arah; delete a.tetap; } j.proyek = S.bersih(q); j.cek = cek; j.judul = j.proyek.judul; simpan(j); tambahPemain(j.proyek.tokoh); if (j.jenis === 'topik') { if (j.data.ulang) gantiEpisode(j, false); else catatKeBuku(j.proyek, j.id); }
   }
   cekHenti(j); const p = S.lengkapiTokoh(j.proyek), semua = p.adegan.flatMap(a => a.baris), suara = {}, atur = bacaLayanan();
   // Naskah dari editor membawa pilihannya sendiri. Selain itu, termasuk seri, jadwal, dan minta ulang dari HP, mengikuti pilihan di komputer ini.
@@ -85,7 +116,7 @@ const kerjakan = async j => {
     try {
       if (eleven) { info('Memilih suara tokohnya'); await pasang(); minta = S.semuaMinta(p); info(''); } let h, sudah = 0;
       for (let coba = 0; ; coba++) try { h = await buatSuara({ S, baris: daftar(), cara: p.caraSuara || 'hemat', sejak: j.sejak, batal: () => j.henti, kabari: k => { j.jadi = Object.keys(k.jadi).length; j.maju = j.jadi / Math.max(1, j.jumlah); j.info = k.tunggu ? `${namaLayanan} meminta jeda ${k.tunggu} detik` : ''; sudah = k.huruf || 0; } }); break; }
-      catch (e) { if (sudah) { hitung(0, sudah); sudah = 0; } if (!eleven || coba > 2 || !e.idSuara || !['suara-hilang', 'paket'].includes(e.kode) || e.kode === 'paket' && (await isiEleven().catch(() => ({ gratis: true }))).gratis) throw e; const n = await pasang([e.idSuara]); if (!n.length) throw e; const bicara = n.filter(x => semua.some(b => b.siapa.toLowerCase() === x.toLowerCase())); if (bicara.length) j.catatan = `Suara ElevenLabs untuk ${bicara.join(' dan ')} sudah tidak bisa dipakai, jadi diganti dengan suara lain.`; } // suara yang dihapus dari Voice Library
+      catch (e) { if (sudah) { hitung(0, sudah); sudah = 0; } if (!eleven || coba > 2 || !e.idSuara || !['suara-hilang', 'paket'].includes(e.kode) || e.kode === 'paket' && (await isiEleven().catch(() => ({ gratis: true }))).gratis) throw e; const n = await pasang([e.idSuara]); if (!n.length) throw e; const bicara = n.filter(x => semua.some(b => b.siapa.toLowerCase() === x.toLowerCase())); if (bicara.length) j.catatan = (j.catatan ? j.catatan + ' ' : '') + `Suara ElevenLabs untuk ${bicara.join(' dan ')} sudah tidak bisa dipakai, jadi diganti dengan suara lain.`; } // suara yang dihapus dari Voice Library
       for (const id in h.jadi) suara[id] = berkasSuara(h.jadi[id]); if (eleven) hitung(0, h.huruf); else hitung(h.permintaan);
       if (teliti() && !(j.periksa || {}).suara) { info('Mendengarkan lagi suaranya'); const x = await periksaSuara({ S, baris: daftar(), suara, batal: () => j.henti, hitung }); info(''); if (x.lewat) catatSalah('periksa suara', x.lewat); j.periksa = Object.assign({}, j.periksa, { suara: x.ulang ? 'diulang' : x.dengar ? 'baik' : 'lewat', diulang: x.ulang }); simpan(j); }
     } catch (e) { if (e.kode === 'batal') throw new Henti('dihentikan'); if (['jatah', 'paket', 'izin-eleven', 'kunci'].includes(e.kode)) e.suara = true; throw e; }
@@ -137,7 +168,9 @@ export const tambahAntrean = m => {
     if (x.proyek) { j.jenis = 'proyek'; j.data = {}; j.proyek = S.bersih(x.proyek); j.judul = j.proyek.judul; j.cek = (Array.isArray(x.cek) ? x.cek : []).slice(0, 8).map(y => t(y, 160)); if (!j.proyek.adegan.some(a => a.baris.length)) continue; }
     else if (x.naskah) { j.jenis = 'naskah'; j.data = { naskah: t(x.naskah, 12000), pakaiAi: x.pakaiAi !== false }; j.judul = t(x.naskah.trim().split('\n')[0], 80); if (!j.data.naskah.trim()) continue; }
     else { j.jenis = 'topik'; j.data = { ide: t(x.ide, 6000).trim(), panjang: d(S.PANJANG, m.panjang), nada: d(S.NADA_CERITA, m.nada), ajakan: d(S.AJAKAN, m.ajakan) || 'tanpa', akhir: d(S.AKHIR, m.akhir) || 'bersambung', bentuk: x.sumber ? 'fakta' : d(S.BENTUK, m.bentuk) || S.bentukTopik(String(x.ide || ''), null) }; if (x.sumber) { const s = S.rapiSumber(x.sumber); if (s) j.data.sumber = Object.assign(s, { isi: t(x.sumber.isi, 9500) }); } j.judul = t(j.data.ide, 80);
-      if (x.seri) { const s = bacaBuku().seri[String(x.seri)]; if (!s) continue; j.data.kunciSeri = String(x.seri); j.data.bentuk = 'cerita'; if (x.tamat) j.data.akhir = 'tamat'; else j.data.akhir = 'bersambung'; j.judul = s.nama + ', episode berikutnya'; }
+      if (x.seri) { const buku = bacaBuku(); if (typeof x.seri !== 'string' || !Object.hasOwn(buku.seri, x.seri)) continue; const s = buku.seri[x.seri]; j.data.kunciSeri = x.seri;
+        if (x.tamu) { const t = S.dataTamu(buku, x.tamu.seri, x.tamu.nama, x.seri); if (t) j.data.tamu = { seri: t.seri, nama: t.nama }; else if (typeof x.tamu.nama === 'string') j.catatan = x.tamu.nama.slice(0, 28) + ' tidak jadi muncul di episode ini.'; }
+        j.data.bentuk = 'cerita'; if (x.tamat) j.data.akhir = 'tamat'; else j.data.akhir = 'bersambung'; j.judul = s.nama + ', episode berikutnya'; }
       else if (x.lanjut) { j.data.lanjutTerakhir = true; j.data.bentuk = 'cerita'; j.data.akhir = 'bersambung'; j.judul = 'Episode berikutnya'; } else if (x.sendiri) { j.data.sendiri = true; j.data.bentuk = 'cerita'; j.judul = 'Cerita baru'; } else if (!j.data.ide) continue; }
     kerja.set(j.id, j); simpan(j); ids.push(j.id);
   }
@@ -153,7 +186,7 @@ export const perintahAntrean = (id, apa, hp) => {
   if (hp && apa === 'lanjut') { // dari HP: jeda karena jatah tidak dilewati, dan jumlah percobaannya dibatasi
     if (j.keadaan !== 'gagal') return false; if ((j.cobaHp || 0) >= BATAS_ULANG.coba) throw new Error('Sudah dicoba lagi 2 kali. Buka dimotion di laptop untuk melihat masalahnya.'); j.cobaHp = (j.cobaHp || 0) + 1; j.keadaan = 'menunggu'; j.salah = null; simpan(j); jalankan(); return true; }
   if ((apa === 'lanjut' || apa === 'mainan') && j.keadaan !== 'jalan' && j.keadaan !== 'selesai') { if (apa === 'mainan') j.mainan = true; j.keadaan = 'menunggu'; j.salah = null; simpan(j); if (jeda) setJeda(null); jalankan(); }
-  if (apa === 'hapus' && j.keadaan !== 'jalan') { if (j.proyek && !j.hasil) { ubahBuku((b, S) => S.cabutBuku(b, id)); if (j.asli) catatKeBuku(j.asli, j.dari); } kerja.delete(id); fs.rmSync(path.join(FOLDER(), id + '.json'), { force: true }); if (jeda && jeda.id === id) setJeda(null); jalankan(); } // videonya tetap ada di folder hasil
+  if (apa === 'hapus' && j.keadaan !== 'jalan') { if (j.proyek && !j.hasil) { if (j.asli) gantiEpisode(j, true); else ubahBuku((b, S) => S.cabutBuku(b, id)); } kerja.delete(id); fs.rmSync(path.join(FOLDER(), id + '.json'), { force: true }); if (jeda && jeda.id === id) setJeda(null); jalankan(); } // videonya tetap ada di folder hasil
   return true;
 };
 export const sedangBersuara = () => !!(kini && kini.langkah === 'suara');
