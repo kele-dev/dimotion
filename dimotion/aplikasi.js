@@ -8,6 +8,8 @@
   const jamnya = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   const kini = { tab: 'mulai', tempel: '', cara: null, ide: '', panjang: 'd50', nada: '', ajakan: 'tanpa', bentuk: '', akhir: 'bersambung', jenisIde: 'tetangga', geserIde: 0, topik: '', mutuAntre: 'standard', catatan: '', versi: [], ke: 0, masalah: null, sudahCek: 0, buka: new Set(), baris: null, t: 1.2, putar: false, sampai: null, kotor: true };
   let p, al, rekaman = {}, campuran = null, ac = null, sumber = null, mulaiAc = 0, mulaiT = 0, server = null, unduhan = null, sampel = null, hasil = null, sibuk = null, rekam = null, minta = {}, kerjaSuara = null, kerjaOto = null, pemain = {}, antre = null, ponsel = null, kodeHp = null, cekan = null, berita = null, buku = S.rapiBuku(null), jadwal = null, eleven = null; // eleven: daftar suara dan sisa jatah ElevenLabs, atau { salah, kode }
+  const ruangState = { aktif: 'umum', aktifProyek: '', kotor: false, daftar: [{ id: 'umum', nama: 'Umum', folder: '', aktifProyek: '', proyek: [] }], memuat: false, salah: '', form: null, yakinRuang: '', yakinProyek: '' };
+  const kepala = ekstra => Object.assign({ 'x-studio': '1', 'x-ruang': ruangState.aktif || 'umum' }, ekstra || {});
   const simpananSuara = new Map(), mundur = [], majuLagi = [];
 
   const kabar = (s, lama) => { const k = $('#kabar'); k.textContent = s; k.classList.add('ada'); clearTimeout(kabar.t); kabar.t = setTimeout(() => k.classList.remove('ada'), lama || 3600); };
@@ -40,20 +42,32 @@
     el.classList.toggle('mainan', jumlahMainan > 0);
   };
   const kurang = () => { const o = pakai(); return semuaBaris().filter(b => minta[b.id] && !o[b.id]); };
-  const simpanRekaman = (id, asli) => { if (!gudang) return; try { const s = gudang.transaction('suara', 'readwrite').objectStore('suara'); asli ? s.put(asli, id) : s.delete(id); } catch (e) { } };
+  const kunciRek = id => (ruangState.aktif || 'umum') + ':' + (ruangState.aktifProyek || 'aktif') + ':' + id;
+  const simpanRekaman = (id, asli) => { if (!gudang) return; try { const s = gudang.transaction('suara', 'readwrite').objectStore('suara'), k = kunciRek(id); if (asli) s.put(asli, k); else { s.delete(k); if (ruangState.aktif === 'umum') s.delete(id); } } catch (e) { } };
+  const muatRekaman = async () => {
+    rekaman = {};
+    if (!gudang) return;
+    try {
+      const s = gudang.transaction('suara').objectStore('suara');
+      await Promise.all(semuaBaris().map(b => new Promise(ok => {
+        const ambil = k => { const r = s.get(k); r.onsuccess = () => { if (r.result) { r.result.x ? siapkan(b.id, r.result.x, r.result.api) : siapkan(b.id, r.result); ok(); } else if (k !== b.id && ruangState.aktif === 'umum') ambil(b.id); else ok(); }; r.onerror = ok; };
+        ambil(kunciRek(b.id));
+      })));
+    } catch (e) { }
+  };
   const siapkan = (id, asli, api) => { const b = semuaBaris().find(x => x.id === id), c = b && S.tokoh(p, b.siapa); rekaman[id] = Object.assign({ asli, api: api || '' }, S.siapkanRekaman(asli, c ? c.nadaRekam || 1 : 1)); };
   const semuaBaris = () => p.adegan.flatMap(a => a.baris);
 
   // Pemain simpanan: rupa dan suara tiap tokoh diingat menurut namanya, lalu dipakai lagi di video berikutnya.
   const PEMAIN = 'dimotion-pemain';
-  const simpanLokal = () => { try { localStorage.setItem(KUNCI, JSON.stringify(p)); localStorage.setItem(PEMAIN, JSON.stringify(pemain)); } catch (e) { } };
+  const simpanLokal = () => { try { if (ruangState.aktif === 'umum') { localStorage.setItem(KUNCI, JSON.stringify(p)); localStorage.setItem(PEMAIN, JSON.stringify(pemain)); } else if (!server) simpanRuangLokal(); } catch (e) { } };
   const ingat = c => { if (c && c.name && !/^Tokoh \d+$/.test(c.name)) { const n = c.name.toLowerCase(); delete pemain[n]; pemain[n] = S.salinPemain(c); const k = Object.keys(pemain); if (k.length > 200) delete pemain[k[0]]; } };
   const bacaPemain = () => { try { const q = JSON.parse(localStorage.getItem(PEMAIN)); if (!q) return null; const o = {}; for (const c of bersih({ tokoh: Object.values(q), adegan: [] }).tokoh.concat(Object.values(q).length > 40 ? bersih({ tokoh: Object.values(q).slice(40, 80), adegan: [] }).tokoh : [])) o[c.name.toLowerCase()] = c; return o; } catch (e) { return null; } };
   // Buku cerita: yang sudah pernah dibuat, dan keadaan tiap seri. Di laptop disimpan server, di web di peramban ini.
-  const BUKU = 'dimotion-buku', muatBuku = async () => { try { buku = S.rapiBuku(server ? await kirimKe('api/buku') : JSON.parse(localStorage.getItem(BUKU))); } catch (e) { } };
-  const catatWeb = q => { if (server) return; S.catatBuku(buku, q); try { localStorage.setItem(BUKU, JSON.stringify(buku)); } catch (e) { } };
+  const BUKU = 'dimotion-buku', muatBuku = async () => { try { buku = S.rapiBuku(server ? await kirimKe('api/buku') : ruangAktifLokal().buku); } catch (e) { } };
+  const catatWeb = q => { if (server) return; S.catatBuku(buku, q); try { const r = ruangAktifLokal(); r.buku = buku; if (ruangState.aktif === 'umum') localStorage.setItem(BUKU, JSON.stringify(buku)); simpanRuangLokal(); } catch (e) { } };
   const seriJalan = () => S.seriBuku(buku).filter(x => !x.selesai);
-  const catat = () => { const s = JSON.stringify({ p, pemain }); if (mundur[mundur.length - 1] !== s) { mundur.push(s); if (mundur.length > 60) mundur.shift(); majuLagi.length = 0; } $('#urung').disabled = mundur.length < 2; $('#ulang').disabled = !majuLagi.length; simpanLokal(); };
+  const catat = () => { const s = JSON.stringify({ p, pemain }); if (mundur[mundur.length - 1] !== s) { mundur.push(s); if (mundur.length > 60) mundur.shift(); majuLagi.length = 0; ruangState.kotor = true; } $('#urung').disabled = mundur.length < 2; $('#ulang').disabled = !majuLagi.length; simpanLokal(); if (ruangState.kotor) { clearTimeout(simpanProyekAktif.t); simpanProyekAktif.t = setTimeout(() => { simpanProyekAktif(true).catch(() => { }); }, 500); } };
   const susunDiam = () => { const s = JSON.stringify(p); susun(); if (s !== JSON.stringify(p) && mundur.length) { mundur[mundur.length - 1] = JSON.stringify({ p, pemain }); simpanLokal(); } }; // layanan dan suara yang dipilihkan saat halaman dibuka bukan ubahan yang perlu diurungkan
   const ubah = (gambarUlang) => { kini.kotor = true; if (kini.putar) henti(); susun(); $('#judul').value !== p.judul && ($('#judul').value = p.judul); clearTimeout(ubah.t); ubah.t = setTimeout(catat, 350); if (gambarUlang) panel(); lukis(); };
   const pulihkan = (dari, ke) => { ke.push(dari.pop()); const s = (dari === mundur ? mundur : ke)[(dari === mundur ? mundur : ke).length - 1]; ({ p, pemain } = JSON.parse(s)); kini.kotor = true; henti(); susun(); simpanLokal(); $('#judul').value = p.judul; $('#urung').disabled = mundur.length < 2; $('#ulang').disabled = !majuLagi.length; panel(); lukis(); };
@@ -69,7 +83,7 @@
       if (!id) laguAktif = null;
       else if (laguAktif?.id !== id) {
         if (!server) throw new Error('Buka proyek di laptop pemilik musik atau pilih musik lokal di Edit > Suara.');
-        const r = await fetch('api/musik/' + id, { headers: { 'x-studio': '1' } });
+        const r = await fetch('api/musik/' + id, { headers: kepala() });
         if (!r.ok) throw new Error('Musik tidak ditemukan. Pilih atau unggah ulang di Edit > Suara.');
         const pcm = new Int16Array(await r.arrayBuffer());
         if (al !== awal) throw new Error('Proyek berubah. Coba lagi.');
@@ -193,13 +207,13 @@
   const telitiHtml = () => server && server.kunci ? `<label class="cek"><input type="checkbox" data-pilih="teliti" ${kini.teliti !== false ? 'checked' : ''}>Periksa dan perbaiki sendiri hasilnya</label>` : '';
   const sibukMulai = () => kerjaOto || kerjaSuara ? 'disabled' : '';
   const sumberHtml = x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.media)}</a>${x.tanggal ? ', ' + esc(x.tanggal) : ''}`;
-  const tulisHtml = () => `${kini.sumber ? `<div class="ingat"><b>Dari berita: ${esc(kini.sumber.judul)}</b><p>${[kini.sumber].concat(kini.sumber.lain || []).map(sumberHtml).join('; ')}</p><div class="jajar"><button class="kecil" data-aksi="lepasBerita">Lepas beritanya</button></div></div>` : ''}<label>Idenya<textarea id="ide" rows="3" maxlength="6000" placeholder="Misalnya: rantang tetangga hilang. Kosongkan kalau mau dimotion yang mencari idenya">${esc(kini.ide)}</textarea></label>
+  const tulisHtml = () => `${kini.sumber ? `<div class="ingat"><b>Dari berita: ${esc(kini.sumber.judul)}</b><p>${[kini.sumber].concat(kini.sumber.lain || []).map(sumberHtml).join('; ')}</p><div class="jajar"><button class="kecil" data-aksi="lepasBerita">Lepas beritanya</button></div></div>` : ''}<label>Idenya<textarea id="ide" rows="3" maxlength="6000" placeholder="Kosongkan kalau cukup pilih Genre saja, biar AI tentukan tokoh, kejadian, dan konfliknya">${esc(kini.ide)}</textarea></label>
       ${kini.sumber ? '' : `<div class="jajar"><button class="kecil" data-aksi="ideAcak">Pilihkan ide</button></div>`}${pilihanTulis()}
       <div class="jajar"><button class="utama" data-aksi="tulis" ${sibukMulai()}>Tulis naskah</button><button data-aksi="langsungMp4" ${sibukMulai()}>Langsung jadi MP4</button>${kini.versi.length ? '' : batalHtml()}</div>${kini.versi.length ? '' : kerjaHtml()}
       ${server && !server.kunci ? '<button class="kecil" data-aksi="keKunci" data-k="gemini">Pasang kunci Gemini</button>' : ''}
       <p class="redup">${server && server.kunci ? 'Idenya dikirim ke Google (Gemini) dalam satu permintaan. ' : ''}Tulis naskah menampilkannya dulu untuk kamu baca. Langsung jadi MP4 mengerjakan semuanya sampai selesai.</p>`;
   const bentukKini = () => kini.sumber ? 'fakta' : kini.bentuk || S.bentukTopik(kini.ide);
-  const pilihanTulis = lain => `<div class="kisi">${kini.sumber && !lain ? '' : pilihBiasa('Jenis video', 'bentuk', S.BENTUK, kini.bentuk, 'Otomatis')}${pilihBiasa('Panjang video', 'panjang', S.PANJANG, kini.panjang)}${pilihBiasa('Gaya cerita', 'nada', S.NADA_CERITA, kini.nada, 'Terserah AI')}${kini.sumber && !lain || kini.bentuk === 'fakta' ? '' : pilihBiasa('Akhir cerita', 'akhir', S.AKHIR, kini.akhir)}${pilihBiasa('Ajakan di dialog', 'ajakan', S.AJAKAN, kini.ajakan)}${lain || ''}</div>`;
+  const pilihanTulis = lain => `<div class="kisi">${kini.sumber && !lain ? '' : pilihBiasa('Jenis video', 'bentuk', S.BENTUK, kini.bentuk, 'Otomatis')}${pilihBiasa('Panjang video', 'panjang', S.PANJANG, kini.panjang)}${pilihBiasa('Genre', 'nada', S.NADA_CERITA, kini.nada, 'Terserah AI')}${kini.sumber && !lain || kini.bentuk === 'fakta' ? '' : pilihBiasa('Akhir cerita', 'akhir', S.AKHIR, kini.akhir)}${pilihBiasa('Ajakan di dialog', 'ajakan', S.AJAKAN, kini.ajakan)}${lain || ''}</div>`;
   const infoDraf = () => { const v = kini.versi[kini.ke], h = v && S.bacaNaskah(v.teks), n = h ? h.adegan.reduce((x, a) => x + a.baris.length, 0) : 0; if (!n) return 'Naskahnya kosong.'; const q = { adegan: h.adegan, tokoh: [], tempo: p.tempo, irama: v.q.irama, akhir: v.q.akhir }; const d = Math.round(S.susun(S.lengkapiTokoh(q)).dur); return `${n} baris, kira-kira ${d < 60 ? d + ' detik' : jamnya(d) + ' menit'}. Panjang pastinya mengikuti suaranya.`; };
   const alasanPembuka = pilihan => {
     const v = S.belajar(buku);
@@ -214,7 +228,7 @@
   // Mengganti baris pembuka di naskah yang tampil. Perubahan tangan di baris lain tetap.
   const pilihPembuka = i => { const v = kini.versi[kini.ke], x = v.pembuka[i], blok = y => y.baris.map(b => b.siapa + ': ' + b.teks).join('\n'), lama = blok(v.pembuka[v.pembukaKe]), sama = v.teks.trim() === v.asli.trim(); if (!sama && !v.teks.includes(lama)) return kabar('Pembukanya sudah kamu ubah sendiri. Salin saja kalimat yang kamu suka.'); v.q.pilihanPembuka = v.pembuka; S.pasangPembuka(v.q, i, v.pembuka[v.pembukaKe].baris.length); v.asli = S.tulisPolos(v.q); v.teks = sama ? v.asli : v.teks.replace(lama, () => blok(x)); v.pembukaKe = i; simpanDraf(); panel(); };
   // ---------- antrean di laptop ----------
-  const kirimKe = async (u, m, b) => { let r, jawaban; try { jawaban = await fetch(u, { method: m || 'GET', headers: { 'content-type': 'application/json', 'x-studio': '1' }, body: b === undefined ? undefined : JSON.stringify(b) }); r = await jawaban.json(); } catch (e) { throw new Error('dimotion di komputer ini tidak menjawab. Pastikan jendela hitamnya masih terbuka.'); } if (r.salah) throw Object.assign(new Error(r.salah), { status: jawaban.status, kode: r.kode, layanan: r.layanan, gratis: r.gratis }); return r; };
+  const kirimKe = async (u, m, b) => { let r, jawaban; try { jawaban = await fetch(u, { method: m || 'GET', headers: kepala({ 'content-type': 'application/json' }), body: b === undefined ? undefined : JSON.stringify(b) }); r = await jawaban.json(); } catch (e) { throw new Error('dimotion di komputer ini tidak menjawab. Pastikan jendela hitamnya masih terbuka.'); } if (r.salah) throw Object.assign(new Error(r.salah), { status: jawaban.status, kode: r.kode, layanan: r.layanan, gratis: r.gratis }); return r; };
   const LANGKAH = { naskah: 'Naskah', suara: 'Suara', video: 'Video', sampul: 'Sampul dan caption' };
   const aktif = j => j.keadaan === 'jalan' || j.keadaan === 'menunggu';
   const tandaAntre = a => JSON.stringify([a.jeda, a.daftar.map(j => [j.id, j.judul, j.keadaan, j.langkah, j.salah, j.hasil, j.henti, j.tinjau])]);
@@ -251,7 +265,7 @@
       ${j.sumber ? `<p class="redup">Dari berita: ${[j.sumber].concat(j.sumber.lain || []).map(sumberHtml).join('; ')}</p>` : ''}${j.keadaan === 'selesai' ? '' : jejak(j)}
       ${j.keadaan === 'jalan' ? `<div id="maju-${j.id}"><progress max="1" ${j.langkah === 'suara' || j.langkah === 'video' ? `value="${j.maju}"` : ''}></progress><p class="redup">${esc(infoLangkah(j))}</p></div>` : ''}
       ${m ? `<div class="masalah"><b>${esc(j.salah.teks)}</b><p>${m.lanjut} Yang sudah jadi tidak diulang.</p><div class="jajar"><button class="kecil" data-aksi="salinLaporan" data-id="${j.id}">Salin laporan masalah</button></div></div>` : ''}
-      ${h && j.keadaan === 'selesai' ? `<div class="hasil">${h.sampul ? `<img src="hasil/${esc(h.sampul)}" alt="Sampul ${esc(j.judul)}" loading="lazy">` : ''}<div class="rinciHasil"><p>${jamnya(h.detik)} menit · ${h.mainan ? (j.jumlah ? 'Suara mainan' : 'Tanpa suara dialog') : namaSumber(j.layanan)}${j.hook && S.HOOK[j.hook.jenis] ? `. Pembuka: ${esc(S.HOOK[j.hook.jenis][0])}` : ''}</p>${h.ada ? `<div class="jajar"><a class="tombol" href="hasil/${esc(h.nama)}" target="_blank" rel="noopener">Tonton</a><button data-aksi="salinCaption" data-id="${j.id}">Salin caption</button></div>` : '<p class="redup">Berkas videonya sudah tidak ada di folder hasil.</p>'}<pre>${esc(h.caption)}</pre>${(x => x ? isianTayang(x) : '')(buku.cerita.find(x => x.id && x.id === j.id))}</div></div>
+      ${h && j.keadaan === 'selesai' ? `<div class="hasil">${h.sampul ? `<img src="${esc(h.sampulUrl || 'hasil/' + h.sampul)}" alt="Sampul ${esc(j.judul)}" loading="lazy">` : ''}<div class="rinciHasil"><p>${jamnya(h.detik)} menit · ${h.mainan ? (j.jumlah ? 'Suara mainan' : 'Tanpa suara dialog') : namaSumber(j.layanan)}${j.hook && S.HOOK[j.hook.jenis] ? `. Pembuka: ${esc(S.HOOK[j.hook.jenis][0])}` : ''}</p>${h.ada ? `<div class="jajar"><a class="tombol" href="${esc(h.url || 'hasil/' + h.nama)}" target="_blank" rel="noopener">Tonton</a><button data-aksi="salinCaption" data-id="${j.id}">Salin caption</button></div>` : '<p class="redup">Berkas videonya sudah tidak ada di folder hasil.</p>'}<pre>${esc(h.caption)}</pre>${(x => x ? isianTayang(x) : '')(buku.cerita.find(x => x.id && x.id === j.id))}</div></div>
       ${j.jenis === 'topik' || j.cek && j.cek.length ? `<div class="ingat"><b>${j.jenis === 'topik' ? j.bentuk === 'cerita' ? 'Naskahnya belum kamu baca. Tonton dulu sebelum diunggah.' : 'Naskahnya belum kamu baca. Tonton dan cek faktanya sebelum diunggah.' : 'Cek faktanya sebelum diunggah.'}</b>${j.cek && j.cek.length ? `<ul>${j.cek.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : ''}` : ''}
       ${usul ? `<p>Ada catatan untuk seri ${esc(usul.namaSeri)}.</p><button class="kecil" data-aksi="bacaTamu" data-k="${esc(idTamu(usul))}">Baca catatannya</button>` : ''}
       ${j.keadaan === 'selesai' && !j.periksa && j.huruf ? `<p class="redup">Suaranya memakai sekitar ${ribu(j.huruf)} huruf ElevenLabs.</p>` : ''}${j.keadaan === 'selesai' && j.periksa ? `<p class="redup">${esc(infoPeriksa(j))}</p>` : ''}${j.catatan ? `<p class="redup">${esc(j.catatan)}</p>` : ''}${j.dari ? `<p class="redup">Dibuat ulang, versi ke-${j.ulangKe + 1}.</p>` : ''}${j.tinjau ? `<p>${j.tinjau.keadaan === 'setuju' ? 'Sudah kamu setujui dari HP.' : 'Kamu minta diulang dari HP' + (j.tinjau.catatan ? ': ' + esc(j.tinjau.catatan) : '.')}</p>` : ''}
@@ -307,8 +321,8 @@
     }).join('');
     return grup ? `<label>Tokoh tamu (boleh dikosongkan)<select data-pilih="tamu"><option value="">Tanpa tamu</option>${grup}</select></label>${server && kini.banyak > 1 ? '<p class="redup">Tokoh tamu hanya muncul di episode pertama dari pilihan ini.</p>' : ''}` : '';
   };
-  const sendiriHtml = () => { if (!siapCek() || !adaAi() && !server) return ''; const d = seriJalan(), v = pilihSendiri(), x = d.find(y => y.kunci === v); return kartuLipat('kotakSendiri', 'Otomatis penuh', `<p>Tidak perlu isi apa-apa. dimotion mencari ceritanya, lalu mengerjakan semuanya sampai jadi MP4.</p>
-      <div class="kisi lebar"><label>Ceritanya<select data-pilih="sendiri">${d.map(y => `<option value="${esc(y.kunci)}" ${y.kunci === v ? 'selected' : ''}>Lanjut ${esc(y.nama)}, episode ${y.episode + 1}</option>`).join('')}<option value="baru" ${v === 'baru' ? 'selected' : ''}>Cerita baru</option></select></label>${server ? `<label>Berapa video<select data-pilih="banyak">${[1, 2, 3, 5, 7].map(n => `<option ${n === +(kini.banyak || 1) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>
+  const sendiriHtml = () => { if (!siapCek() || !adaAi() && !server) return ''; const d = seriJalan(), v = pilihSendiri(), x = d.find(y => y.kunci === v); return kartuLipat('kotakSendiri', 'Otomatis penuh', `<p>Cukup pilih genre (opsional). dimotion menentukan sendiri tokoh, kejadian, dan konfliknya sampai jadi MP4.</p>
+      <div class="kisi lebar"><label>Ceritanya<select data-pilih="sendiri">${d.map(y => `<option value="${esc(y.kunci)}" ${y.kunci === v ? 'selected' : ''}>Lanjut ${esc(y.nama)}, episode ${y.episode + 1}</option>`).join('')}<option value="baru" ${v === 'baru' ? 'selected' : ''}>Cerita baru</option></select></label>${pilihBiasa('Genre', 'nada', S.NADA_CERITA, kini.nada, 'Terserah AI')}${server ? `<label>Berapa video<select data-pilih="banyak">${[1, 2, 3, 5, 7].map(n => `<option ${n === +(kini.banyak || 1) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>
       ${x ? pilihTamu(v) : ''}${x ? `<p class="redup">${x.terbuka ? 'Yang masih menggantung: ' + esc(x.terbuka) : 'Terakhir: ' + esc(x.judul)}</p>` : `<p class="redup">Yang sudah pernah dibuat tidak diulang${buku.cerita.length ? `. Sejauh ini ${buku.cerita.length} cerita` : ''}.${(v => v.jenisUnggul.length ? ' Dari tayanganmu, sebagian condong ke ' + v.jenisUnggul.map(k => S.IDE[k][0].toLowerCase()).join(' dan ') + '.' : '')(S.belajar(buku))}</p>`}${telitiHtml()}<div class="jajar"><button class="utama" data-aksi="buatSendiri" ${sibukMulai()}>Buatkan videonya</button></div>`); };
   // ---------- belajar dari jumlah tayangan ----------
   const isiTayangan = () => { const e = document.activeElement; return !!(e && e.dataset && e.dataset.tayang !== undefined); }; // sedang diketik, jadi panelnya jangan digambar ulang
@@ -398,7 +412,7 @@
   };
   const pilihBiasa = (label, k, d, v, kosong) => `<label>${label}<select data-pilih="${k}">${kosong ? `<option value="">${kosong}</option>` : ''}${opsi(d, v)}</select></label>`;
   const tanyaAi = async (data, k) => {
-    if (server) { const r = await fetch('api/atur', { method: 'POST', headers: { 'content-type': 'application/json', 'x-studio': '1' }, body: JSON.stringify(data), signal: k.henti.signal }).then(x => x.json()); if (r.salah) throw Object.assign(new Error(r.salah), { kode: r.kode || (/belum dipasang/.test(r.salah) ? 'kunci' : '') }); return r.jawaban; }
+    if (server) { const r = await fetch('api/atur', { method: 'POST', headers: kepala({ 'content-type': 'application/json' }), body: JSON.stringify(data), signal: k.henti.signal }).then(x => x.json()); if (r.salah) throw Object.assign(new Error(r.salah), { kode: r.kode || (/belum dipasang/.test(r.salah) ? 'kunci' : '') }); return r.jawaban; }
     const m = S.mintaAtur(data); let r; try { r = await sampel(m.sistem + '\n\n' + m.pesan + '\n\nBalas hanya JSON dengan skema ini:\n' + JSON.stringify(m.skema), { modelTier: 'default', signal: k.henti.signal }); } catch (e) { throw Object.assign(new Error(e.code === 'rate_limited' ? 'Jatah Claude sedang penuh.' : 'Claude belum bisa dipakai sekarang.'), { kode: e.code === 'rate_limited' ? 'penuh' : e.code === 'not_granted' || e.code === 'declined' ? 'izin' : '' }); }
     return S.uraiJawaban(r.text);
   };
@@ -438,7 +452,7 @@
     if (!adaAi()) { if (server) return keKunci(); kini.masalah = { teks: 'AI belum tersedia di halaman ini.', lanjut: 'Buka lewat aplikasi Claude dengan akunmu, atau pakai versi laptop dengan kunci Gemini.' }; return panel(); }
     const k = mulaiKerja({ menulis: true }), kecil = ide.toLowerCase();
     try {
-      await muatBuku(); const lalu = lain && v0 ? v0.q : null, ingatSeri = lanjut && lalu && lalu.seri ? S.dataLanjut(S.catatBuku(S.rapiBuku(buku), lalu), lalu.seri.toLowerCase()) : null, tambah = sendiri ? sendiri.seri ? S.dataLanjut(buku, sendiri.seri) : S.dataSendiri(buku) : ingatSeri; if (sendiri && !tambah) throw new Error('Serinya sudah tidak ada di daftar.'); const simpananEp = sendiri && sendiri.seri ? Object.fromEntries(buku.seri[sendiri.seri].tokoh.map(c => [c.name.toLowerCase(), pemain[c.name.toLowerCase()] || c])) : lanjut && lalu ? Object.fromEntries(lalu.tokoh.map(c => [c.name.toLowerCase(), S.salinPemain(c)])) : {};
+      await muatBuku(); const lalu = lain && v0 ? v0.q : null, ingatSeri = lanjut && lalu && lalu.seri ? S.dataLanjut(S.catatBuku(S.rapiBuku(buku), lalu), lalu.seri.toLowerCase()) : null, tambah = sendiri ? sendiri.seri ? S.dataLanjut(buku, sendiri.seri) : S.dataSendiri(buku, undefined, kini.nada) : ingatSeri; if (sendiri && !tambah) throw new Error('Serinya sudah tidak ada di daftar.'); const simpananEp = sendiri && sendiri.seri ? Object.fromEntries(buku.seri[sendiri.seri].tokoh.map(c => [c.name.toLowerCase(), pemain[c.name.toLowerCase()] || c])) : lanjut && lalu ? Object.fromEntries(lalu.tokoh.map(c => [c.name.toLowerCase(), S.salinPemain(c)])) : {};
       if (sendiri && sendiri.tamu) {
         const t = S.dataTamu(buku, sendiri.tamu.seri, sendiri.tamu.nama, sendiri.seri);
         if (t) { const n = t.nama.toLowerCase(); simpananEp[n] = pemain[n] || buku.seri[t.seri].tokoh.find(c => c.name === t.nama); tambah.tamu = t; }
@@ -518,7 +532,7 @@
       let x;
       if (file) {
         if (file.size > 40 * 1024 * 1024) throw new Error('Ukuran lagu maksimal 40 MiB.');
-        const r = await fetch('api/musik?nama=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'x-studio': '1' }, body: file });
+        const r = await fetch('api/musik?nama=' + encodeURIComponent(file.name), { method: 'POST', headers: kepala(), body: file });
         x = await r.json(); if (x.salah) throw new Error(x.salah);
       } else {
         x = await kirimKe('api/musik/ai', 'POST', { judul: p.judul, adegan, suasana: p.asal?.musik === 't' ? p.musik : '', setuju: true });
@@ -623,7 +637,7 @@
     }
     if (e.target.id === 'tempel') { kini.tempel = e.target.value; simpanManual(); clearTimeout(kini.tunggu); kini.tunggu = setTimeout(() => { const i = $('#infoTeks'); if (i) i.textContent = infoTeks(); }, 250); return; } if (d.ubah && !e.target.matches('select')) taruh(d.ubah, e.target.value, false); });
   $('#panel').addEventListener('change', e => { const d = e.target.dataset; if (e.target.id === 'pilihMusik') return pilihMusik(e.target.value); if (d.tayang !== undefined) return void catatTayang(e.target); if (e.target.id === 'jaringanHp') return mintaKode(e.target.value); if (e.target.id === 'bukaSendiri') return kirimJadwal({ bukaSendiri: e.target.checked }, e.target.checked ? 'dimotion ikut terbuka saat Windows menyala.' : 'dimotion tidak lagi terbuka sendiri.'); if (d.jadwal !== undefined) { if (jadwal && jadwal.nyala) kirimJadwal(isianJadwal(), 'Jadwalnya diganti.'); return; } if (d.pilih) { kini[d.pilih] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; const i = $('#infoTeks'); if (i) i.textContent = infoTeks(); simpanDraf(); if (d.pilih === 'pakaiAi') $('#infoAi').textContent = infoAi(); if (d.pilih === 'sendiri') kini.tamu = ''; if (['bentuk', 'sendiri', 'banyak'].includes(d.pilih)) panel(); return; } if (d.centang) { p[d.centang] = e.target.checked; return ubah(); } if (d.ubah) taruh(d.ubah, e.target.value, true); if (d.aks !== undefined) { const c = p.tokoh[d.aks]; c.aks = c.aks.filter(x => x !== e.target.value); if (e.target.checked) c.aks.push(e.target.value); S.tandai(c, 'aks', 't'); ingat(c); ubah(); document.querySelectorAll(`canvas[data-tokoh="${d.aks}"]`).forEach(lukisTokoh); } });
-  $('#judul').oninput = e => { p.judul = e.target.value; S.tandai(p, 'judul', 't'); clearTimeout(ubah.t); ubah.t = setTimeout(catat, 350); };
+  $('#judul').oninput = e => { p.judul = e.target.value; S.tandai(p, 'judul', 't'); ruangState.kotor = true; const r = ruangState.daftar.find(x => x.id === ruangState.aktif), pr = r && r.proyek.find(x => x.id === ruangState.aktifProyek); if (pr) { pr.judul = p.judul.trim() || 'Tanpa judul'; const el = document.querySelector(`.item-video[data-pid="${pr.id}"] .item-video-pilih`); if (el) el.textContent = pr.judul; } clearTimeout(ubah.t); ubah.t = setTimeout(catat, 350); };
   $('#tab').onclick = e => { const b = e.target.closest('button'); if (b) { kini.kembali = null; kini.tab = b.dataset.tab === 'edit' ? kini.alat || 'adegan' : b.dataset.tab; panel(); } };
   const bukaBerita = () => { if (server && (!berita || !berita.jalan && Date.now() - new Date(berita.waktu || 0) > 20 * 6e4)) muatBerita(); else panel(); };
   $('#urung').onclick = () => { clearTimeout(ubah.t); catat(); if (mundur.length > 1) pulihkan(mundur, majuLagi); };
@@ -641,9 +655,9 @@
   const urai = async buf => { const c = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: S.SR }); try { const a = await c.decodeAudioData(buf), x = new Float32Array(a.length); for (let k = 0; k < a.numberOfChannels; k++) { const d = a.getChannelData(k); for (let i = 0; i < x.length; i++) x[i] += d[i] / a.numberOfChannels; } return x; } finally { c.close(); } };
   const pasangSuara = async (id, buf) => { try { const x = await urai(buf); if (x.length < S.SR * .15) throw 0; siapkan(id, x); simpanRekaman(id, { x, api: '' }); ubah(true); kabar('Suara dipasang.'); } catch (e) { kabar('Berkas suara itu tidak bisa dibaca.'); } };
 
-  const pasangApi = async (id, nama, m) => { const r = await fetch('api/bunyi/' + nama, { headers: { 'x-studio': '1' } }); if (!r.ok) throw new Error('Berkas suara tidak ditemukan.'); const x = S.dariWav(await r.arrayBuffer()), t = S.tandaSuara(m); siapkan(id, x, t); simpanRekaman(id, { x, api: t }); };
+  const pasangApi = async (id, nama, m) => { const r = await fetch('api/bunyi/' + nama, { headers: kepala() }); if (!r.ok) throw new Error('Berkas suara tidak ditemukan.'); const x = S.dariWav(await r.arrayBuffer()), t = S.tandaSuara(m); siapkan(id, x, t); simpanRekaman(id, { x, api: t }); };
   const buatSuara = async (daftar, ulang) => {
-    if (kerjaSuara || !daftar.length) return; henti(); const H = { 'x-studio': '1' }, k = kerjaSuara = { batal: false }, sudah = {}, E = layanan() === 'eleven'; let pesan = '', masalah = null; panel();
+    if (kerjaSuara || !daftar.length) return; henti(); const H = kepala(), k = kerjaSuara = { batal: false }, sudah = {}, E = layanan() === 'eleven'; let pesan = '', masalah = null; panel();
     try {
       if (E) { if (!eleven || !eleven.suara) await muatEleven(); if (eleven && eleven.salah) throw Object.assign(new Error(eleven.salah), { kode: eleven.kode, layanan: 'eleven', gratis: eleven.gratis }); ikutLayanan(); }
       pakai(); const semua = daftar.map(b => b.id); let ganti = [];
@@ -674,7 +688,7 @@
       const pcm = await siapkanSuara();
       if (server) {
         const klip = {}; const o = pakai(); for (const id in o) klip[id] = { dur: o[id].dur, amplop: o[id].amplop };
-        const H = { 'x-studio': '1' }, r = await fetch('api/film', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, H), body: JSON.stringify({ proyek: p, klip, mutu, nama: namaBerkas() }) }).then(x => x.json()); if (r.salah) throw new Error(r.salah);
+        const H = kepala(), r = await fetch('api/film', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, H), body: JSON.stringify({ proyek: p, klip, mutu, nama: namaBerkas() }) }).then(x => x.json()); if (r.salah) throw new Error(r.salah);
         const s = sibuk; s.id = r.id; await fetch('api/film/' + r.id + '/suara', { method: 'PUT', headers: H, body: S.keWav(pcm) });
         for (; ;) { await new Promise(q => setTimeout(q, 400)); const k = await fetch('api/film/' + r.id, { headers: H }).then(x => x.json()); if (s.batal) throw new Error('batal'); if (k.salah) throw new Error(k.salah); tampilMaju(k.maju || 0); if (k.selesai) { hasil = { sumberSuara, url: k.url, nama: k.nama, unduh: true, catatan: 'Tersimpan bersama sampul dan captionnya di ' + k.tempat }; break; } }
       } else {
@@ -718,12 +732,24 @@
       catch (e) { kini.cekEleven = false; if (/tidak lengkap/.test(e.message)) kini.masalah = { teks: e.message, lanjut: 'Pastikan seluruh kuncinya tersalin, tanpa spasi.' }; else if (e.kode === 'kunci') { kini.masalah = { teks: 'ElevenLabs menolak kunci itu, jadi belum disimpan.', lanjut: 'Salin ulang seluruh kuncinya dari halaman kunci ElevenLabs, lalu tempel lagi.' }; } else kini.masalah = { teks: e.message, lanjut: 'Coba lagi sebentar lagi.' }; panel(); }
     },
     hapusEleven: async () => { try { const r = await kirimKe('api/kunci', 'PUT', { layanan: 'eleven', kunci: '' }); server.kunciEleven = r.kunci; server.layanan = r.layanan; if (!r.kunci) { eleven = null; if (server.kunci) p.layananSuara = 'gemini'; } kini.kembali = null; kini.gantiEleven = false; kini.masalah = null; ubah(true); kabar(r.kunci ? 'Kunci masih terbaca dari pengaturan komputer (ELEVENLABS_API_KEY).' : 'Kunci ElevenLabs dihapus. Suara yang sudah jadi tetap ada.'); } catch (e) { kabar(e.message); } },
-    cekKunci: async () => { kini.cekKunci = true; panel(); const r = await fetch('api/kunci', { method: 'POST', headers: { 'x-studio': '1' } }).then(x => x.json()).catch(() => ({})); kini.cekKunci = false; kini.kunciOke = r.cek === 'diterima'; kini.masalah = null; if (r.cek === 'ditolak') catatMasalah({ kode: 'kunci', message: '' }); panel(); kabar(r.cek === 'diterima' ? 'Google menerima kuncinya.' : r.cek === 'ditolak' ? 'Google menolak kuncinya.' : 'Belum bisa dicek. Periksa koneksi internetnya.'); },
+    cekKunci: async () => { kini.cekKunci = true; panel(); const r = await fetch('api/kunci', { method: 'POST', headers: kepala() }).then(x => x.json()).catch(() => ({})); kini.cekKunci = false; kini.kunciOke = r.cek === 'diterima'; kini.masalah = null; if (r.cek === 'ditolak') catatMasalah({ kode: 'kunci', message: '' }); panel(); kabar(r.cek === 'diterima' ? 'Google menerima kuncinya.' : r.cek === 'ditolak' ? 'Google menolak kuncinya.' : 'Belum bisa dicek. Periksa koneksi internetnya.'); },
     salinLaporan: async d => { try { await salin((await kirimKe('api/laporan' + (d.id ? '/' + d.id : ''))).teks, 'Laporannya disalin, tanpa kunci. Tempel di chat Claude.'); } catch (e) { kabar(e.message, 7000); } },
     kerjakanTopik: async () => { const d = kini.topik.split('\n').map(x => x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean); if (!d.length) { kabar('Isi dulu topiknya, satu per baris.'); return $('#topik').focus(); } if (await masukAntre(d.slice(0, 30).map(ide => ({ ide })), { butuhAi: true })) { kini.topik = ''; kini.buka.delete('#tambahAntre'); simpanDraf(); panel(); } },
     antreKe: async d => { if ((d.ke === 'mainan' || d.ke === 'lanjut' && !adaSuara()) && !konfirmasiMainan('Antrean akan dilanjutkan dengan suara mainan.')) return; try { terimaAntre(await kirimKe('api/antrean/' + d.id + '/' + d.ke, 'POST')); } catch (e) { kabar(e.message); } pantau(); },
-    antreBuka: async d => { try { const h = await kirimKe('api/antrean/' + d.id); henti(); clearTimeout(ubah.t); catat(); p = bersih(h.proyek); p.tokoh.forEach(ingat); kini.t = 1.2; kini.baris = null; kini.tab = 'adegan'; ubah(true); clearTimeout(ubah.t); catat(); const j = antre && antre.daftar.find(x => x.id === d.id); if (bisaSuara() && j && j.keadaan === 'selesai' && !j.hasil.mainan && kurang().length) await buatSuara(kurang()); // sudah ada di simpanan komputer ini, jadi tanpa permintaan baru
-      else kabar('Naskahnya dibuka di editor.'); } catch (e) { kabar(e.message); } },
+    antreBuka: async d => {
+      if (editorSibuk()) return kabar('Tunggu proses yang sedang berjalan selesai dulu.');
+      try {
+        const h = await kirimKe('api/antrean/' + d.id);
+        await simpanProyekAktif(false);
+        const q = bersih(h.proyek); q.tokoh.forEach(ingat);
+        const disimpan = await simpanProyekBaru(q);
+        await muatKeEditor(q, disimpan.id);
+        kini.tab = 'adegan'; panel();
+        const j = antre && antre.daftar.find(x => x.id === d.id);
+        if (bisaSuara() && j && j.keadaan === 'selesai' && !j.hasil.mainan && kurang().length) await buatSuara(kurang()); // sudah ada di simpanan komputer ini, jadi tanpa permintaan baru
+        else kabar('Naskahnya dibuka sebagai video di folder ini.');
+      } catch (e) { kabar(e.message); }
+    },
     bukaFolder: () => kirimKe('api/folder', 'POST').then(r => kabar('Videonya ada di ' + r.tempat, 8000), e => kabar(e.message)),
     salinCaption: d => { const j = d.id && antre && antre.daftar.find(x => x.id === d.id); salin(j ? j.hasil.caption : S.teksCaption(p), 'Caption disalin.'); },
     tulisCaption: async () => { if (kerjaOto) return; const k = kerjaOto = { henti: new AbortController(), caption: true }; panel(); try { const j = await tanyaAi({ mode: 'caption', bentuk: p.bentuk || 'cerita', akhir: p.akhir || 'tamat', ide: S.tulisPolos(p).slice(0, 5900), adegan: [], tetap: [] }, k), x = S.rapiKeterangan(j); if (!x || !x.caption) throw Object.assign(new Error('tidak terbaca'), { kode: 'bentuk' }); p.keterangan = x; kerjaOto = null; ubah(true); kabar('Captionnya sudah ditulis ulang.'); } catch (e) { kerjaOto = null; const m = jelaskan(e); panel(); kabar(m.teks, 6000); } },
@@ -756,16 +782,16 @@
     salinPeriksa: () => salin(cekan.teks, 'Laporan disalin. Tempel di chat.'),
     batalOtomatis: () => { if (kerjaOto) kerjaOto.henti.abort(); },
     rupaLain: d => { const c = p.tokoh[d.i]; S.rupaLain(p, c); ingat(c); ubah(true); },
-    lupakan: d => { delete pemain[d.nama]; ubah(true); },
+    lupakan: async d => { delete pemain[d.nama]; if (server) await kirimKe('api/pemain/lupakan', 'POST', { nama: d.nama }).catch(() => { }); ubah(true); },
     isiSekarang: () => { kini.cara = 'punya'; kini.tempel = S.tulisNaskah(p); simpanManual(); panel(); },
     dengar: async d => { const q = al.dialog.find(x => x.id === d.id); if (q) putar(Math.max(0, q.t - .1), q.t + q.dur + .2); },
     simpanKunci: async () => {
       const i = $('#kunciApi'), v = i.value.trim(); if (!v) return kabar('Tempel dulu kuncinya.'); i.value = ''; kini.cekKunci = true; kini.masalah = null; panel();
-      try { const r = await fetch('api/kunci', { method: 'PUT', headers: { 'x-studio': '1' }, body: JSON.stringify({ kunci: v }) }).then(x => x.json()); kini.cekKunci = false; if (r.salah) { catatMasalah({ kode: /tidak lengkap/.test(r.salah) ? '' : 'kunci', message: r.salah }); if (/tidak lengkap/.test(r.salah)) kini.masalah = { teks: r.salah, lanjut: 'Pastikan seluruh kuncinya tersalin, tanpa spasi.' }; return panel(); } server.kunci = r.kunci; server.layanan = r.layanan || server.layanan; kini.gantiKunci = false; kini.kunciOke = r.cek === 'diterima'; panel(); $('#kembali')?.focus(); kabar(kini.kunciOke ? 'Kunci disimpan dan diterima Google.' : 'Kunci disimpan, tapi belum bisa dicek ke Google.'); }
+      try { const r = await fetch('api/kunci', { method: 'PUT', headers: kepala({ 'content-type': 'application/json' }), body: JSON.stringify({ kunci: v }) }).then(x => x.json()); kini.cekKunci = false; if (r.salah) { catatMasalah({ kode: /tidak lengkap/.test(r.salah) ? '' : 'kunci', message: r.salah }); if (/tidak lengkap/.test(r.salah)) kini.masalah = { teks: r.salah, lanjut: 'Pastikan seluruh kuncinya tersalin, tanpa spasi.' }; return panel(); } server.kunci = r.kunci; server.layanan = r.layanan || server.layanan; kini.gantiKunci = false; kini.kunciOke = r.cek === 'diterima'; panel(); $('#kembali')?.focus(); kabar(kini.kunciOke ? 'Kunci disimpan dan diterima Google.' : 'Kunci disimpan, tapi belum bisa dicek ke Google.'); }
       catch (e) { kini.cekKunci = false; kini.masalah = { teks: 'dimotion di komputer ini tidak menjawab.', lanjut: 'Pastikan jendela hitam dimotion masih terbuka, atau buka lagi dimotion.' }; panel(); }
     },
-    hapusKunci: async () => { const r = await fetch('api/kunci', { method: 'PUT', headers: { 'x-studio': '1' }, body: '{"kunci":""}' }).then(x => x.json()).catch(() => ({})); server.kunci = !!r.kunci; server.layanan = r.layanan || server.layanan; kini.kunciOke = false; kini.kembali = null; kini.gantiKunci = false; kini.masalah = null; panel(); kabar(r.kunci ? 'Kunci masih terbaca dari pengaturan komputer (GEMINI_API_KEY).' : 'Kunci dihapus. Suara yang sudah jadi tetap ada.'); },
-    buatSuara: () => buatSuara(kurang()), batalSuara: () => { if (kerjaSuara && kerjaSuara.id) fetch('api/suara/' + kerjaSuara.id, { method: 'DELETE', headers: { 'x-studio': '1' } }).catch(() => { }); },
+    hapusKunci: async () => { const r = await fetch('api/kunci', { method: 'PUT', headers: kepala({ 'content-type': 'application/json' }), body: '{"kunci":""}' }).then(x => x.json()).catch(() => ({})); server.kunci = !!r.kunci; server.layanan = r.layanan || server.layanan; kini.kunciOke = false; kini.kembali = null; kini.gantiKunci = false; kini.masalah = null; panel(); kabar(r.kunci ? 'Kunci masih terbaca dari pengaturan komputer (GEMINI_API_KEY).' : 'Kunci dihapus. Suara yang sudah jadi tetap ada.'); },
+    buatSuara: () => buatSuara(kurang()), batalSuara: () => { if (kerjaSuara && kerjaSuara.id) fetch('api/suara/' + kerjaSuara.id, { method: 'DELETE', headers: kepala() }).catch(() => { }); },
     suaraSatu: d => { const b = semuaBaris().find(x => x.id === d.id); if (b) buatSuara([b], !!(rekaman[b.id] && rekaman[b.id].api && pakai()[b.id])); },
     keSuara: () => { kini.tab = 'suara'; panel(); },
     unggah: d => { const f = $('#berkasSuara'); f.dataset.id = d.id; f.value = ''; f.click(); },
@@ -775,7 +801,7 @@
       try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }), mr = new MediaRecorder(st), ch = []; henti(); mr.ondataavailable = e => ch.push(e.data); mr.onstop = async () => { st.getTracks().forEach(t => t.stop()); const id = rekam.id; rekam = null; await pasangSuara(id, await new Blob(ch).arrayBuffer()); panel(); }; mr.start(); rekam = { id: d.id, mr }; panel(); }
       catch (e) { kabar('Mikrofon tidak bisa dipakai di sini. Rekam dengan perekam HP, lalu tekan Unggah suara.'); }
     },
-    buatVideo, batalVideo: () => { if (sibuk) { sibuk.batal = true; if (sibuk.id) fetch('api/film/' + sibuk.id, { method: 'DELETE', headers: { 'x-studio': '1' } }).catch(() => { }); } },
+    buatVideo, batalVideo: () => { if (sibuk) { sibuk.batal = true; if (sibuk.id) fetch('api/film/' + sibuk.id, { method: 'DELETE', headers: kepala() }).catch(() => { }); } },
     simpanVideo: () => simpanBerkas(hasil.nama, hasil.blob).then(ok => ok && kabar('Video disimpan.')),
     simpanProyek: () => { const suara = {}, suaraAsal = {}; for (const b of semuaBaris()) if (rekaman[b.id]) { const x = rekaman[b.id].asli, q = new Int16Array(x.length); for (let i = 0; i < x.length; i++) q[i] = S.clamp(x[i], -1, 1) * 32767; suara[b.id] = ke64(q.buffer); if (rekaman[b.id].api) suaraAsal[b.id] = rekaman[b.id].api; } simpanBerkas(namaBerkas() + '.json', JSON.stringify(Object.assign({}, p, { suara, suaraAsal }))).then(ok => ok && kabar('Proyek disimpan.')); },
     bukaProyek: () => { $('#berkasProyek').value = ''; $('#berkasProyek').click(); },
@@ -786,22 +812,365 @@
   $('#berkasProyek').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const q = JSON.parse(await f.text()), baru = bersih(q); p = baru; rekaman = {}; for (const b of semuaBaris()) if (q.suara && typeof q.suara[b.id] === 'string') { const s = new Int16Array(dari64(q.suara[b.id])), x = new Float32Array(s.length); for (let i = 0; i < x.length; i++) x[i] = s[i] / 32767; const api = q.suaraAsal && typeof q.suaraAsal[b.id] === 'string' ? q.suaraAsal[b.id] : ''; siapkan(b.id, x, api); simpanRekaman(b.id, { x, api }); } kini.t = 1.2; kini.baris = null; ubah(true); kabar('Proyek dibuka.'); } catch (x) { kabar(x instanceof SyntaxError ? 'Berkas ini tidak bisa dibaca.' : x.message); } };
   document.addEventListener('keydown', e => { if (e.target.matches('input,textarea,select,button')) return; if (e.code === 'Space') { e.preventDefault(); $('#putar').click(); } });
 
+  // ---------- folder proyek (sidebar 2 tingkat) ----------
+  const RUANG_LOKAL = 'dimotion-ruang-v1';
+  const editorSibuk = () => !!(sibuk || kerjaSuara || kerjaOto || kerjaMusik);
+  const ruangLokalBuat = () => {
+    let d = null; try { d = JSON.parse(localStorage.getItem(RUANG_LOKAL)); } catch (e) { }
+    if (d && Array.isArray(d.daftar) && d.daftar.length) return d;
+    let b = S.rapiBuku(null); try { b = S.rapiBuku(JSON.parse(localStorage.getItem(BUKU))); } catch (e) { }
+    return { aktif: 'umum', daftar: [{ id: 'umum', nama: 'Umum', folder: '', aktifProyek: '', pemain: bacaPemain() || {}, buku: b, proyek: {} }] };
+  };
+  const ruangAktifLokal = () => { const d = ruangLokalBuat(); let r = d.daftar.find(x => x.id === ruangState.aktif); if (!r) r = d.daftar[0]; return r; };
+  const simpanRuangLokal = () => {
+    if (server) return;
+    const d = ruangLokalBuat(), r = d.daftar.find(x => x.id === ruangState.aktif);
+    if (r) {
+      r.pemain = pemain; r.buku = buku; r.aktifProyek = ruangState.aktifProyek;
+      if (ruangState.aktifProyek && p) r.proyek[ruangState.aktifProyek] = { id: ruangState.aktifProyek, diubah: new Date().toISOString(), proyek: p };
+    }
+    d.aktif = ruangState.aktif;
+    try { localStorage.setItem(RUANG_LOKAL, JSON.stringify(d)); } catch (e) { }
+  };
+  const segarkanDaftarLokal = () => {
+    const d = ruangLokalBuat();
+    ruangState.aktif = d.daftar.some(x => x.id === d.aktif) ? d.aktif : 'umum';
+    ruangState.daftar = d.daftar.map(r => ({
+      id: r.id, nama: r.nama, folder: '', aktifProyek: r.aktifProyek || '',
+      proyek: Object.values(r.proyek || {}).map(x => ({ id: x.id, judul: (x.proyek && x.proyek.judul || 'Tanpa judul').slice(0, 40), diubah: x.diubah || '' })).sort((a, b) => (b.diubah || '').localeCompare(a.diubah || ''))
+    }));
+    const cur = ruangState.daftar.find(x => x.id === ruangState.aktif);
+    ruangState.aktifProyek = cur ? cur.aktifProyek : '';
+  };
+  const terapkanRuang = res => {
+    ruangState.aktif = res.aktif || 'umum';
+    ruangState.daftar = Array.isArray(res.daftar) && res.daftar.length ? res.daftar : ruangState.daftar;
+    const cur = ruangState.daftar.find(x => x.id === ruangState.aktif) || ruangState.daftar[0];
+    ruangState.aktif = cur.id; ruangState.aktifProyek = cur.aktifProyek || '';
+    ruangState.salah = '';
+    gambarSidebar();
+  };
+  const idAcakHex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => x.toString(16).padStart(2, '0')).join('');
+  const simpanProyekAktif = async buatJikaKosong => {
+    if (!p) return null;
+    const buat = buatJikaKosong || ruangState.kotor;
+    if (!server) {
+      if (!ruangState.aktifProyek && !buat) return null;
+      if (!ruangState.aktifProyek) ruangState.aktifProyek = idAcakHex(6);
+      ruangState.kotor = false;
+      simpanRuangLokal(); segarkanDaftarLokal(); gambarSidebar();
+      return { id: ruangState.aktifProyek };
+    }
+    const pid = ruangState.aktifProyek;
+    if (!pid && !buat) return null;
+    const h = pid ? await kirimKe(`api/ruang/${ruangState.aktif}/proyek/${pid}`, 'PUT', { proyek: p }) : await kirimKe(`api/ruang/${ruangState.aktif}/proyek`, 'POST', { proyek: p });
+    ruangState.aktifProyek = h.id; ruangState.kotor = false;
+    const r = ruangState.daftar.find(x => x.id === ruangState.aktif);
+    if (r) {
+      r.aktifProyek = h.id;
+      const item = { id: h.id, judul: h.judul, seri: h.seri || '', episode: h.episode || 1, diubah: h.diubah };
+      r.proyek = [item, ...r.proyek.filter(x => x.id !== h.id)];
+    }
+    gambarSidebar(); return h;
+  };
+  const simpanProyekBaru = async q => {
+    if (!server) {
+      const id = idAcakHex(6), d = ruangLokalBuat(), r = d.daftar.find(x => x.id === ruangState.aktif);
+      r.proyek[id] = { id, diubah: new Date().toISOString(), proyek: q }; r.aktifProyek = id;
+      try { localStorage.setItem(RUANG_LOKAL, JSON.stringify(d)); } catch (e) { }
+      segarkanDaftarLokal(); gambarSidebar(); return { id, proyek: q };
+    }
+    const h = await kirimKe(`api/ruang/${ruangState.aktif}/proyek`, 'POST', { proyek: q });
+    const r = ruangState.daftar.find(x => x.id === ruangState.aktif);
+    if (r) { r.aktifProyek = h.id; r.proyek = [{ id: h.id, judul: h.judul, seri: h.seri || '', episode: h.episode || 1, diubah: h.diubah }, ...r.proyek.filter(x => x.id !== h.id)]; }
+    gambarSidebar(); return h;
+  };
+  const muatKeEditor = async (q, pid) => {
+    henti(); clearTimeout(ubah.t); clearTimeout(simpanProyekAktif.t);
+    p = bersih(q || S.proyekBaru());
+    ruangState.aktifProyek = pid || ''; ruangState.kotor = false;
+    if (hasil && !hasil.unduh) URL.revokeObjectURL(hasil.url); hasil = null;
+    kini.kotor = true; campuran = null; laguAktif = null; kini.naskah = null;
+    kini.baris = p.adegan[0] && p.adegan[0].baris[Math.min(1, p.adegan[0].baris.length - 1)]?.id || null;
+    mundur.length = 0; majuLagi.length = 0;
+    await muatRekaman();
+    susun();
+    const d = al.dialog[Math.min(1, al.dialog.length - 1)];
+    kini.t = d ? d.t + Math.min(.45, d.dur / 2) : 0;
+    $('#judul').value = p.judul;
+    const s = JSON.stringify({ p, pemain }); mundur.push(s); $('#urung').disabled = true; $('#ulang').disabled = true;
+    if (ruangState.aktif === 'umum') simpanLokal();
+    panel(); lukis(); gambarSidebar();
+  };
+  const gantiRuang = async (id, pid) => {
+    if (editorSibuk()) return kabar('Tunggu proses yang sedang berjalan selesai dulu.');
+    if (id === ruangState.aktif && pid === undefined) return;
+    try {
+      clearTimeout(ubah.t); clearTimeout(simpanProyekAktif.t);
+      await simpanProyekAktif(false);
+      ruangState.yakinRuang = ''; ruangState.yakinProyek = ''; ruangState.form = null;
+      kini.versi = []; kini.ke = 0; kini.tamu = ''; kini.sumber = null; kini.masalah = null;
+      let proyekData = null, targetPid = '';
+      if (server) {
+        const res = await kirimKe('api/ruang/aktif', 'POST', { id, proyek: pid });
+        terapkanRuang(res);
+        targetPid = ruangState.aktifProyek;
+        if (pid) targetPid = pid;
+        if (targetPid) { const h = await kirimKe(`api/ruang/${ruangState.aktif}/proyek/${targetPid}`).catch(() => null); if (h) proyekData = h.proyek; else targetPid = ''; }
+        pemain = {}; try { const q = await kirimKe('api/pemain'); if (q && typeof q === 'object') pemain = q; } catch (e) { }
+        antre = null; jadwal = null;
+        await muatBuku(); muatJadwal(); pantau();
+      } else {
+        const d = ruangLokalBuat();
+        const r = d.daftar.find(x => x.id === id); if (!r) return;
+        d.aktif = id;
+        if (pid !== undefined) r.aktifProyek = pid;
+        try { localStorage.setItem(RUANG_LOKAL, JSON.stringify(d)); } catch (e) { }
+        segarkanDaftarLokal();
+        targetPid = r.aktifProyek || '';
+        proyekData = targetPid && r.proyek[targetPid] ? r.proyek[targetPid].proyek : null;
+        pemain = r.pemain || {}; buku = S.rapiBuku(r.buku);
+      }
+      await muatKeEditor(proyekData, targetPid);
+      const nama = (ruangState.daftar.find(x => x.id === ruangState.aktif) || {}).nama || 'Umum';
+      kabar(`Folder "${nama}" dibuka.`);
+    } catch (e) { kabar(e.message, 7000); }
+  };
+  const gantiProyek = async (rid, pid) => {
+    if (editorSibuk()) return kabar('Tunggu proses yang sedang berjalan selesai dulu.');
+    if (rid !== ruangState.aktif) return gantiRuang(rid, pid);
+    if (pid === ruangState.aktifProyek) return;
+    try {
+      clearTimeout(ubah.t); clearTimeout(simpanProyekAktif.t);
+      await simpanProyekAktif(false);
+      ruangState.yakinProyek = '';
+      let proyekData = null;
+      if (server) {
+        const h = await kirimKe(`api/ruang/${rid}/proyek/${pid}`);
+        proyekData = h.proyek;
+        await kirimKe('api/ruang/aktif', 'POST', { id: rid, proyek: pid });
+        const r = ruangState.daftar.find(x => x.id === rid); if (r) r.aktifProyek = pid;
+      } else {
+        const d = ruangLokalBuat(), r = d.daftar.find(x => x.id === rid);
+        if (!r || !r.proyek[pid]) return;
+        r.aktifProyek = pid; proyekData = r.proyek[pid].proyek;
+        try { localStorage.setItem(RUANG_LOKAL, JSON.stringify(d)); } catch (e) { }
+        segarkanDaftarLokal();
+      }
+      await muatKeEditor(proyekData, pid);
+    } catch (e) { kabar(e.message, 7000); }
+  };
+  const buatProyekBaru = async () => {
+    if (editorSibuk()) return kabar('Tunggu proses yang sedang berjalan selesai dulu.');
+    try {
+      clearTimeout(ubah.t); clearTimeout(simpanProyekAktif.t);
+      await simpanProyekAktif(false);
+      const q = S.proyekBaru();
+      const disimpan = await simpanProyekBaru(q);
+      await muatKeEditor(q, disimpan.id);
+      kabar('Video baru dibuat di folder ini.');
+    } catch (e) { kabar(e.message, 7000); }
+  };
+  const muatRuang = async () => {
+    if (!server) { segarkanDaftarLokal(); gambarSidebar(); return; }
+    ruangState.memuat = true; ruangState.salah = ''; gambarSidebar();
+    try {
+      const res = await kirimKe('api/ruang');
+      ruangState.memuat = false; terapkanRuang(res);
+      if (ruangState.aktifProyek) {
+        const h = await kirimKe(`api/ruang/${ruangState.aktif}/proyek/${ruangState.aktifProyek}`).catch(() => null);
+        if (h) await muatKeEditor(h.proyek, h.id);
+      }
+      pemain = {}; try { const q = await kirimKe('api/pemain'); if (q && typeof q === 'object') pemain = q; } catch (e) { }
+      await muatBuku(); pantau(); muatJadwal();
+    } catch (e) { ruangState.memuat = false; ruangState.salah = e.message || 'Gagal memuat daftar folder.'; gambarSidebar(); }
+  };
+  const gambarSidebar = () => {
+    const sb = $('#sidebar'); if (!sb) return;
+    const f = ruangState.form;
+    const formBaru = f && f.jenis === 'baru' ? `<form class="form-folder" data-sb-form="baru"><label>Nama folder baru<input id="inputFolder" maxlength="40" placeholder="Misalnya: Drama RT" required></label><div class="folder-aksi"><button class="utama kecil" type="submit">Buat</button><button class="kecil" type="button" data-sb="batalForm">Batal</button></div></form>` : '';
+    const isi = ruangState.memuat ? '<p class="sb-kosong">Membuka folder…</p>' : ruangState.salah ? `<div class="sb-salah" role="alert"><p>${esc(ruangState.salah)}</p><button class="kecil" type="button" data-sb="muatUlang">Coba lagi</button></div>` : `<div class="sb-daftar">${ruangState.daftar.map(r => {
+      const aktif = r.id === ruangState.aktif;
+      const ubahForm = aktif && f && f.jenis === 'ubah' && f.id === r.id ? `<form class="form-folder" data-sb-form="ubah" data-id="${esc(r.id)}"><label>Ubah nama folder<input id="inputFolder" maxlength="40" value="${esc(r.nama)}" required></label><div class="folder-aksi"><button class="utama kecil" type="submit">Simpan</button><button class="kecil" type="button" data-sb="batalForm">Batal</button></div></form>` : '';
+      const yakinR = ruangState.yakinRuang === r.id;
+      const aksi = aktif ? `<div class="folder-aksi"><button class="kecil" type="button" data-sb="videoBaru">+ Video</button>${r.id !== 'umum' ? `<button class="kecil" type="button" data-sb="ubahRuang" data-id="${esc(r.id)}">Ubah</button><button class="kecil${yakinR ? ' yakin' : ''}" type="button" data-sb="hapusRuang" data-id="${esc(r.id)}">${yakinR ? 'Yakin?' : 'Hapus'}</button>` : ''}${server ? '<button class="kecil" type="button" data-sb="bukaHasil">Hasil</button>' : ''}</div>` : '';
+      const daftarV = r.proyek.length ? `<ul class="daftar-video">${r.proyek.map(v => {
+        const va = aktif && v.id === ruangState.aktifProyek, yv = ruangState.yakinProyek === r.id + ':' + v.id;
+        return `<li class="item-video${va ? ' aktif' : ''}" data-pid="${esc(v.id)}"><button class="item-video-pilih" type="button" data-sb="bukaProyek" data-rid="${esc(r.id)}" data-pid="${esc(v.id)}" ${va ? 'aria-current="true"' : ''}>${esc(v.judul || 'Tanpa judul')}</button><button class="item-video-hapus${yv ? ' yakin' : ''}" type="button" data-sb="hapusProyek" data-rid="${esc(r.id)}" data-pid="${esc(v.id)}" aria-label="${yv ? 'Konfirmasi hapus ' : 'Hapus '}${esc(v.judul || 'video')}">${yv ? '✓' : '×'}</button></li>`;
+      }).join('')}</ul>` : `<p class="sb-kosong">Belum ada video di folder ini.</p>${aktif ? '<button class="kecil" type="button" data-sb="videoBaru">Simpan / buat video baru</button>' : ''}`;
+      return `<section class="folder-item${aktif ? ' aktif' : ''}"><div class="folder-kepala"><button class="folder-pilih" type="button" data-sb="pilihRuang" data-id="${esc(r.id)}" aria-expanded="${aktif}"><span class="folder-nama">${esc(r.nama)}</span><span class="folder-jml">${r.proyek.length}</span></button></div>${aktif ? `<div class="folder-isi">${ubahForm || aksi}${daftarV}</div>` : ''}</section>`;
+    }).join('')}</div>`;
+    sb.innerHTML = `<div class="sb-kepala"><h2>Folder proyek</h2><button class="kecil" type="button" data-sb="tambahRuang">+ Folder</button></div>${formBaru}${isi}`;
+    if (f) { const inp = $('#inputFolder'); if (inp) { inp.focus(); inp.select && inp.select(); } }
+  };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && ruangState.form) { ruangState.form = null; gambarSidebar(); }
+  });
+  $('#sidebar').addEventListener('click', async e => {
+    const b = e.target.closest('[data-sb]'); if (!b) return;
+    const { sb, id, rid, pid } = b.dataset;
+    if (sb === 'muatUlang') return muatRuang();
+    if (sb === 'tambahRuang') { ruangState.form = { jenis: 'baru' }; ruangState.yakinRuang = ''; gambarSidebar(); return; }
+    if (sb === 'batalForm') { ruangState.form = null; gambarSidebar(); return; }
+    if (sb === 'pilihRuang') return gantiRuang(id);
+    if (sb === 'videoBaru') return buatProyekBaru();
+    if (sb === 'bukaHasil') return AKSI.bukaFolder();
+    if (sb === 'ubahRuang') { const r = ruangState.daftar.find(x => x.id === id); if (r) { ruangState.form = { jenis: 'ubah', id, nama: r.nama }; gambarSidebar(); } return; }
+    if (sb === 'hapusRuang') {
+      if (editorSibuk()) return kabar('Tunggu proses yang sedang berjalan selesai dulu.');
+      if (ruangState.yakinRuang !== id) { ruangState.yakinRuang = id; gambarSidebar(); return kabar('Tekan Yakin? untuk menghapus folder. Video MP4 yang sudah jadi tetap ada di disk.', 6000); }
+      ruangState.yakinRuang = '';
+      try {
+        if (server) {
+          const res = await kirimKe('api/ruang/' + id, 'DELETE');
+          terapkanRuang(res);
+          const cur = ruangState.daftar.find(x => x.id === ruangState.aktif);
+          const h = cur && cur.aktifProyek ? await kirimKe(`api/ruang/${ruangState.aktif}/proyek/${cur.aktifProyek}`).catch(() => null) : null;
+          pemain = await kirimKe('api/pemain').catch(() => ({}));
+          antre = null; jadwal = null; await muatBuku(); muatJadwal(); pantau();
+          await muatKeEditor(h ? h.proyek : S.proyekBaru(), h ? h.id : '');
+        } else {
+          const d = ruangLokalBuat(); d.daftar = d.daftar.filter(x => x.id !== id); if (d.aktif === id) d.aktif = 'umum';
+          try { localStorage.setItem(RUANG_LOKAL, JSON.stringify(d)); } catch (e) { }
+          segarkanDaftarLokal(); const r = d.daftar.find(x => x.id === ruangState.aktif);
+          pemain = r.pemain || {}; buku = S.rapiBuku(r.buku);
+          await muatKeEditor(r.aktifProyek && r.proyek[r.aktifProyek] ? r.proyek[r.aktifProyek].proyek : S.proyekBaru(), r.aktifProyek || '');
+        }
+        kabar('Folder dihapus. Berkas MP4 di folder hasil tetap aman.');
+      } catch (err) { kabar(err.message, 7000); }
+      return;
+    }
+    if (sb === 'bukaProyek') return gantiProyek(rid, pid);
+    if (sb === 'hapusProyek') {
+      const k = rid + ':' + pid;
+      if (ruangState.yakinProyek !== k) { ruangState.yakinProyek = k; gambarSidebar(); return kabar('Tekan sekali lagi untuk menghapus video dari daftar.', 5000); }
+      ruangState.yakinProyek = '';
+      try {
+        if (server) {
+          const res = await kirimKe(`api/ruang/${rid}/proyek/${pid}`, 'DELETE');
+          terapkanRuang(res);
+          if (rid === ruangState.aktif && pid === ruangState.aktifProyek) {
+            const cur = ruangState.daftar.find(x => x.id === rid);
+            const h = cur && cur.aktifProyek ? await kirimKe(`api/ruang/${rid}/proyek/${cur.aktifProyek}`).catch(() => null) : null;
+            await muatKeEditor(h ? h.proyek : S.proyekBaru(), h ? h.id : '');
+          }
+        } else {
+          const d = ruangLokalBuat(), r = d.daftar.find(x => x.id === rid);
+          if (r) { delete r.proyek[pid]; if (r.aktifProyek === pid) r.aktifProyek = Object.keys(r.proyek)[0] || ''; }
+          try { localStorage.setItem(RUANG_LOKAL, JSON.stringify(d)); } catch (e) { }
+          segarkanDaftarLokal(); gambarSidebar();
+          if (rid === ruangState.aktif && pid === ruangState.aktifProyek) {
+            const next = r && r.aktifProyek ? r.proyek[r.aktifProyek].proyek : S.proyekBaru();
+            await muatKeEditor(next, r ? r.aktifProyek : '');
+          }
+        }
+        kabar('Video dihapus dari daftar.');
+      } catch (err) { kabar(err.message, 7000); }
+    }
+  });
+  const buatFolderBaru = async nama => {
+    if (editorSibuk()) throw new Error('Tunggu proses yang sedang berjalan selesai dulu.');
+    await simpanProyekAktif(false);
+    ruangState.form = null;
+    if (server) {
+      const res = await kirimKe('api/ruang', 'POST', { nama });
+      terapkanRuang(res);
+      pemain = {}; buku = S.rapiBuku(null); antre = null; jadwal = null;
+      await muatBuku(); muatJadwal(); pantau();
+    } else {
+      const d = ruangLokalBuat();
+      if (d.daftar.some(x => x.nama.toLowerCase() === nama.toLowerCase())) throw new Error('Nama folder itu sudah ada.');
+      const id = idAcakHex(4);
+      d.daftar.push({ id, nama: nama.slice(0, 40), folder: '', aktifProyek: '', pemain: {}, buku: S.rapiBuku(null), proyek: {} });
+      d.aktif = id;
+      try { localStorage.setItem(RUANG_LOKAL, JSON.stringify(d)); } catch (e) { }
+      segarkanDaftarLokal(); pemain = {}; buku = S.rapiBuku(null);
+    }
+    await muatKeEditor(S.proyekBaru(), '');
+    kabar(`Folder "${nama}" dibuat.`);
+  };
+  let sudahModalAwal = false;
+  const bukaModalFolder = () => {
+    const dlg = $('#modalFolder');
+    if (!dlg || sudahModalAwal || editorSibuk() || (hot && hot.data)) return;
+    sudahModalAwal = true;
+    const aktif = ruangState.daftar.find(x => x.id === ruangState.aktif) || ruangState.daftar[0];
+    const lama = ruangState.daftar.length > 1 ? `<div class="modal-lama"><p class="redup">Atau pilih folder yang ada:</p><div class="modal-pilih-folder">${ruangState.daftar.map(r => `<button class="kecil" type="button" data-modal="pilih" data-id="${esc(r.id)}" aria-pressed="${r.id === ruangState.aktif}">${esc(r.nama)}</button>`).join('')}</div></div>` : '';
+    dlg.innerHTML = `<h2 id="judulModalFolder">Mulai di folder proyek</h2><p class="redup">Setiap folder memisahkan naskah, seri, tokoh, antrean, dan folder hasil MP4.</p><form class="modal-isi" data-modal-form><label>Nama folder baru<input id="modalNamaFolder" maxlength="40" placeholder="Misalnya: Drama RT" required></label><p id="modalSalahFolder" class="masalah" role="alert" hidden></p><div class="jajar"><button class="utama" type="submit">Buat folder</button><button type="button" data-modal="tutup">Lanjut di ${esc(aktif ? aktif.nama : 'Umum')}</button></div></form>${lama}`;
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+    const inp = $('#modalNamaFolder'); if (inp) inp.focus();
+  };
+  const modalFolderEl = $('#modalFolder');
+  if (modalFolderEl) {
+    modalFolderEl.addEventListener('submit', async e => {
+      if (!e.target.matches('[data-modal-form]')) return;
+      e.preventDefault();
+      const inp = $('#modalNamaFolder'), salah = $('#modalSalahFolder');
+      const nama = (inp && inp.value || '').trim(); if (!nama) return;
+      const tutup = () => typeof modalFolderEl.close === 'function' ? modalFolderEl.close() : modalFolderEl.removeAttribute('open');
+      try { if (salah) { salah.hidden = true; salah.textContent = ''; } await buatFolderBaru(nama); tutup(); }
+      catch (err) { if (salah) { salah.textContent = err.message; salah.hidden = false; } if (inp) inp.focus(); }
+    });
+    modalFolderEl.addEventListener('click', async e => {
+      const tutup = () => typeof modalFolderEl.close === 'function' ? modalFolderEl.close() : modalFolderEl.removeAttribute('open');
+      if (e.target === modalFolderEl) return tutup();
+      const b = e.target.closest('[data-modal]'); if (!b) return;
+      if (b.dataset.modal === 'tutup') return tutup();
+      if (b.dataset.modal === 'pilih') {
+        const id = b.dataset.id;
+        if (id && id !== ruangState.aktif) await gantiRuang(id);
+        tutup();
+      }
+    });
+  }
+  $('#sidebar').addEventListener('submit', async e => {
+    const f = e.target.closest('[data-sb-form]'); if (!f) return;
+    e.preventDefault();
+    const nama = ($('#inputFolder').value || '').trim(); if (!nama) return;
+    const jenis = f.dataset.sbForm;
+    try {
+      if (jenis === 'baru') {
+        await buatFolderBaru(nama);
+      } else if (jenis === 'ubah') {
+        const id = f.dataset.id;
+        ruangState.form = null;
+        if (server) {
+          const res = await kirimKe('api/ruang/' + id, 'PUT', { nama });
+          terapkanRuang(res);
+        } else {
+          const d = ruangLokalBuat();
+          if (d.daftar.some(x => x.id !== id && x.nama.toLowerCase() === nama.toLowerCase())) throw new Error('Nama folder itu sudah ada.');
+          const r = d.daftar.find(x => x.id === id); if (r) r.nama = nama.slice(0, 40);
+          try { localStorage.setItem(RUANG_LOKAL, JSON.stringify(d)); } catch (e) { }
+          segarkanDaftarLokal(); gambarSidebar();
+        }
+        kabar('Nama folder diubah.');
+      }
+    } catch (err) { kabar(err.message, 7000); }
+  });
+
   // ---------- mulai ----------
   const mulai = async (bawaan) => {
-    try { p = bersih((bawaan && bawaan.p) || JSON.parse(localStorage.getItem(KUNCI))); if (!p.adegan.length) throw 0; } catch (e) { p = S.proyekBaru(); }
-    $('#versi').textContent = S.VERSI; $('#versi').title = 'Versi ' + S.VERSI + ', ' + S.TANGGAL_VERSI; bacaDraf(); bacaManual(); pemain = bacaPemain(); if (!pemain) { pemain = {}; p.tokoh.filter(c => c.pilihan).forEach(ingat); } for (const c of p.tokoh) delete c.pilihan;
-    susun(); kini.baris = p.adegan[0].baris[Math.min(1, p.adegan[0].baris.length - 1)]?.id; const d = al.dialog[Math.min(1, al.dialog.length - 1)]; if (d) kini.t = d.t + Math.min(.45, d.dur / 2); $('#judul').value = p.judul; catat(); panel(); lukis();
+    segarkanDaftarLokal();
+    const rLokal = ruangAktifLokal();
+    try { p = bersih((bawaan && bawaan.p) || (rLokal.aktifProyek && rLokal.proyek[rLokal.aktifProyek]?.proyek) || JSON.parse(localStorage.getItem(KUNCI))); if (!p.adegan.length) throw 0; } catch (e) { p = S.proyekBaru(); }
+    $('#versi').textContent = S.VERSI; $('#versi').title = 'Versi ' + S.VERSI + ', ' + S.TANGGAL_VERSI; bacaDraf(); bacaManual(); pemain = ruangState.aktif === 'umum' ? bacaPemain() : rLokal.pemain || {}; if (!pemain) { pemain = {}; p.tokoh.filter(c => c.pilihan).forEach(ingat); } for (const c of p.tokoh) delete c.pilihan;
+    susun(); kini.baris = p.adegan[0].baris[Math.min(1, p.adegan[0].baris.length - 1)]?.id; const d = al.dialog[Math.min(1, al.dialog.length - 1)]; if (d) kini.t = d.t + Math.min(.45, d.dur / 2); $('#judul').value = p.judul; const s0 = JSON.stringify({ p, pemain }); mundur.push(s0); $('#urung').disabled = true; $('#ulang').disabled = true; panel(); lukis(); gambarSidebar();
     try { document.fonts.load('800 80px "Baloo 2"').then(() => { lukis(); document.querySelectorAll('canvas[data-tokoh]').forEach(lukisTokoh); }); } catch (e) { }
     gudang = await bukaGudang();
-    if (gudang) { try { const s = gudang.transaction('suara').objectStore('suara'); await Promise.all(semuaBaris().map(b => new Promise(ok => { const r = s.get(b.id); r.onsuccess = () => { if (r.result) r.result.x ? siapkan(b.id, r.result.x, r.result.api) : siapkan(b.id, r.result); ok(); }; r.onerror = ok; }))); if (Object.keys(rekaman).length) { susun(); kini.kotor = true; panel(); lukis(); } } catch (e) { } } kini.siapSuara = true; susunDiam();
+    await muatRekaman();
+    if (Object.keys(rekaman).length) { susun(); kini.kotor = true; panel(); lukis(); }
+    kini.siapSuara = true; susunDiam();
   };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ p }));
   hot && hot.ready ? hot.ready(mulai) : mulai(hot && hot.data);
   muatBuku();
   // Di laptop yang menjawab server dimotion, di halaman web yang menjawab Claude. Kotak AI baru tampil setelah jelas mana yang ada.
   const selesaiCek = () => { kini.sudahCek++; if (['mulai', 'ide', 'setelan'].includes(kini.tab)) panel(); };
-  fetch('api/status', { headers: { 'x-studio': '1' } }).then(r => r.ok ? r.json() : null).then(s => { if (s && s.studio) { server = s;
+  fetch('api/status', { headers: { 'x-studio': '1' } }).then(r => r.ok ? r.json() : null).then(async s => { if (s && s.studio) { server = s;
+    await muatRuang();
     kirimKe('api/musik').then(d => { pustaka = d; }, e => { salahMusik = e.message; }).then(() => { if (kini.tab === 'suara') panel(); });
-    muatEleven().then(() => { susunDiam(); if (['mulai', 'suara', 'tokoh', 'setelan'].includes(kini.tab) && server.kunciEleven && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) panel(); }); if (s.app !== S.VERSI) kini.masalah = { teks: 'dimotion yang lama masih berjalan.', lanjut: 'Tutup jendela hitam dimotion, lalu buka lagi dimotion.' }; $('[data-tab=antrean]').hidden = false; if (kini.tab !== 'naskah' && kini.tab !== 'tokoh') panel(); segarkanPemain(); pantau(); muatJadwal(); setInterval(muatJadwal, 60000); muatBuku().then(() => { if ((buku.cerita.length) && (kini.tab === 'mulai' || kini.tab === 'ide')) panel(); }); kirimKe('api/pembaruan').then(b => { baruAda = b; if (b.keadaan === 'ada' && kini.tab === 'mulai') panel(); }).catch(() => { }); } }).catch(() => { }).finally(selesaiCek);
+    muatEleven().then(() => { susunDiam(); if (['mulai', 'suara', 'tokoh', 'setelan'].includes(kini.tab) && server.kunciEleven && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) panel(); }); if (s.app !== S.VERSI) kini.masalah = { teks: 'dimotion yang lama masih berjalan.', lanjut: 'Tutup jendela hitam dimotion, lalu buka lagi dimotion.' }; $('[data-tab=antrean]').hidden = false; if (kini.tab !== 'naskah' && kini.tab !== 'tokoh') panel(); segarkanPemain(); pantau(); muatJadwal(); setInterval(muatJadwal, 60000); muatBuku().then(() => { if ((buku.cerita.length) && (kini.tab === 'mulai' || kini.tab === 'ide')) panel(); }); kirimKe('api/pembaruan').then(b => { baruAda = b; if (b.keadaan === 'ada' && kini.tab === 'mulai') panel(); }).catch(() => { }); } }).catch(() => { }).finally(() => { selesaiCek(); bukaModalFolder(); });
   if (window.claude && window.claude.use) { window.claude.use('downloads').then(d => { unduhan = d; }).catch(() => { }); window.claude.use('sample').then(async s => { sampel = s; try { kini.webCari = !!(s && s.limits && (await s.limits()).webSearch); } catch (e) { } }).catch(() => { }).finally(selesaiCek); } else selesaiCek();
 }

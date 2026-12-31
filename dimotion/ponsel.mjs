@@ -9,7 +9,8 @@ import dgram from 'node:dgram';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { rumah } from './suara-api.mjs';
-import { HASIL, muatMesin } from './film.mjs';
+import { muatMesin } from './film.mjs';
+import { ruangAktif, hasilRuang } from './ruang.mjs';
 import { buatQr } from './qr.mjs';
 import { catatSalah, samarkan } from './periksa.mjs';
 import { isiAntrean, perintahAntrean, bacaTinjau, tinjauVideo, ulangVideo, bacaBuku, catatTayang } from './produksi.mjs';
@@ -49,16 +50,16 @@ export const putuskan = id => { const q = isi(); q.hp = q.hp.filter(x => x.id !=
 
 // ---------- isi halaman HP ----------
 const idBerkas = n => sidik('berkas:' + n).slice(0, 12), NAMA = /^[a-z0-9-]{1,80}\.mp4$/;
-const video = () => { // dari antrean, ditambah video lain di folder hasil
-  const T = bacaTinjau(), a = isiAntrean().daftar, d = a.filter(j => j.keadaan === 'selesai' && j.hasil && j.hasil.ada && NAMA.test(j.hasil.nama)).map(j => ({ id: j.id, nama: j.hasil.nama, judul: j.judul, seri: j.seri, episode: j.episode, detik: j.hasil.detik, caption: j.hasil.caption, sampul: j.hasil.sampul, mainan: j.hasil.mainan, bisa: j.bisaUlang, versi: (j.ulangKe || 0) + 1, dariAntrean: true, waktu: j.selesai })), ada = new Set(d.map(x => x.nama)); let lain = [];
-  try { lain = fs.readdirSync(HASIL).filter(n => NAMA.test(n) && !ada.has(n)).map(n => { const s = fs.statSync(path.join(HASIL, n)), t = path.join(HASIL, n.replace(/\.mp4$/, '.txt')), g = n.replace(/\.mp4$/, '.jpg'); let c = ''; try { c = fs.readFileSync(t, 'utf8').replace(/\r\n/g, '\n').slice(0, 3000); } catch { } return { id: idBerkas(n), nama: n, judul: n.replace(/\.mp4$/, '').replace(/-/g, ' ').replace(/^./, x => x.toUpperCase()), seri: '', episode: 1, detik: 0, caption: c, sampul: fs.existsSync(path.join(HASIL, g)) ? g : '', bisa: { cerita: false, suara: false }, versi: 1, waktu: s.mtime.toISOString() }; }); } catch { }
+const video = (r = ruangAktif()) => { // dari antrean, ditambah video lain di folder hasil
+  const dir = hasilRuang(r), T = bacaTinjau(r), a = isiAntrean(r).daftar, d = a.filter(j => j.keadaan === 'selesai' && j.hasil && j.hasil.ada && NAMA.test(j.hasil.nama)).map(j => ({ id: j.id, nama: j.hasil.nama, judul: j.judul, seri: j.seri, episode: j.episode, detik: j.hasil.detik, caption: j.hasil.caption, sampul: j.hasil.sampul, mainan: j.hasil.mainan, bisa: j.bisaUlang, versi: (j.ulangKe || 0) + 1, dariAntrean: true, waktu: j.selesai })), ada = new Set(d.map(x => x.nama)); let lain = [];
+  try { lain = fs.readdirSync(dir).filter(n => NAMA.test(n) && !ada.has(n)).map(n => { const s = fs.statSync(path.join(dir, n)), t = path.join(dir, n.replace(/\.mp4$/, '.txt')), g = n.replace(/\.mp4$/, '.jpg'); let c = ''; try { c = fs.readFileSync(t, 'utf8').replace(/\r\n/g, '\n').slice(0, 3000); } catch { } return { id: idBerkas(n), nama: n, judul: n.replace(/\.mp4$/, '').replace(/-/g, ' ').replace(/^./, x => x.toUpperCase()), seri: '', episode: 1, detik: 0, caption: c, sampul: fs.existsSync(path.join(dir, g)) ? g : '', bisa: { cerita: false, suara: false }, versi: 1, waktu: s.mtime.toISOString() }; }); } catch { }
   return d.concat(lain).sort((x, y) => x.waktu < y.waktu ? 1 : -1).slice(0, 80).map(x => Object.assign(x, { tinjau: (T[x.nama] || {}).keadaan || '', catatan: (T[x.nama] || {}).catatan || '' }));
 };
-const isiHp = () => { const a = isiAntrean(), j = isiJadwal(); return { app: muatMesin().VERSI,
+const isiHp = () => { const r = ruangAktif(), a = isiAntrean(r), j = isiJadwal(undefined, r); return { app: muatMesin().VERSI,
   jeda: a.jeda ? { kode: a.jeda.kode, teks: samarkan(a.jeda.teks), sampai: a.jeda.sampai || '' } : null,
   jalan: a.daftar.filter(x => x.keadaan === 'jalan' || x.keadaan === 'menunggu').map(x => ({ id: x.id, judul: x.judul, seri: x.seri, episode: x.episode, keadaan: x.keadaan, langkah: x.langkah, maju: x.maju, info: x.info, jadi: x.jadi, jumlah: x.jumlah, ulang: !!x.dari })),
   gagal: a.daftar.filter(x => x.keadaan === 'gagal').map(x => ({ id: x.id, judul: x.judul, seri: x.seri, episode: x.episode, teks: samarkan(x.salah && x.salah.teks || 'Videonya gagal dibuat.').slice(0, 300) })),
-  video: (B => video().map(({ nama, dariAntrean, ...x }) => { const c = B.get(x.id); return Object.assign(x, { sampul: !!x.sampul, tayang: c ? c.tayang : undefined }); }))(new Map(bacaBuku().cerita.filter(c => c.id).map(c => [c.id, c]))), jadwal: { nyala: j.nyala, siap: j.berikut ? j.berikut.siap : '', mati: samarkan(j.mati || '') } }; };
+  video: (B => video(r).map(({ nama, dariAntrean, ...x }) => { const c = B.get(x.id); return Object.assign(x, { sampul: !!x.sampul, tayang: c ? c.tayang : undefined }); }))(new Map(bacaBuku(r).cerita.filter(c => c.id).map(c => [c.id, c]))), jadwal: { nyala: j.nyala, siap: j.berikut ? j.berikut.siap : '', mati: samarkan(j.mati || '') } }; };
 
 // ---------- server ----------
 const JENIS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2', mp4: 'video/mp4', jpg: 'image/jpeg' };
@@ -66,15 +67,15 @@ const STATIS = { '/': 'ponsel.html', '/ponsel.js': 'ponsel.js', '/ponsel.css': '
 const KEPALA = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', 'cross-origin-resource-policy': 'same-origin', 'cross-origin-opener-policy': 'same-origin', 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'", 'cache-control': 'no-store' };
 const badan = q => new Promise((ok, gagal) => { let n = 0; const c = []; q.on('data', x => { n += x.length; if (n > 4000) { gagal(Object.assign(new Error('Terlalu besar.'), { status: 413 })); q.destroy(); } else c.push(x); }); q.on('end', () => { try { const j = JSON.parse(Buffer.concat(c).toString('utf8') || '{}'); ok(j && typeof j === 'object' ? j : {}); } catch { gagal(Object.assign(new Error('Tidak terbaca.'), { status: 400 })); } }); q.on('error', gagal); });
 const kirim = (q, r, f, tipe, unduh) => { const n = fs.statSync(f).size, m = /^bytes=(?:(\d+)-(\d*)|-(\d+))$/.exec(q.headers.range || ''); let a = 0, b = n - 1; if (m) { a = m[1] ? +m[1] : Math.max(0, n - m[3]); b = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1; if (a > b) { r.writeHead(416, KEPALA); return r.end(); } } r.writeHead(m ? 206 : 200, Object.assign({}, KEPALA, { 'content-type': tipe, 'content-length': b - a + 1, 'accept-ranges': 'bytes' }, m && { 'content-range': `bytes ${a}-${b}/${n}` }, unduh && { 'content-disposition': `attachment; filename="${unduh}"` })); if (q.method === 'HEAD') return r.end(); const s = fs.createReadStream(f, { start: a, end: b }); s.on('error', () => r.destroy()); r.on('close', () => s.destroy()); s.pipe(r); };
-const cariVideo = id => { const x = video().find(y => y.id === id); if (!x) throw Object.assign(new Error('Videonya sudah tidak ada.'), { status: 404 }); return x; };
+const cariVideo = (id, r = ruangAktif()) => { const x = video(r).find(y => y.id === id); if (!x) throw Object.assign(new Error('Videonya sudah tidak ada.'), { status: 404 }); return x; };
 const JALAN = { // satu-satunya yang bisa diminta HP yang sudah terhubung
   'GET isi': (q, r, json) => json(isiHp()),
-  'GET video': (q, r, json, id, cari) => { const x = cariVideo(id); kirim(q, r, path.join(HASIL, x.nama), JENIS.mp4, cari.has('unduh') ? x.nama : ''); },
-  'GET sampul': (q, r, json, id) => { const x = cariVideo(id); if (!/^[a-z0-9-]{1,80}\.jpg$/.test(x.sampul)) throw Object.assign(new Error('Tidak ada.'), { status: 404 }); kirim(q, r, path.join(HASIL, x.sampul), JENIS.jpg); },
-  'POST setuju': async (q, r, json, id) => { const m = await badan(q); tinjauVideo(cariVideo(id).nama, m.ya === false ? null : { keadaan: 'setuju' }); json(isiHp()); },
-  'POST ulang': async (q, r, json, id) => { const m = await badan(q), x = cariVideo(id); if (!x.dariAntrean) throw new Error('Video ini hanya bisa diulang dari laptop.'); ulangVideo(id, { bagian: m.bagian === 'suara' ? 'suara' : 'cerita', catatan: String(m.catatan || '').replace(/[\u0000-\u001f<>]+/g, ' ').trim().slice(0, 300) }); json(isiHp()); },
-  'POST tayang': async (q, r, json, id) => { const m = await badan(q); cariVideo(id); if (!catatTayang(id, String(m.tayang === null || m.tayang === undefined ? '' : m.tayang).slice(0, 30))) throw new Error('Video ini tidak ada di catatan cerita.'); json(isiHp()); },
-  'POST coba': async (q, r, json, id) => { await badan(q); const x = isiAntrean().daftar.find(y => y.id === id); if (!x || x.keadaan !== 'gagal') throw new Error('Video ini sudah tidak gagal.'); perintahAntrean(id, 'lanjut', 'hp'); json(isiHp()); },
+  'GET video': (q, r, json, id, cari) => { const rg = ruangAktif(), x = cariVideo(id, rg); kirim(q, r, path.join(hasilRuang(rg), x.nama), JENIS.mp4, cari.has('unduh') ? x.nama : ''); },
+  'GET sampul': (q, r, json, id) => { const rg = ruangAktif(), x = cariVideo(id, rg); if (!/^[a-z0-9-]{1,80}\.jpg$/.test(x.sampul)) throw Object.assign(new Error('Tidak ada.'), { status: 404 }); kirim(q, r, path.join(hasilRuang(rg), x.sampul), JENIS.jpg); },
+  'POST setuju': async (q, r, json, id) => { const rg = ruangAktif(), m = await badan(q); tinjauVideo(cariVideo(id, rg).nama, m.ya === false ? null : { keadaan: 'setuju' }, rg); json(isiHp()); },
+  'POST ulang': async (q, r, json, id) => { const rg = ruangAktif(), m = await badan(q), x = cariVideo(id, rg); if (!x.dariAntrean) throw new Error('Video ini hanya bisa diulang dari laptop.'); ulangVideo(id, { bagian: m.bagian === 'suara' ? 'suara' : 'cerita', catatan: String(m.catatan || '').replace(/[\u0000-\u001f<>]+/g, ' ').trim().slice(0, 300) }); json(isiHp()); },
+  'POST tayang': async (q, r, json, id) => { const rg = ruangAktif(), m = await badan(q); cariVideo(id, rg); if (!catatTayang(id, String(m.tayang === null || m.tayang === undefined ? '' : m.tayang).slice(0, 30), rg)) throw new Error('Video ini tidak ada di catatan cerita.'); json(isiHp()); },
+  'POST coba': async (q, r, json, id) => { await badan(q); const rg = ruangAktif(), x = isiAntrean(rg).daftar.find(y => y.id === id); if (!x || x.keadaan !== 'gagal') throw new Error('Video ini sudah tidak gagal.'); perintahAntrean(id, 'lanjut', 'hp', rg); json(isiHp()); },
   'POST keluar': async (q, r, json, id, cari, hp) => { await badan(q); putuskan(hp.id); r.setHeader('set-cookie', KUKI + '=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'); json({ keluar: true }); }
 };
 const layani = async (q, r) => {

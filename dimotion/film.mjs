@@ -73,23 +73,24 @@ export const campur = (proyek, suara, keluar) => new Promise((ok, gagal) => { co
 // ---------- nama berkas dan catatan hook ----------
 const bersihNama = n => String(n || 'video').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'video';
 const dipesan = new Set();
-export const namaBebas = n => { fs.mkdirSync(HASIL, { recursive: true }); n = bersihNama(n); let i = 1, f; do f = n + (i > 1 ? '-' + i : ''); while ((dipesan.has(f) || ['.mp4', '.jpg', '.txt'].some(x => fs.existsSync(path.join(HASIL, f + x)))) && ++i); dipesan.add(f); return f + '.mp4'; };
+export const namaBebas = (n, dir = HASIL) => { fs.mkdirSync(dir, { recursive: true }); n = bersihNama(n); let i = 1, f; do f = n + (i > 1 ? '-' + i : ''); while ((dipesan.has(path.join(dir, f)) || ['.mp4', '.jpg', '.txt'].some(x => fs.existsSync(path.join(dir, f + x)))) && ++i); dipesan.add(path.join(dir, f)); return f + '.mp4'; };
 const JUDUL = ['Tanggal', 'Judul Naskah', 'Formula hook', 'Keyword CTA', 'Hold 3s', 'Share', 'Follow']; // kolomnya sama dengan _log.md di skill kele-contentwriter
 const sel = x => String(x ?? '').replace(/[\r\n|]+/g, ' ').trim(), barisLog = b => '| ' + b.map(sel).join(' | ') + ' |\n';
-const RIWAYAT = () => path.join(rumah(), 'hook.json');
-export const hookTerakhir = () => { try { return JSON.parse(fs.readFileSync(RIWAYAT(), 'utf8')).filter(Boolean).slice(-2); } catch { return []; } };
-export const catatHook = (o, jenis) => { // bila berkasnya sedang tidak bisa ditulis, barisnya disimpan dulu dan ditulis di video berikutnya
-  const f = path.join(HASIL, '_log.md'), t = path.join(rumah(), 'hook-tertunda.json'); let tunggu = []; try { tunggu = JSON.parse(fs.readFileSync(t, 'utf8')); } catch { } if (o) tunggu.push(o);
-  try { if (tunggu.length) { let isi = ''; try { isi = fs.readFileSync(f, 'utf8'); } catch { } fs.appendFileSync(f, (isi ? isi.endsWith('\n') ? '' : '\n' : barisLog(JUDUL) + barisLog(JUDUL.map(() => '---'))) + tunggu.map(b => barisLog(b.concat(['', '', '']))).join('')); } fs.rmSync(t, { force: true }); } catch { try { fs.mkdirSync(rumah(), { recursive: true }); fs.writeFileSync(t, JSON.stringify(tunggu)); } catch { } }
-  if (jenis) try { let r = []; try { r = JSON.parse(fs.readFileSync(RIWAYAT(), 'utf8')); } catch { } r.push(jenis); fs.mkdirSync(rumah(), { recursive: true }); fs.writeFileSync(RIWAYAT(), JSON.stringify(r.slice(-50))); } catch { }
+const RIWAYAT = (rumahDir = rumah()) => path.join(rumahDir, 'hook.json');
+export const hookTerakhir = (rumahDir = rumah()) => { try { return JSON.parse(fs.readFileSync(RIWAYAT(rumahDir), 'utf8')).filter(Boolean).slice(-2); } catch { return []; } };
+export const catatHook = (o, jenis, dir = HASIL, rumahDir = rumah()) => { // bila berkasnya sedang tidak bisa ditulis, barisnya disimpan dulu dan ditulis di video berikutnya
+  const f = path.join(dir, '_log.md'), t = path.join(rumahDir, 'hook-tertunda.json'); let tunggu = []; try { tunggu = JSON.parse(fs.readFileSync(t, 'utf8')); } catch { } if (o) tunggu.push(o);
+  try { if (tunggu.length) { fs.mkdirSync(dir, { recursive: true }); let isi = ''; try { isi = fs.readFileSync(f, 'utf8'); } catch { } fs.appendFileSync(f, (isi ? isi.endsWith('\n') ? '' : '\n' : barisLog(JUDUL) + barisLog(JUDUL.map(() => '---'))) + tunggu.map(b => barisLog(b.concat(['', '', '']))).join('')); } fs.rmSync(t, { force: true }); } catch { try { fs.mkdirSync(rumahDir, { recursive: true }); fs.writeFileSync(t, JSON.stringify(tunggu)); } catch { } }
+  if (jenis) try { let r = []; try { r = JSON.parse(fs.readFileSync(RIWAYAT(rumahDir), 'utf8')); } catch { } r.push(jenis); fs.mkdirSync(rumahDir, { recursive: true }); fs.writeFileSync(RIWAYAT(rumahDir), JSON.stringify(r.slice(-50))); } catch { }
 };
 // Sampul, caption, dan catatan hook di samping MP4. Bila salah satunya gagal, videonya tetap jadi.
-export const lengkapi = async (S, proyek, klip, nama) => {
+export const lengkapi = async (S, proyek, klip, nama, dir = HASIL, rumahDir = rumah()) => {
   const dasar = nama.replace(/\.mp4$/, ''), h = { caption: S.teksCaption(proyek), sampul: '', gagalSampul: '' };
-  try { await buatSampul(proyek, klip, path.join(HASIL, dasar + '.jpg')); h.sampul = dasar + '.jpg'; } catch (e) { h.gagalSampul = e.message; }
-  fs.writeFileSync(path.join(HASIL, dasar + '.txt'), h.caption.replace(/\n/g, '\r\n')); const k = S.hookNya(proyek), n = new Date(), dua = x => String(x).padStart(2, '0');
-  catatHook([`${n.getFullYear()}-${dua(n.getMonth() + 1)}-${dua(n.getDate())}`, proyek.judul, S.HOOK[k.jenis] ? S.HOOK[k.jenis][0] : 'Buatan sendiri', k.kata], k.jenis); return h;
+  fs.mkdirSync(dir, { recursive: true });
+  try { await buatSampul(proyek, klip, path.join(dir, dasar + '.jpg')); h.sampul = dasar + '.jpg'; } catch (e) { h.gagalSampul = e.message; }
+  fs.writeFileSync(path.join(dir, dasar + '.txt'), h.caption.replace(/\n/g, '\r\n')); const k = S.hookNya(proyek), n = new Date(), dua = x => String(x).padStart(2, '0');
+  catatHook([`${n.getFullYear()}-${dua(n.getMonth() + 1)}-${dua(n.getDate())}`, proyek.judul, S.HOOK[k.jenis] ? S.HOOK[k.jenis][0] : 'Buatan sendiri', k.kata], k.jenis, dir, rumahDir); return h;
 };
-export const bukaFolder = () => { fs.mkdirSync(HASIL, { recursive: true }); const [c, a] = WIN ? ['explorer.exe', [HASIL]] : process.platform === 'darwin' ? ['open', [HASIL]] : ['xdg-open', [HASIL]]; try { spawn(c, a, { stdio: 'ignore', detached: true }).on('error', () => { }).unref(); } catch { } };
+export const bukaFolder = (dir = HASIL) => { fs.mkdirSync(dir, { recursive: true }); const [c, a] = WIN ? ['explorer.exe', [dir]] : process.platform === 'darwin' ? ['open', [dir]] : ['xdg-open', [dir]]; try { spawn(c, a, { stdio: 'ignore', detached: true }).on('error', () => { }).unref(); } catch { } };
 // Menggambar video sampai selesai di folder sementara, baru dipindah ke folder hasil: tidak pernah ada MP4 setengah jadi di sana.
 export const pindah = (dari, ke) => { try { fs.renameSync(dari, ke); } catch { fs.copyFileSync(dari, ke + '.sebagian'); fs.renameSync(ke + '.sebagian', ke); fs.rmSync(dari, { force: true }); } };

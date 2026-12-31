@@ -17,7 +17,8 @@ import { SINI, HASIL, MESIN, WIN, cari, ffmpegAda, status, muatMesin, siapkanFol
 import { dengarkan, periksaGambar } from './nilai.mjs';
 import { mulaiPonsel, isiPonsel, ubahPonsel, buatKode } from './ponsel.mjs';
 import { mulaiJadwal, isiJadwal, ubahJadwal } from './jadwal.mjs';
-import { mulaiAntrean, tambahAntrean, isiAntrean, proyekAntrean, perintahAntrean, bacaPemain, bacaBuku, catatKeBuku, putusTamu, lupakanSeri, catatTayang, layananBerganti, sedangBersuara, sedangKerja } from './produksi.mjs';
+import { mulaiAntrean, tambahAntrean, isiAntrean, proyekAntrean, perintahAntrean, bacaPemain, hapusPemain, bacaBuku, catatKeBuku, putusTamu, lupakanSeri, catatTayang, layananBerganti, sedangBersuara, sedangKerja, sedangKerjaRuang, bersihkanAntreanRuang } from './produksi.mjs';
+import { dataRuang, hasilRuang, urlHasil, ruangAktif, cariRuang, cariRuangDariSlug, daftarRuang, pilihRuang, buatRuang, ubahRuang, hapusRuang, bacaProyek, simpanProyek, hapusProyek } from './ruang.mjs';
 import { cekPembaruan, isiPembaruan, pasangPembaruan } from './pembaruan.mjs';
 import { daftarTopik, isiTopik } from './topik.mjs';
 import { laporanCepat, periksa, isiPeriksa, catatSalah } from './periksa.mjs';
@@ -55,6 +56,24 @@ if (process.argv[2] === 'uji-diri') { // dipakai pemasang dan pembaruan sebelum 
       const u = decodeURIComponent(new URL(q.url, 'http://x').pathname).slice(1) || 'index.html';
       if (u.startsWith('api/')) {
         if (q.headers['x-studio'] !== '1') return json({ salah: 'Ditolak.' }, 403);
+        const rId = typeof q.headers['x-ruang'] === 'string' && cariRuang(q.headers['x-ruang']) ? q.headers['x-ruang'] : ruangAktif();
+        const sibukRuang = id => sedangKerjaRuang(id) || [...kerja.values()].some(k => !k.suara && k.ruang === id && !k.selesai && !k.salah && !k.batal);
+        if (u === 'api/ruang' && q.method === 'GET') return json({ aktif: ruangAktif(), daftar: daftarRuang() });
+        if (u === 'api/ruang' && q.method === 'POST') { const m = JSON.parse(await badanMinta(q, 4000)); return json(buatRuang(m.nama)); }
+        if (u === 'api/ruang/aktif' && q.method === 'POST') { const m = JSON.parse(await badanMinta(q, 4000)); return json(pilihRuang(m.id, m.proyek)); }
+        const rm = /^api\/ruang\/(umum|[0-9a-f]{8})(?:\/proyek(?:\/([0-9a-f]{12}))?)?$/.exec(u);
+        if (rm) {
+          const [, rid, pid] = rm;
+          if (!u.includes('/proyek')) {
+            if (q.method === 'PUT') { const m = JSON.parse(await badanMinta(q, 4000)); return json(ubahRuang(rid, m.nama, sibukRuang(rid))); }
+            if (q.method === 'DELETE') { const h = hapusRuang(rid, sibukRuang(rid)); bersihkanAntreanRuang(rid); return json(h); }
+          } else {
+            if (q.method === 'GET' && pid) { const h = bacaProyek(rid, pid); return h ? json(h) : json({ salah: 'Video tidak ditemukan.' }, 404); }
+            if (q.method === 'POST' && !pid) { const m = JSON.parse(await badanMinta(q, 20e6)); return json(simpanProyek(rid, '', m.proyek)); }
+            if (q.method === 'PUT' && pid) { const m = JSON.parse(await badanMinta(q, 20e6)); return json(simpanProyek(rid, pid, m.proyek)); }
+            if (q.method === 'DELETE' && pid) return json(hapusProyek(rid, pid));
+          }
+        }
         if (u === 'api/musik' && q.method === 'GET') return json(daftarLagu());
         if (u === 'api/musik' && q.method === 'POST') {
           const nama = new URL(q.url, 'http://x').searchParams.get('nama');
@@ -71,24 +90,25 @@ if (process.argv[2] === 'uji-diri') { // dipakai pemasang dan pembaruan sebelum 
           return f ? kirimBerkas(q, r, f, 'application/octet-stream') : json({ salah: 'Musik tidak ditemukan di pustaka komputer ini.' }, 404);
         }
         if (u === 'api/status') return json(status());
-        if (u === 'api/antrean' && q.method === 'GET') return json(isiAntrean());
-        if (u === 'api/antrean' && q.method === 'POST') { const id = tambahAntrean(JSON.parse(await badanMinta(q, 20e6))); return id.length ? json({ id }) : json({ salah: 'Tidak ada topik atau naskah yang bisa dikerjakan.' }, 400); }
-        const an = /^api\/antrean\/([0-9a-f]{12}|semua)(?:\/(henti|lanjut|mainan|hapus|jeda|bersihkan))?$/.exec(u); if (an) { if (q.method === 'GET') { const h = proyekAntrean(an[1]); return h ? json(h) : json({ salah: 'Tidak ada.' }, 404); } if (q.method === 'POST' && an[2]) return perintahAntrean(an[1], an[2]) ? json(isiAntrean()) : json({ salah: 'Tidak ada.' }, 404); }
-        const lp = /^api\/laporan(?:\/([0-9a-f]{12}))?$/.exec(u); if (lp && q.method === 'GET') return json({ teks: laporanCepat(muatMesin(), isiAntrean().daftar.find(x => x.id === lp[1]), status()) });
-        if (u === 'api/pemain') return json(bacaPemain());
+        if (u === 'api/antrean' && q.method === 'GET') return json(isiAntrean(rId));
+        if (u === 'api/antrean' && q.method === 'POST') { const id = tambahAntrean(JSON.parse(await badanMinta(q, 20e6)), rId); return id.length ? json({ id }) : json({ salah: 'Tidak ada topik atau naskah yang bisa dikerjakan.' }, 400); }
+        const an = /^api\/antrean\/([0-9a-f]{12}|semua)(?:\/(henti|lanjut|mainan|hapus|jeda|bersihkan))?$/.exec(u); if (an) { if (q.method === 'GET') { const h = proyekAntrean(an[1]); return h ? json(h) : json({ salah: 'Tidak ada.' }, 404); } if (q.method === 'POST' && an[2]) return perintahAntrean(an[1], an[2], false, rId) ? json(isiAntrean(rId)) : json({ salah: 'Tidak ada.' }, 404); }
+        const lp = /^api\/laporan(?:\/([0-9a-f]{12}))?$/.exec(u); if (lp && q.method === 'GET') return json({ teks: laporanCepat(muatMesin(), isiAntrean(rId).daftar.find(x => x.id === lp[1]), status()) });
+        if (u === 'api/pemain/lupakan' && q.method === 'POST') { const m = JSON.parse(await badanMinta(q, 2000)); return json(hapusPemain(m.nama, rId)); }
+        if (u === 'api/pemain') return json(bacaPemain(rId));
         if (u === 'api/ponsel' && q.method === 'GET') return json(await isiPonsel());
         if (u === 'api/ponsel' && q.method === 'POST') return json(await ubahPonsel(JSON.parse(await badanMinta(q, 2000)) || {}));
         if (u === 'api/ponsel/kode' && q.method === 'POST') return json(await buatKode(JSON.parse(await badanMinta(q, 2000) || '{}')));
-        if (u === 'api/jadwal' && q.method === 'GET') return json(isiJadwal());
-        if (u === 'api/jadwal' && q.method === 'POST') return json(ubahJadwal(JSON.parse(await badanMinta(q, 20000)) || {}));
-        if (u === 'api/buku' && q.method === 'GET') return json(bacaBuku());
+        if (u === 'api/jadwal' && q.method === 'GET') return json(isiJadwal(undefined, rId));
+        if (u === 'api/jadwal' && q.method === 'POST') return json(ubahJadwal(JSON.parse(await badanMinta(q, 20000)) || {}, undefined, rId));
+        if (u === 'api/buku' && q.method === 'GET') return json(bacaBuku(rId));
         if (u === 'api/buku' && q.method === 'POST') {
           const m = JSON.parse(await badanMinta(q, 6000));
           if (m.tamu !== undefined) {
             const d = m.tamu, teks = (x, n) => typeof x === 'string' && x.length <= n && x.trim();
             if (!d || !teks(d.asal, 40) || !teks(d.seri, 40) || !teks(d.nama, 28) || typeof d.id !== 'string' || !/^[\w:.-]{0,40}$/.test(d.id) || !Number.isInteger(d.episode) || d.episode < 1 || d.episode > 999 || typeof d.terima !== 'boolean' || !Array.isArray(d.catatan) || d.catatan.length > 3 || d.catatan.some(x => typeof x !== 'string' || x.length > 160)) return json({ salah: 'Catatan tamu tidak valid.' }, 400);
-            if (!putusTamu(d)) return json({ salah: 'Catatan tamu itu sudah tidak ada di buku cerita.' }, 404);
-          } else if (m.kunci !== undefined) { if (!catatTayang(String(m.kunci), m.tayang)) return json({ salah: 'Video itu tidak ada di catatan cerita.' }, 404); } else lupakanSeri(String(m.lupakan || '')); return json(bacaBuku()); }
+            if (!putusTamu(d, rId)) return json({ salah: 'Catatan tamu itu sudah tidak ada di buku cerita.' }, 404);
+          } else if (m.kunci !== undefined) { if (!catatTayang(String(m.kunci), m.tayang, rId)) return json({ salah: 'Video itu tidak ada di catatan cerita.' }, 404); } else lupakanSeri(String(m.lupakan || ''), rId); return json(bacaBuku(rId)); }
         if (u === 'api/pembaruan' && q.method === 'GET') return json(await cekPembaruan(false));
         if (u === 'api/pembaruan/cek' && q.method === 'POST') return json(await cekPembaruan(true));
         if (u === 'api/pembaruan' && q.method === 'POST') {
@@ -98,11 +118,11 @@ if (process.argv[2] === 'uji-diri') { // dipakai pemasang dan pembaruan sebelum 
         if (u === 'api/topik' && q.method === 'GET') return json(await daftarTopik(false));
         if (u === 'api/topik/baru' && q.method === 'POST') return json(await daftarTopik(true));
         if (u === 'api/topik' && q.method === 'POST') return json(await isiTopik(String(JSON.parse(await badanMinta(q, 5000)).url || '')));
-        if (u === 'api/hook') return json(hookTerakhir());
-        if (u === 'api/folder' && q.method === 'POST') { bukaFolder(); return json({ tempat: HASIL }); }
+        if (u === 'api/hook') return json(hookTerakhir(dataRuang(rId)));
+        if (u === 'api/folder' && q.method === 'POST') { const dir = hasilRuang(rId); bukaFolder(dir); return json({ tempat: dir }); }
         if (u === 'api/periksa' && q.method === 'POST') { const m = JSON.parse(await badanMinta(q, 2000) || '{}'); periksa({ S: muatMesin(), cari, ffmpegAda, siapkanFolder, render, campur, buatSampul, HASIL, dengarkan, periksaGambar }, !!m.nyata).catch(e => catatSalah('periksa', e.message)); return json(isiPeriksa()); }
         if (u === 'api/periksa') return json(isiPeriksa());
-        if (u === 'api/film' && q.method === 'POST') { const m = JSON.parse(await badanMinta(q, 40e6)); const { d } = siapkanFolder(m.proyek, m.klip || {}); const id = String(++no); kerja.set(id, { d, proyek: m.proyek, klip: m.klip || {}, nama: namaBebas(m.nama), mutu: ['draft', 'standard', 'high'].includes(m.mutu) ? m.mutu : 'standard', maju: 0 }); return json({ id }); }
+        if (u === 'api/film' && q.method === 'POST') { const m = JSON.parse(await badanMinta(q, 40e6)); const { d } = siapkanFolder(m.proyek, m.klip || {}); const id = String(++no); kerja.set(id, { d, ruang: rId, proyek: m.proyek, klip: m.klip || {}, nama: namaBebas(m.nama, hasilRuang(rId)), mutu: ['draft', 'standard', 'high'].includes(m.mutu) ? m.mutu : 'standard', maju: 0 }); return json({ id }); }
         // layanan: 'gemini' (bawaan) atau 'eleven'. Kuncinya tidak pernah dikirim balik ke halaman.
         if (u === 'api/kunci' && q.method === 'PUT') {
           const m = JSON.parse(await badanMinta(q, 2000)), L = m.layanan === 'eleven' ? 'eleven' : 'gemini', dari = L === 'eleven' ? 'ElevenLabs' : 'Google AI Studio', k = String(m.kunci || '').trim(); if (k && !/^[\x21-\x7e]{20,300}$/.test(k)) return json({ salah: `Kuncinya tidak lengkap. Salin ulang dari ${dari}.`, kode: 'kunci' }, 400);
@@ -130,11 +150,12 @@ if (process.argv[2] === 'uji-diri') { // dipakai pemasang dan pembaruan sebelum 
         const sb = /^api\/bunyi\/(.+)$/.exec(u), sf = sb && berkasSuara(sb[1]); if (sf) return kirimBerkas(q, r, sf, 'audio/wav');
         const m = /^api\/film\/(\d+)(\/suara)?$/.exec(u), k = m && kerja.get(m[1]); if (!k) return json({ salah: 'Tidak ada.' }, 404);
         if (m[2] && q.method === 'PUT') { fs.writeFileSync(path.join(k.d, 'suara.wav'), await badanMinta(q, 400e6)); const jadi = path.join(k.d, 'film.mp4'), h = render(k.d, jadi, k.mutu, v => k.maju = v); k.pr = h.pr;
-          h.janji.then(async () => { const f = path.join(HASIL, k.nama); pindah(jadi, f); k.maju = 1; catatKeBuku(k.proyek); const l = await lengkapi(muatMesin(), k.proyek, k.klip, k.nama); if (l.gagalSampul) catatSalah('sampul', l.gagalSampul); Object.assign(k, { selesai: true, url: 'hasil/' + k.nama, sampul: l.sampul ? 'hasil/' + l.sampul : '', tempat: f }); }).catch(e => { k.salah = e.message; if (!k.batal) catatSalah('video', e.message); }).finally(() => { delete k.proyek; delete k.klip; fs.rmSync(k.d, { recursive: true, force: true }); }); return json({ mulai: true }); }
+          h.janji.then(async () => { const dir = hasilRuang(k.ruang), dirRumah = dataRuang(k.ruang), f = path.join(dir, k.nama); pindah(jadi, f); k.maju = 1; catatKeBuku(k.proyek, undefined, k.ruang); const l = await lengkapi(muatMesin(), k.proyek, k.klip, k.nama, dir, dirRumah); if (l.gagalSampul) catatSalah('sampul', l.gagalSampul); Object.assign(k, { selesai: true, url: urlHasil(k.ruang, k.nama), sampul: l.sampul ? urlHasil(k.ruang, l.sampul) : '', tempat: f }); }).catch(e => { k.salah = e.message; if (!k.batal) catatSalah('video', e.message); }).finally(() => { delete k.proyek; delete k.klip; fs.rmSync(k.d, { recursive: true, force: true }); }); return json({ mulai: true }); }
         if (q.method === 'DELETE') { k.batal = true; k.pr && k.pr.kill(); return json({ batal: true }); }
         return json({ maju: k.maju, selesai: !!k.selesai, salah: k.salah, url: k.url, sampul: k.sampul, nama: k.nama, tempat: k.tempat });
       }
-      if (/^hasil\/[a-z0-9-]+\.(mp4|jpg|txt)$/.test(u) && fs.existsSync(path.join(HASIL, u.slice(6)))) return kirimBerkas(q, r, path.join(HASIL, u.slice(6)), JENIS[path.extname(u)]);
+      const hm = /^hasil\/(?:([a-z0-9][a-z0-9-]{0,47})\/)?([a-z0-9-]+\.(?:mp4|jpg|txt))$/.exec(u);
+      if (hm && (!hm[1] || cariRuangDariSlug(hm[1]))) { const f = hm[1] ? path.join(HASIL, hm[1], hm[2]) : path.join(HASIL, hm[2]); if (fs.existsSync(f)) return kirimBerkas(q, r, f, JENIS[path.extname(f)]); }
       if (BOLEH.has(u)) return kirimBerkas(q, r, path.join(SINI, u), JENIS[path.extname(u)]);
       r.writeHead(404); r.end();
     } catch (e) { if (u0(q) && !e.kode) catatSalah(u0(q), e.message); if (!r.headersSent) json({ salah: e.message, kode: e.kode, layanan: e.layanan, gratis: e.gratis }, 400); else r.end(); }

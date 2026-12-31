@@ -10,6 +10,8 @@
   <input id="judul" aria-label="Judul video" maxlength="80">
   <div class="alat"><button id="urung" title="Urungkan">Urungkan</button><button id="ulang" title="Ulangi">Ulangi</button></div>
 </header>
+<div id="wadah">
+<aside id="sidebar" aria-label="Folder proyek"></aside>
 <main>
   <section id="panggung" aria-label="Pratinjau">
     <div class="layar"><canvas id="layar" width="540" height="960"></canvas><p id="muat" hidden>Menyiapkan suara…</p></div>
@@ -32,6 +34,8 @@
     <div id="panel"></div>
   </section>
 </main>
+</div>
+<dialog id="modalFolder" aria-labelledby="judulModalFolder"></dialog>
 <p id="kabar" role="status" aria-live="polite"></p>
 <input type="file" id="berkasMusik" accept="audio/mpeg,audio/wav,.mp3,.wav" hidden>
 <input type="file" id="berkasSuara" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm" hidden><input type="file" id="berkasProyek" accept=".json,application/json" hidden>
