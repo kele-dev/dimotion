@@ -8,7 +8,7 @@
   const jamnya = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   const kini = { tab: 'mulai', tempel: '', cara: null, ide: '', panjang: 'd50', nada: '', ajakan: 'tanpa', bentuk: '', akhir: 'bersambung', jumlahEpisode: '1', jenisIde: 'tetangga', geserIde: 0, topik: '', mutuAntre: 'standard', catatan: '', versi: [], ke: 0, masalah: null, sudahCek: 0, buka: new Set(), baris: null, t: 1.2, putar: false, panduan: false, sampai: null, kotor: true };
   let foleySiap = false, foleyJumlah = 0;
-  let p, al, rekaman = {}, campuran = null, ac = null, sumber = null, mulaiAc = 0, mulaiT = 0, server = null, hasil = null, sibuk = null, rekam = null, minta = {}, kerjaSuara = null, kerjaOto = null, pemain = {}, antre = null, ponsel = null, kodeHp = null, cekan = null, berita = null, buku = S.rapiBuku(null), jadwal = null, eleven = null; // eleven: daftar suara dan sisa jatah ElevenLabs, atau { salah, kode }
+  let p, al, rekaman = {}, campuran = null, ac = null, sumber = null, mulaiAc = 0, mulaiT = 0, server = null, hasil = null, sibuk = null, rekam = null, minta = {}, kerjaSuara = null, kerjaOto = null, pemain = {}, pemainSeri = {}, antre = null, ponsel = null, kodeHp = null, cekan = null, berita = null, buku = S.rapiBuku(null), jadwal = null, eleven = null; // eleven: daftar suara dan sisa jatah ElevenLabs, atau { salah, kode }
   const ruangState = { aktif: 'umum', aktifProyek: '', kotor: false, daftar: [{ id: 'umum', nama: 'Umum', folder: '', aktifProyek: '', proyek: [] }], memuat: false, salah: '', form: null, yakinRuang: '', yakinProyek: '' };
   const kepala = ekstra => Object.assign({ 'x-studio': '1', 'x-ruang': ruangState.aktif || 'umum' }, ekstra || {});
   const simpananSuara = new Map(), mundur = [], majuLagi = [];
@@ -262,7 +262,7 @@
   const aktif = j => j.keadaan === 'jalan' || j.keadaan === 'menunggu';
   const tandaAntre = a => JSON.stringify([a.jeda, a.daftar.map(j => [j.id, j.judul, j.keadaan, j.langkah, j.salah, j.hasil, j.henti, j.tinjau])]);
   const infoLangkah = j => j.henti ? 'Menghentikan…' : j.info || (j.langkah === 'naskah' ? 'AI sedang menulis naskahnya' : j.langkah === 'latar' ? 'Merancang latar' : j.langkah === 'suara' ? `${namaSumber(j.layanan)}: ${j.jadi} dari ${j.jumlah} dialog bersuara` : j.langkah === 'video' ? `${Math.round(j.maju * 100)}% digambar` : j.langkah === 'sampul' ? 'Hampir selesai' : 'Menyiapkan');
-  const segarkanPemain = () => kirimKe('api/pemain').then(q => { let ada = false; for (const n in q) if (!pemain[n]) { pemain[n] = q[n]; ada = true; } else if (!pemain[n].suaraEleven && q[n].suaraEleven) { pemain[n].suaraEleven = q[n].suaraEleven; pemain[n].namaEleven = q[n].namaEleven; ada = true; } if (ada) { simpanLokal(); if (kini.tab === 'setelan') panel(); } }).catch(() => { });
+  const segarkanPemain = () => kirimKe('api/pemain').then(q => { let ada = false; for (const n in q) if (!pemain[n]) { pemain[n] = pemainSeri[n] = q[n]; ada = true; } else if (!pemain[n].suaraEleven && q[n].suaraEleven) { pemain[n].suaraEleven = pemain[n].namaEleven = q[n].namaEleven; pemainSeri[n] = JSON.parse(JSON.stringify(pemain[n])); ada = true; } if (ada) { simpanLokal(); if (kini.tab === 'setelan') panel(); } }).catch(() => { });
   const terimaAntre = a => {
     const lama = antre; antre = a; const b = $('[data-tab=antrean]'), n = a.daftar.filter(aktif).length; b.textContent = 'Antrean' + (n ? ' (' + n + ')' : '');
     let baca = lama && lama.daftar.some(x => !a.daftar.some(j => j.id === x.id));
@@ -360,9 +360,17 @@
     }).join('');
     return grup ? `<label>Tokoh tamu (boleh dikosongkan)<select data-pilih="tamu"><option value="">Tanpa tamu</option>${grup}</select></label>${server && kini.banyak > 1 ? '<p class="redup">Tokoh tamu hanya muncul di episode pertama dari pilihan ini.</p>' : ''}` : '';
   };
+  // G8: sebelum episode berikutnya dimulai, tunjukkan ingatan serinya dan tokoh yang kembali, plus jalan kembali.
+  const RUPA_TOKOH = ['kepala', 'rambut', 'baju', 'bawah', 'kulit', 'warnaRambut', 'warna', 'warna2', 'warnaBawah', 'teks', 'aks', 'jenis', 'usia', 'suaraApi', 'gaya', 'suaraEleven', 'namaEleven', 'suara', 'tinggi', 'nada', 'nadaRekam'], sidikTokoh = c => JSON.stringify(RUPA_TOKOH.map(k => c[k]));
+  const bedaSeri = n => { const s = pemainSeri[n]; if (!s) return false; const a = pemain[n] || p.tokoh.find(x => x.name.toLowerCase() === n); return !!a && sidikTokoh(a) !== sidikTokoh(s); };
+  const lanjutHtml = (v, x) => { const s = buku.seri[v], t = s ? s.tokoh.map(c => c.name) : [], b = t.filter(n => bedaSeri(n.toLowerCase())).map(n => n.toLowerCase());
+    return `<p class="redup">${x.terbuka ? 'Yang masih menggantung: ' + esc(x.terbuka) : 'Terakhir: ' + esc(x.judul)}</p>
+      <details class="kartu" ${b.length ? 'open' : ''}><summary>Yang diingat dan tokoh yang kembali</summary><p class="redup">Episode sebelumnya ikut dibaca AI. Tokoh bernama sama memakai rupa dan suara serinya, kecuali yang kamu ubah di proyek ini.</p>
+      ${t.length ? `<ul>${t.map(n => `<li>${esc(n)}${b.includes(n.toLowerCase()) ? ` <button class="kecil" data-aksi="kembalikanTokoh" data-nama="${esc(n)}">Kembalikan rupa seri</button>` : ''}</li>`).join('')}</ul>` : '<p class="redup">Seri ini belum menyimpan tokohnya.</p>'}</details>`;
+  };
   const sendiriHtml = () => { if (!siapCek() || !adaAi() && !server) return ''; const d = seriJalan(), v = pilihSendiri(), x = d.find(y => y.kunci === v); return kartuLipat('kotakSendiri', 'Otomatis penuh', `<p>Cukup pilih genre (opsional). dimotion menentukan sendiri tokoh, kejadian, dan konfliknya sampai jadi MP4.</p>
       <div class="kisi lebar"><label>Ceritanya<select data-pilih="sendiri">${d.map(y => `<option value="${esc(y.kunci)}" ${y.kunci === v ? 'selected' : ''}>Lanjut ${esc(y.nama)}, episode ${y.episode + 1}</option>`).join('')}<option value="baru" ${v === 'baru' ? 'selected' : ''}>Cerita baru</option></select></label>${pilihBiasa('Genre', 'nada', S.NADA_CERITA, kini.nada, 'Terserah AI')}${server ? `<label>Berapa video<select data-pilih="banyak">${[1, 2, 3, 5, 7].map(n => `<option ${n === +(kini.banyak || 1) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>
-      ${x ? pilihTamu(v) : ''}${x ? `<p class="redup">${x.terbuka ? 'Yang masih menggantung: ' + esc(x.terbuka) : 'Terakhir: ' + esc(x.judul)}</p>` : `<p class="redup">Yang sudah pernah dibuat tidak diulang${buku.cerita.length ? `. Sejauh ini ${buku.cerita.length} cerita` : ''}.${(v => v.jenisUnggul.length ? ' Dari tayanganmu, sebagian condong ke ' + v.jenisUnggul.map(k => S.IDE[k][0].toLowerCase()).join(' dan ') + '.' : '')(S.belajar(buku))}</p>`}${telitiHtml()}<div class="jajar"><button class="utama" data-aksi="buatSendiri" ${sibukMulai()}>Buatkan videonya</button></div>`); };
+      ${x ? pilihTamu(v) : ''}${x ? lanjutHtml(v, x) : `<p class="redup">Yang sudah pernah dibuat tidak diulang${buku.cerita.length ? `. Sejauh ini ${buku.cerita.length} cerita` : ''}.${(v => v.jenisUnggul.length ? ' Dari tayanganmu, sebagian condong ke ' + v.jenisUnggul.map(k => S.IDE[k][0].toLowerCase()).join(' dan ') + '.' : '')(S.belajar(buku))}</p>`}${telitiHtml()}<div class="jajar"><button class="utama" data-aksi="buatSendiri" ${sibukMulai()}>Buatkan videonya</button></div>`); };
   // ---------- belajar dari jumlah tayangan ----------
   const isiTayangan = () => { const e = document.activeElement; return !!(e && e.dataset && e.dataset.tayang !== undefined); }; // sedang diketik, jadi panelnya jangan digambar ulang
   const isianTayang = x => `<label class="tayang">Tayangan di Instagram<input data-tayang="${esc(S.kunciCerita(x))}" value="${x.tayang === null || x.tayang === undefined ? '' : x.tayang.toLocaleString('id-ID')}" maxlength="20" placeholder="Belum diisi" inputmode="text"></label>`;
@@ -878,6 +886,7 @@
     batalOtomatis: () => { if (kerjaOto) kerjaOto.henti.abort(); },
     rupaLain: d => { const c = p.tokoh[d.i]; S.rupaLain(p, c); ingat(c); ubah(true); },
     lupakan: async d => { delete pemain[d.nama]; if (server) await kirimKe('api/pemain/lupakan', 'POST', { nama: d.nama }).catch(() => { }); ubah(true); },
+    kembalikanTokoh: d => { const n = String(d.nama).toLowerCase(), s = pemainSeri[n]; if (!s) return kabar('Seri ini belum menyimpan rupa ' + d.nama + '.'); pemain[n] = JSON.parse(JSON.stringify(s)); p.tokoh = p.tokoh.map(c => c.name.toLowerCase() === n ? Object.assign(JSON.parse(JSON.stringify(s)), { name: c.name }) : c); kabar('Rupa dan suara ' + d.nama + ' kembali seperti di serinya.'); ubah(true); },
     isiSekarang: () => { kini.cara = 'punya'; kini.tempel = S.tulisNaskah(p); simpanManual(); panel(); },
     dengar: async d => { const q = al.dialog.find(x => x.id === d.id); if (q) putar(Math.max(0, q.t - .1), q.t + q.dur + .2); },
     simpanKunci: async () => {
@@ -1040,7 +1049,7 @@
         targetPid = ruangState.aktifProyek;
         if (pid) targetPid = pid;
         if (targetPid) { const h = await kirimKe(`api/ruang/${ruangState.aktif}/proyek/${targetPid}`).catch(() => null); if (h) proyekData = h.proyek; else targetPid = ''; }
-        pemain = {}; try { const q = await kirimKe('api/pemain'); if (q && typeof q === 'object') pemain = q; } catch (e) { }
+        pemain = {}; try { const q = await kirimKe('api/pemain'); if (q && typeof q === 'object') pemain = q; } catch (e) { } pemainSeri = JSON.parse(JSON.stringify(pemain)); // rupa seri sebelum proyek ini mengubahnya
         antre = null; jadwal = null;
         await muatBuku(); muatJadwal(); pantau();
       } else {
@@ -1104,7 +1113,7 @@
         const h = await kirimKe(`api/ruang/${ruangState.aktif}/proyek/${ruangState.aktifProyek}`).catch(() => null);
         if (h) await muatKeEditor(h.proyek, h.id);
       }
-      pemain = {}; try { const q = await kirimKe('api/pemain'); if (q && typeof q === 'object') pemain = q; } catch (e) { }
+      pemain = {}; try { const q = await kirimKe('api/pemain'); if (q && typeof q === 'object') pemain = q; } catch (e) { } pemainSeri = JSON.parse(JSON.stringify(pemain));
       await muatBuku(); pantau(); muatJadwal();
     } catch (e) { ruangState.memuat = false; ruangState.salah = e.message || 'Gagal memuat daftar folder.'; gambarSidebar(); }
   };
@@ -1149,7 +1158,7 @@
           terapkanRuang(res);
           const cur = ruangState.daftar.find(x => x.id === ruangState.aktif);
           const h = cur && cur.aktifProyek ? await kirimKe(`api/ruang/${ruangState.aktif}/proyek/${cur.aktifProyek}`).catch(() => null) : null;
-          pemain = await kirimKe('api/pemain').catch(() => ({}));
+          pemain = await kirimKe('api/pemain').catch(() => ({})); pemainSeri = JSON.parse(JSON.stringify(pemain));
           antre = null; jadwal = null; await muatBuku(); muatJadwal(); pantau();
           await muatKeEditor(h ? h.proyek : S.proyekBaru(), h ? h.id : '');
         } else {
