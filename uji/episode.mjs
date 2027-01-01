@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../dimotion/data.js';
 import '../dimotion/otomatis.js';
+import '../dimotion/prompt.js';
 import '../dimotion/tokoh.js';
 import '../dimotion/alur.js';
 import '../dimotion/tampil.js';

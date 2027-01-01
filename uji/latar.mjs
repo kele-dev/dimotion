@@ -7,6 +7,7 @@ import path from 'node:path';
 import { syncBuiltinESMExports } from 'node:module';
 import '../dimotion/data.js';
 import '../dimotion/otomatis.js';
+import '../dimotion/prompt.js';
 import '../dimotion/alur.js';
 import '../dimotion/tokoh.js';
 

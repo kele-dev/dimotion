@@ -10,7 +10,7 @@
   let foleySiap = false, foleyJumlah = 0;
   let p, al, rekaman = {}, campuran = null, ac = null, sumber = null, mulaiAc = 0, mulaiT = 0, server = null, hasil = null, sibuk = null, rekam = null, minta = {}, kerjaSuara = null, kerjaOto = null, pemain = {}, pemainSeri = {}, antre = null, ponsel = null, kodeHp = null, cekan = null, berita = null, buku = S.rapiBuku(null), jadwal = null, eleven = null; // eleven: daftar suara dan sisa jatah ElevenLabs, atau { salah, kode }
   const ruangState = { aktif: 'umum', aktifProyek: '', kotor: false, daftar: [{ id: 'umum', nama: 'Umum', folder: '', aktifProyek: '', proyek: [] }], memuat: false, salah: '', form: null, yakinRuang: '', yakinProyek: '' };
-  const kepala = ekstra => Object.assign({ 'x-studio': '1', 'x-ruang': ruangState.aktif || 'umum' }, ekstra || {});
+  const kepala = ekstra => S.kepala(ruangState.aktif, ekstra);
   const simpananSuara = new Map(), mundur = [], majuLagi = [];
 
   const kabar = (s, lama) => { const k = $('#kabar'); k.textContent = s; k.classList.add('ada'); clearTimeout(kabar.t); kabar.t = setTimeout(() => k.classList.remove('ada'), lama || 3600); };
@@ -257,7 +257,7 @@
   // Mengganti baris pembuka di naskah yang tampil. Perubahan tangan di baris lain tetap.
   const pilihPembuka = i => { const v = kini.versi[kini.ke], x = v.pembuka[i], blok = y => y.baris.map(b => b.siapa + ': ' + b.teks).join('\n'), lama = blok(v.pembuka[v.pembukaKe]), sama = v.teks.trim() === v.asli.trim(); if (!sama && !v.teks.includes(lama)) return kabar('Pembukanya sudah kamu ubah sendiri. Salin saja kalimat yang kamu suka.'); v.q.pilihanPembuka = v.pembuka; S.pasangPembuka(v.q, i, v.pembuka[v.pembukaKe].baris.length); v.asli = S.tulisPolos(v.q); v.teks = sama ? v.asli : v.teks.replace(lama, () => blok(x)); v.pembukaKe = i; simpanDraf(); panel(); };
   // ---------- antrean di laptop ----------
-  const kirimKe = async (u, m, b) => { let r, jawaban; try { jawaban = await fetch(u, { method: m || 'GET', headers: kepala({ 'content-type': 'application/json' }), body: b === undefined ? undefined : JSON.stringify(b) }); r = await jawaban.json(); } catch (e) { throw new Error('dimotion di komputer ini tidak menjawab. Pastikan jendela hitamnya masih terbuka.'); } if (r.salah) throw Object.assign(new Error(r.salah), { status: jawaban.status, kode: r.kode, layanan: r.layanan, gratis: r.gratis }); return r; };
+  const kirimKe = (u, m, b) => S.kirimKe(u, m, b, ruangState.aktif);
   const LANGKAH = { naskah: 'Naskah', latar: 'Latar', suara: 'Suara', video: 'Video', sampul: 'Sampul dan caption' };
   const aktif = j => j.keadaan === 'jalan' || j.keadaan === 'menunggu';
   const tandaAntre = a => JSON.stringify([a.jeda, a.daftar.map(j => [j.id, j.judul, j.keadaan, j.langkah, j.salah, j.hasil, j.henti, j.tinjau])]);

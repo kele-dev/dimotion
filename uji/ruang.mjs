@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import '../dimotion/data.js';
 import '../dimotion/otomatis.js';
+import '../dimotion/prompt.js';
 import '../dimotion/alur.js';
 
 const S = globalThis.dimotion;

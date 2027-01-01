@@ -8,6 +8,7 @@ import cp from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import '../dimotion/data.js';
 import '../dimotion/otomatis.js';
+import '../dimotion/prompt.js';
 import '../dimotion/alur.js';
 
 const S = globalThis.dimotion, tamu = { seri: 'rumah', nama: 'Bu Wati' };

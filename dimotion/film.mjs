@@ -12,7 +12,7 @@ import { pakaiAlat } from './berkas.mjs';
 pakaiAlat();
 
 export const SINI = path.dirname(fileURLToPath(import.meta.url)), WIN = process.platform === 'win32';
-export const MESIN = ['data.js', 'otomatis.js', 'alur.js', 'tokoh.js', 'latar.js', 'tempat.js', 'sisipan.js', 'tampil.js'];
+export const MESIN = ['data.js', 'otomatis.js', 'prompt.js', 'alur.js', 'tokoh.js', 'latar.js', 'tempat.js', 'sisipan.js', 'tampil.js'];
 export const MESIN_3D = ['three.js', 'tiga.js'];
 // Video disimpan di luar folder aplikasi, supaya tidak tersentuh saat aplikasinya diperbarui. Folder hasil dari versi lama tetap dipakai bila ada isinya.
 export const HASIL = (() => { if (process.env.DIMOTION_HASIL) return path.resolve(process.env.DIMOTION_HASIL); const lama = path.join(SINI, 'hasil'); try { if (fs.readdirSync(lama).length) return lama; } catch { } return path.join(os.homedir(), process.platform === 'darwin' ? 'Movies' : 'Videos', 'dimotion'); })();
