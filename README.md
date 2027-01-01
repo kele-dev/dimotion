@@ -63,4 +63,4 @@ dimotion memeriksa rilis terbaru saat dibuka dan menampilkan tombol **Perbarui**
 
 ## Bagian dari orang lain
 
-bloodmotion (Apache-2.0), Node.js (MIT), dan ffmpeg (GPL) dipasang terpisah. Huruf Baloo 2 dan Nunito memakai SIL Open Font License 1.1, teksnya ada di `dimotion/huruf`.
+bloodmotion (Apache-2.0), Node.js (MIT), dan ffmpeg (GPL) dipasang terpisah. Three.js r147 (MIT) ikut di dalam `dimotion/three.js`. Huruf Baloo 2 dan Nunito memakai SIL Open Font License 1.1, teksnya ada di `dimotion/huruf`.
