@@ -8,5 +8,6 @@ import { fileURLToPath } from 'node:url';
 
 const sini = path.dirname(fileURLToPath(import.meta.url));
 const berkas = fs.readdirSync(sini).filter(f => f.endsWith('.mjs') && f !== 'jalan.mjs').sort();
-const hasil = spawnSync(process.execPath, ['--test', ...berkas.map(f => path.join(sini, f))], { stdio: 'inherit' });
+const liput = process.argv.includes('--coverage');
+const hasil = spawnSync(process.execPath, ['--test', ...(liput ? ['--experimental-test-coverage'] : []), ...berkas.map(f => path.join(sini, f))], { stdio: 'inherit' });
 process.exit(hasil.status ?? 1);

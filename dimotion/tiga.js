@@ -377,6 +377,7 @@
     });
     for (const m of bahan) { if (m.map && m.map !== sc.tekstur) m.map.dispose(); m.dispose(); }
   };
+  S.buangLatar = buangLatar; // dipakai uji/tiga.mjs tanpa WebGL
 
   // ---------- inferensi otomatis bila aksi/prop3d kosong ----------
   const tebakAksi = d => {
