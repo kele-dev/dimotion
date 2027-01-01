@@ -43,10 +43,13 @@ if (process.argv[2] === 'uji-diri') { // dipakai pemasang dan pembaruan sebelum 
   delete p.suara; delete p.suaraAsal; const klip = Object.fromEntries(Object.entries(rek).map(([k, v]) => [k, { dur: v.dur, amplop: v.amplop }]));
   const lagu = bacaLagu(p.lagu), { d, al } = siapkanFolder(p, klip); muatFoley(S); fs.writeFileSync(path.join(d, 'suara.wav'), Buffer.from(S.keWav(S.campurSuara(p, al, rek, undefined, lagu))));
   try { await render(d, keluar, q > 0 ? process.argv[q + 1] : 'high').janji; console.log(`Selesai: ${keluar} (${al.dur.toFixed(1)} detik)`); } catch (e) { console.error(e.message); process.exitCode = 1; } finally { fs.rmSync(d, { recursive: true, force: true }); }
-} else {
-  // ---------- editor di peramban ----------
+}
+
+// ---------- editor di peramban ----------
+// Server dipisah dari penyalanya supaya rutenya bisa diuji tanpa membuka pintu.
+export const buatStudio = () => {
   const APP = muatMesin().VERSI;
-  const JENIS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8' }, BOLEH = new Set(['index.html', 'gaya.css', 'ekspor.js', 'aplikasi.js', 'suara.js', 'three.js', 'tiga.js', 'huruf/baloo2.woff2', 'huruf/nunito-600.woff2', 'huruf/nunito-800.woff2'].concat(MESIN)), kerja = new Map(); let no = 0;
+  const JENIS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8' }, BOLEH = new Set(['index.html', 'gaya.css', 'ekspor.js', 'aplikasi.js', 'suara.js', 'three.js', 'tiga.js', 'prompt.js', 'jaringan.js', 'huruf/baloo2.woff2', 'huruf/nunito-600.woff2', 'huruf/nunito-800.woff2'].concat(MESIN)), kerja = new Map(); let no = 0;
   const badanMinta = (q, maks) => new Promise((ok, gagal) => { const c = []; let n = 0; q.on('data', x => { n += x.length; if (n > maks) { gagal(new Error('Terlalu besar.')); q.destroy(); } else c.push(x); }); q.on('end', () => ok(Buffer.concat(c))); q.on('error', gagal); });
   const kirimBerkas = (q, r, f, tipe) => { const n = fs.statSync(f).size, m = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range || ''); let a = 0, b = n - 1; if (m && (m[1] || m[2])) { a = m[1] ? +m[1] : Math.max(0, n - m[2]); b = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1; if (a > b) { r.writeHead(416); return r.end(); } } r.writeHead(m ? 206 : 200, Object.assign({ 'content-type': tipe, 'content-length': b - a + 1, 'accept-ranges': 'bytes', 'cache-control': 'no-store' }, m && { 'content-range': `bytes ${a}-${b}/${n}` })); fs.createReadStream(f, { start: a, end: b }).pipe(r); };
   const u0 = q => String(q.url || '').split('?')[0].slice(1, 40);
@@ -181,7 +184,11 @@ if (process.argv[2] === 'uji-diri') { // dipakai pemasang dan pembaruan sebelum 
       r.writeHead(404); r.end();
     } catch (e) { if (u0(q) && !e.kode) catatSalah(u0(q), e.message); if (!r.headersSent) json({ salah: e.message, kode: e.kode, layanan: e.layanan, gratis: e.gratis }, 400); else r.end(); }
   });
+  return { server, APP };
+};
 const bukaPeramban = url => { const [c, a] = WIN ? ['cmd', ['/c', 'start', '', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]]; try { spawn(c, a, { stdio: 'ignore', detached: true }).on('error', () => { }).unref(); } catch { } };
+if (path.resolve(process.argv[1] || '') === path.join(SINI, 'dimotion.mjs')) {
+  const { server, APP } = buatStudio();
   // Sudah terbuka, misalnya dinyalakan jadwal di jendela kecil: cukup tampilkan halamannya, jendela ini ditutup.
   server.on('error', async e => {
     if (e.code === 'EADDRINUSE') { const url = `http://localhost:${PORT}`; let s = null; try { s = await fetch(url + '/api/status', { headers: { 'x-studio': '1' }, signal: AbortSignal.timeout(3000) }).then(r => r.json()); } catch { } if (s && s.studio && s.app === APP) { console.log('dimotion sudah terbuka. Halamannya dibuka di peramban.'); if (!process.env.TANPA_BUKA) bukaPeramban(url); return setTimeout(() => process.exit(74), 800); } console.error(`dimotion atau versi lamanya masih berjalan di ${url}. Tutup dulu jendelanya, lalu jalankan lagi.`); } else console.error(e.message); process.exit(1);
