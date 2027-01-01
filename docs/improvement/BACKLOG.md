@@ -32,6 +32,7 @@ Score = Impact × Confidence / Effort, adjusted for hotspots.
 | IC-023 | P1 | 4.5 | DX/CI-CD/dependencies | Credit the vendored Three.js r147 in README | dimotion/three.js:1-5 is 607 KB of Three.js r147 under MIT, missing from the README.md:61 credits and from any LICENSE or NOTICE file; hotspot x1.5; std: none: judgement; goal: none | S | done | 003 |
 | IC-024 | P2 | 3.0 | Code quality & tests | Test the phone pairing and auth surface | dimotion/ponsel.mjs:43,81-91 hold the pairing code, the device check and the only LAN routes, and no uji/*.mjs imports the module; std: practice: test pyramid; goal: baseline safety | M | done | 003 |
 | IC-025 | P1 | 13.5 | Code quality & tests | Fix the folder-modal guard that throws on every page load | dimotion/aplikasi.js:1218 evaluates `hot && hot.data` while `hot` is undeclared in the packaged app, so bukaModalFolder throws ReferenceError each load and the folder welcome never appears (observed three times in Chromium on 2027-01-01); hotspot x1.5; std: none: judgement; goal: none | S | done | 003 |
+| IC-026 | P1 | 6.0 | New features | Compare two opening types within one series by sample count and median views | dimotion/otomatis.js `belajar` compared openings across the whole account only, and no view showed two openings of one series side by side; std: none: judgement; goal: G10 | S | done | 003 |
 
 ## Archive
 

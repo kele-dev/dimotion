@@ -19,7 +19,7 @@
 | G7 | Understand the budget before running production | capability | For batches of 1 and 5, show providers, estimated usage and data sent before starting. Cancelling makes zero production requests | met | Cycle 003: a batch start of 1 and 3 videos listed Gemini for script, voice and checking, the ElevenLabs letter estimate when chosen, and the data sent; dismissing the confirm posted nothing to api/antrean. Keyless builds show only the existing toy-voice confirm. |
 | G8 | Keep series continuity under creator control | capability | Preview the recap and returning cast before the next episode and undo unintended appearance or voice changes before rendering | met | Cycle 003: the continuation card shows the remembered thread and every returning character; a changed look or voice adds a restore button that writes the series value back to the stored cast and the project, verified by reapplying the change. |
 | G9 | Compare revisions on a phone without losing versions | capability | Show the original, revised video and revision note. Selecting the original triggers neither a new render nor new cost | met | Cycle 003: revised cards show the revision note and a toggle between the original and the current version; `GET asli` streams the stored original mp4 with range support and no render or paid call; covered by uji/ponsel.mjs with a two-version fixture. |
-| G10 | Compare opening experiments within one series | capability | Compare two opening types by sample count and median views. Do not declare a winner if either has fewer than two samples | unmet | pending |
+| G10 | Compare opening experiments within one series | capability | Compare two opening types by sample count and median views. Do not declare a winner if either has fewer than two samples | met | Cycle 003: `S.bandingPembuka` groups a series' rated videos by opening type with count and median views; the learning card shows the rows and names a winner only when two types each have two or more videos; uji/banding.mjs covers median, no-winner and series isolation, and the card was read in Chromium with a seeded series. |
 
 ## Completed targets — cycle 001
 | ID | Target | Kind | Verify / Signal | Status | Evidence |
@@ -55,3 +55,4 @@
 | 2027-01-01 | 003 | Target G7 | unmet | met: cost preview with provider list, estimate and data sent; cancel posts nothing |
 | 2027-01-01 | 003 | Target G8 | unmet | met: recap and returning-cast preview, with restore for changed look or voice |
 | 2027-01-01 | 003 | Target G9 | unmet | met: phone shows the revision note and plays the stored original beside the revised video, no render or cost |
+| 2027-01-01 | 003 | Target G10 | unmet | met: per-series opening comparison by count and median views, winner only at two samples each |
