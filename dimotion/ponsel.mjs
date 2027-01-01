@@ -38,28 +38,31 @@ const serumah = ip => { ip = String(ip || '').replace(/^::ffff:/, ''); return /^
 // ---------- kode sekali pakai ----------
 let kode = null, baruMasuk = null;
 export const buatKode = async m => { if (m && typeof m.ip === 'string') dipilih = m.ip; if (!server) throw new Error('Nyalakan dulu Pantau dari HP.'); if (isi().hp.length >= HP_MAKS) throw new Error(`Paling banyak ${HP_MAKS} HP. Putuskan salah satunya dulu.`); const ip = await alamat(); if (!ip) throw new Error('Laptop ini belum tersambung ke WiFi atau jaringan rumah.'); const t = Array.from({ length: PANJANG_KODE }, () => HURUF[crypto.randomInt(HURUF.length)]).join(''); kode = { sidik: sidik(t), habis: Date.now() + UMUR_KODE, salah: 0 }; baruMasuk = null; const dasar = `http://${ip}:${PORT}/`; return { alamat: dasar, kode: t.slice(0, 5) + '-' + t.slice(5), qr: buatQr(dasar + '#k=' + t).map(r => r.join('')), habis: kode.habis }; };
-const pasangkan = (m, agen) => {
+export const pasangkan = (m, agen) => {
   if (!kode || Date.now() > kode.habis) { kode = null; throw Object.assign(new Error('Kodenya sudah tidak berlaku. Buat kode baru di laptop.'), { status: 403 }); }
   const t = String(m && m.kode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40); if (!sama(sidik(t), kode.sidik)) { if (++kode.salah >= SALAH_MAKS) { kode = null; catatSalah('HP', 'Kode penghubung dimatikan karena salah ' + SALAH_MAKS + ' kali.'); throw Object.assign(new Error('Terlalu banyak salah. Buat kode baru di laptop.'), { status: 403 }); } throw Object.assign(new Error('Kodenya salah.'), { status: 403 }); }
   kode = null; const q = isi(); if (q.hp.length >= HP_MAKS) throw Object.assign(new Error('Sudah terlalu banyak HP yang terhubung.'), { status: 403 });
   const rahasia = crypto.randomBytes(32).toString('base64url'), id = crypto.randomBytes(6).toString('hex'), a = String(agen || ''), nama = (/iPhone|iPad/.test(a) ? 'iPhone' : /Android/.test(a) ? 'HP Android' : 'Perangkat') + (/EdgA?\//.test(a) ? ', Edge' : /SamsungBrowser/.test(a) ? ', Samsung Internet' : /Firefox|FxiOS/.test(a) ? ', Firefox' : /Chrome|CriOS/.test(a) ? ', Chrome' : /Safari/.test(a) ? ', Safari' : '');
   q.hp.push({ id, sidik: sidik(rahasia), nama, dibuat: Date.now(), terakhir: Date.now() }); simpan(q); baruMasuk = { nama, waktu: Date.now() }; return id + '.' + rahasia;
 };
-const KUKI = 'dimotion_hp', kenali = q => { const m = new RegExp('(?:^|;\\s*)' + KUKI + '=([0-9a-f]{12})\\.([\\w-]{40,50})(?:;|$)').exec(q.headers.cookie || ''); if (!m) return null; const d = isi(), h = d.hp.find(x => x.id === m[1]); if (!h || !sama(sidik(m[2]), h.sidik) || Date.now() - h.terakhir > UMUR_HP) return null; if (Date.now() - h.terakhir > 6e4) { h.terakhir = Date.now(); try { simpan(d); } catch { } } return h; };
+const KUKI = 'dimotion_hp'; export const kenali = q => { const m = new RegExp('(?:^|;\\s*)' + KUKI + '=([0-9a-f]{12})\\.([\\w-]{40,50})(?:;|$)').exec(q.headers.cookie || ''); if (!m) return null; const d = isi(), h = d.hp.find(x => x.id === m[1]); if (!h || !sama(sidik(m[2]), h.sidik) || Date.now() - h.terakhir > UMUR_HP) return null; if (Date.now() - h.terakhir > 6e4) { h.terakhir = Date.now(); try { simpan(d); } catch { } } return h; };
 export const putuskan = id => { const q = isi(); q.hp = q.hp.filter(x => x.id !== id); simpan(q); return true; };
 
 // ---------- isi halaman HP ----------
 const idBerkas = n => sidik('berkas:' + n).slice(0, 12), NAMA = /^[a-z0-9-]{1,80}\.mp4$/;
 const video = (r = ruangAktif()) => { // dari antrean, ditambah video lain di folder hasil
-  const dir = hasilRuang(r), T = bacaTinjau(r), a = isiAntrean(r).daftar, d = a.filter(j => j.keadaan === 'selesai' && j.hasil && j.hasil.ada && NAMA.test(j.hasil.nama)).map(j => ({ id: j.id, nama: j.hasil.nama, judul: j.judul, seri: j.seri, episode: j.episode, detik: j.hasil.detik, caption: j.hasil.caption, sampul: j.hasil.sampul, mainan: j.hasil.mainan, bisa: j.bisaUlang, versi: (j.ulangKe || 0) + 1, dariAntrean: true, waktu: j.selesai })), ada = new Set(d.map(x => x.nama)); let lain = [];
+  const dir = hasilRuang(r), T = bacaTinjau(r), a = isiAntrean(r).daftar, mp4 = j => !!(j && j.keadaan === 'selesai' && j.hasil && j.hasil.ada && NAMA.test(j.hasil.nama)), d = a.filter(mp4).map(j => {
+    const o = j.dari && (j.ulangKe || 0) > 0 ? a.find(x => x.id === j.dari) : null;
+    return { id: j.id, nama: j.hasil.nama, judul: j.judul, seri: j.seri, episode: j.episode, detik: j.hasil.detik, caption: j.hasil.caption, sampul: j.hasil.sampul, mainan: j.hasil.mainan, bisa: j.bisaUlang, versi: (j.ulangKe || 0) + 1, dariAntrean: true, waktu: j.selesai, asli: mp4(o) ? o.hasil.nama : '', catatan: o && o.tinjau && o.tinjau.catatan || '' };
+  }), ada = new Set(d.map(x => x.nama)); let lain = [];
   try { lain = fs.readdirSync(dir).filter(n => NAMA.test(n) && !ada.has(n)).map(n => { const s = fs.statSync(path.join(dir, n)), t = path.join(dir, n.replace(/\.mp4$/, '.txt')), g = n.replace(/\.mp4$/, '.jpg'); let c = ''; try { c = fs.readFileSync(t, 'utf8').replace(/\r\n/g, '\n').slice(0, 3000); } catch { } return { id: idBerkas(n), nama: n, judul: n.replace(/\.mp4$/, '').replace(/-/g, ' ').replace(/^./, x => x.toUpperCase()), seri: '', episode: 1, detik: 0, caption: c, sampul: fs.existsSync(path.join(dir, g)) ? g : '', bisa: { cerita: false, suara: false }, versi: 1, waktu: s.mtime.toISOString() }; }); } catch { }
-  return d.concat(lain).sort((x, y) => x.waktu < y.waktu ? 1 : -1).slice(0, 80).map(x => Object.assign(x, { tinjau: (T[x.nama] || {}).keadaan || '', catatan: (T[x.nama] || {}).catatan || '' }));
+  return d.concat(lain).sort((x, y) => x.waktu < y.waktu ? 1 : -1).slice(0, 80).map(x => Object.assign(x, { tinjau: (T[x.nama] || {}).keadaan || '', catatan: (T[x.nama] || {}).catatan || x.catatan || '' }));
 };
 const isiHp = () => { const r = ruangAktif(), a = isiAntrean(r), j = isiJadwal(undefined, r); return { app: muatMesin().VERSI,
   jeda: a.jeda ? { kode: a.jeda.kode, teks: samarkan(a.jeda.teks), sampai: a.jeda.sampai || '' } : null,
   jalan: a.daftar.filter(x => x.keadaan === 'jalan' || x.keadaan === 'menunggu').map(x => ({ id: x.id, judul: x.judul, seri: x.seri, episode: x.episode, keadaan: x.keadaan, langkah: x.langkah, maju: x.maju, info: x.info, jadi: x.jadi, jumlah: x.jumlah, ulang: !!x.dari })),
   gagal: a.daftar.filter(x => x.keadaan === 'gagal').map(x => ({ id: x.id, judul: x.judul, seri: x.seri, episode: x.episode, teks: samarkan(x.salah && x.salah.teks || 'Videonya gagal dibuat.').slice(0, 300) })),
-  video: (B => video(r).map(({ nama, dariAntrean, ...x }) => { const c = B.get(x.id); return Object.assign(x, { sampul: !!x.sampul, tayang: c ? c.tayang : undefined }); }))(new Map(bacaBuku(r).cerita.filter(c => c.id).map(c => [c.id, c]))), jadwal: { nyala: j.nyala, siap: j.berikut ? j.berikut.siap : '', mati: samarkan(j.mati || '') } }; };
+  video: (B => video(r).map(({ nama, dariAntrean, asli, ...x }) => { const c = B.get(x.id); return Object.assign(x, { sampul: !!x.sampul, asli: !!asli, tayang: c ? c.tayang : undefined }); }))(new Map(bacaBuku(r).cerita.filter(c => c.id).map(c => [c.id, c]))), jadwal: { nyala: j.nyala, siap: j.berikut ? j.berikut.siap : '', mati: samarkan(j.mati || '') } }; };
 
 // ---------- server ----------
 const JENIS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2', mp4: 'video/mp4', jpg: 'image/jpeg' };
@@ -68,9 +71,10 @@ const KEPALA = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',
 const badan = q => new Promise((ok, gagal) => { let n = 0; const c = []; q.on('data', x => { n += x.length; if (n > 4000) { gagal(Object.assign(new Error('Terlalu besar.'), { status: 413 })); q.destroy(); } else c.push(x); }); q.on('end', () => { try { const j = JSON.parse(Buffer.concat(c).toString('utf8') || '{}'); ok(j && typeof j === 'object' ? j : {}); } catch { gagal(Object.assign(new Error('Tidak terbaca.'), { status: 400 })); } }); q.on('error', gagal); });
 const kirim = (q, r, f, tipe, unduh) => { const n = fs.statSync(f).size, m = /^bytes=(?:(\d+)-(\d*)|-(\d+))$/.exec(q.headers.range || ''); let a = 0, b = n - 1; if (m) { a = m[1] ? +m[1] : Math.max(0, n - m[3]); b = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1; if (a > b) { r.writeHead(416, KEPALA); return r.end(); } } r.writeHead(m ? 206 : 200, Object.assign({}, KEPALA, { 'content-type': tipe, 'content-length': b - a + 1, 'accept-ranges': 'bytes' }, m && { 'content-range': `bytes ${a}-${b}/${n}` }, unduh && { 'content-disposition': `attachment; filename="${unduh}"` })); if (q.method === 'HEAD') return r.end(); const s = fs.createReadStream(f, { start: a, end: b }); s.on('error', () => r.destroy()); r.on('close', () => s.destroy()); s.pipe(r); };
 const cariVideo = (id, r = ruangAktif()) => { const x = video(r).find(y => y.id === id); if (!x) throw Object.assign(new Error('Videonya sudah tidak ada.'), { status: 404 }); return x; };
-const JALAN = { // satu-satunya yang bisa diminta HP yang sudah terhubung
+export const JALAN = { // satu-satunya yang bisa diminta HP yang sudah terhubung
   'GET isi': (q, r, json) => json(isiHp()),
   'GET video': (q, r, json, id, cari) => { const rg = ruangAktif(), x = cariVideo(id, rg); kirim(q, r, path.join(hasilRuang(rg), x.nama), JENIS.mp4, cari.has('unduh') ? x.nama : ''); },
+  'GET asli': (q, r, json, id) => { const rg = ruangAktif(), x = cariVideo(id, rg); if (!x.asli) throw Object.assign(new Error('Tidak ada.'), { status: 404 }); kirim(q, r, path.join(hasilRuang(rg), x.asli), JENIS.mp4); },
   'GET sampul': (q, r, json, id) => { const rg = ruangAktif(), x = cariVideo(id, rg); if (!/^[a-z0-9-]{1,80}\.jpg$/.test(x.sampul)) throw Object.assign(new Error('Tidak ada.'), { status: 404 }); kirim(q, r, path.join(hasilRuang(rg), x.sampul), JENIS.jpg); },
   'POST setuju': async (q, r, json, id) => { const rg = ruangAktif(), m = await badan(q); tinjauVideo(cariVideo(id, rg).nama, m.ya === false ? null : { keadaan: 'setuju' }, rg); json(isiHp()); },
   'POST ulang': async (q, r, json, id) => { const rg = ruangAktif(), m = await badan(q), x = cariVideo(id, rg); if (!x.dariAntrean) throw new Error('Video ini hanya bisa diulang dari laptop.'); ulangVideo(id, { bagian: m.bagian === 'suara' ? 'suara' : 'cerita', catatan: String(m.catatan || '').replace(/[\u0000-\u001f<>]+/g, ' ').trim().slice(0, 300) }); json(isiHp()); },
@@ -78,7 +82,7 @@ const JALAN = { // satu-satunya yang bisa diminta HP yang sudah terhubung
   'POST coba': async (q, r, json, id) => { await badan(q); const rg = ruangAktif(), x = isiAntrean(rg).daftar.find(y => y.id === id); if (!x || x.keadaan !== 'gagal') throw new Error('Video ini sudah tidak gagal.'); perintahAntrean(id, 'lanjut', 'hp', rg); json(isiHp()); },
   'POST keluar': async (q, r, json, id, cari, hp) => { await badan(q); putuskan(hp.id); r.setHeader('set-cookie', KUKI + '=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'); json({ keluar: true }); }
 };
-const layani = async (q, r) => {
+export const layani = async (q, r) => {
   const json = (o, k) => { r.writeHead(k || 200, Object.assign({}, KEPALA, { 'content-type': 'application/json; charset=utf-8' })); r.end(JSON.stringify(o)); };
   try {
     // Hanya perangkat di jaringan yang sama, dan hanya lewat alamat IP laptop ini: situs yang menyamar lewat nama lain ditolak.
