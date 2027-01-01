@@ -4,6 +4,8 @@ Nomor versi ditahan di 0.1.x selama dimotion masih tahap awal.
 
 ## Belum dirilis
 
+- Sebelum antrean mulai, dimotion menampilkan penyedia AI yang akan diminta, perkiraan pemakaiannya, dan data yang dikirim. Batal berarti tidak ada satu pun permintaan.
+- Saat melanjutkan seri, kamu melihat ingatan episode sebelumnya dan tokoh yang kembali. Kalau rupa atau suara salah tokoh terlanjur kamu ubah, satu tombol mengembalikannya seperti di serinya sebelum video digambar.
 - Latar mengikuti naskah: tempatnya bebas, dan gambarnya dirancang AI dari naskah yang sudah kamu setujui, tepat sebelum videonya dibuat. Dua puluh latar bawaan dihapus. Tiap video memakai satu permintaan AI tambahan. Tanpa AI, tempat yang umum dikenali dari namanya, dan yang tidak dikenali memakai latar polos.
 - Naskah drama, seram, haru, dan penuh kejutan kini dipandu narator dan memakai susunan enam bagian: akibat dan kebalikannya di pembuka, benda atau larangan kecil, pasangan kontras, tanda janggal, konfrontasi, lalu fakta yang membalik cerita. Caption cerita bersambung menutup dengan pilihan A atau B.
 - Di genre yang dipandu narator, salah satu tokoh bisa bercerita sebagai "aku". Barisnya memakai suara tokoh itu, tetap sama di episode berikutnya, dan bisa diganti lewat pilihan Narator adalah. Seri lama tetap memakai narator orang ketiga.
