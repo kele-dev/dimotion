@@ -367,6 +367,17 @@
     return { scene, camera, tekstur, ranjang, plafon, dalam: tempat?.ruang === 'dalam', aktor, utama, rt, istri, warga, jamGroup, jarumJam, jarumMenit, kulkas, gerobak, jemuran, surat, roda, serpihan, gelembung, titik, tali };
   };
 
+  // Geometri dibuat ulang tiap latar berganti; material dari mat() dipakai bersama, jadi jangan ikut dibuang.
+  const buangLatar = sc => {
+    if (!sc) return;
+    const bersama = new Set(matCache.values()), bahan = new Set();
+    sc.scene.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) for (const m of [].concat(o.material)) if (!bersama.has(m)) bahan.add(m);
+    });
+    for (const m of bahan) { if (m.map && m.map !== sc.tekstur) m.map.dispose(); m.dispose(); }
+  };
+
   // ---------- inferensi otomatis bila aksi/prop3d kosong ----------
   const tebakAksi = d => {
     const t = String(d?.teks || '').toLowerCase();
@@ -508,7 +519,7 @@
     const key = `${ad.latar}|${ad.waktu}|${JSON.stringify(ad.tempat || null)}|${ad.tokoh.map(x => x.c.name + x.c.warna + x.c.bawah + x.c.rambut).join(';')}`;
     if (!cache || cacheKey !== key) {
       cacheKey = key;
-      if (cache) cache.tekstur.dispose(); // kanvas latarnya besar
+      if (cache) { buangLatar(cache); cache.tekstur.dispose(); } // kanvas latarnya besar
       cache = bangunLatar(ad.tempat, ad.waktu, { tokoh: ad.tokoh.map(x => x.c) });
     }
     const sc = cache;
