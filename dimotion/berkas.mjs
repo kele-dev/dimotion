@@ -29,7 +29,7 @@ export const unduh = async (url, sha, o) => {
 };
 
 // Hanya berkas aplikasi yang dikenal yang boleh dipasang.
-const BOLEH = /^(?:[a-z0-9-]+\.(?:js|mjs|css|html|txt)|BACA-SAYA\.txt|Mulai dimotion\.bat|mulai\.command|huruf\/[a-z0-9-]+\.(?:woff2|txt))$/, WAJIB = ['dimotion.mjs', 'film.mjs', 'produksi.mjs', 'berkas.mjs', 'topik.mjs', 'data.js', 'sisipan.js', 'aplikasi.js', 'index.html', 'huruf/baloo2.woff2', 'Mulai dimotion.bat'];
+const BOLEH = /^(?:[a-z0-9-]+\.(?:js|mjs|css|html|txt)|BACA-SAYA\.txt|Mulai dimotion\.bat|mulai\.command|huruf\/[a-z0-9-]+\.(?:woff2|txt)|sfx\/[a-z0-9-]+\.wav)$/, WAJIB = ['dimotion.mjs', 'film.mjs', 'produksi.mjs', 'berkas.mjs', 'topik.mjs', 'data.js', 'sisipan.js', 'aplikasi.js', 'index.html', 'huruf/baloo2.woff2', 'Mulai dimotion.bat'];
 export const versiFolder = d => { try { return /S\.VERSI = '(\d+(?:\.\d+)*)'/.exec(fs.readFileSync(path.join(d, 'data.js'), 'utf8'))?.[1] || ''; } catch { return ''; } };
 export const lebihBaru = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 const daftar = (d, dasar) => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => x.isDirectory() ? daftar(path.join(d, x.name), (dasar || '') + x.name + '/') : [(dasar || '') + x.name]);
