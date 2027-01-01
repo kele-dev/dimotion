@@ -1224,7 +1224,7 @@
   let sudahModalAwal = false;
   const bukaModalFolder = () => {
     const dlg = $('#modalFolder');
-    if (!dlg || sudahModalAwal || editorSibuk() || (hot && hot.data)) return;
+    if (!dlg || sudahModalAwal || editorSibuk() || (typeof hot !== 'undefined' && hot && hot.data)) return; // hot hanya ada saat pengembangan
     sudahModalAwal = true;
     const aktif = ruangState.daftar.find(x => x.id === ruangState.aktif) || ruangState.daftar[0];
     const lama = ruangState.daftar.length > 1 ? `<div class="modal-lama"><p class="redup">Atau pilih folder yang ada:</p><div class="modal-pilih-folder">${ruangState.daftar.map(r => `<button class="kecil" type="button" data-modal="pilih" data-id="${esc(r.id)}" aria-pressed="${r.id === ruangState.aktif}">${esc(r.nama)}</button>`).join('')}</div></div>` : '';
