@@ -4,6 +4,7 @@ Nomor versi ditahan di 0.1.x selama dimotion masih tahap awal.
 
 ## Belum dirilis
 
+- Pemasang dan pembaruan Windows tidak lagi berhenti karena berkas suara efek (sfx) yang ikut dikirim.
 - Di kartu Belajar dari tayangan, tiap seri kini membandingkan pembukanya: berapa video dan tayangan tengahnya. Pemenangnya baru disebut kalau kedua pembuka sudah punya minimal dua video bertayang.
 - Di HP, video yang diulang kini menampilkan catatan permintaan ulangmu dan tombol untuk memutar versi aslinya di samping versi barunya, tanpa menggambar ulang atau memakai jatah AI.
 - Sebelum antrean mulai, dimotion menampilkan penyedia AI yang akan diminta, perkiraan pemakaiannya, dan data yang dikirim. Batal berarti tidak ada satu pun permintaan.
