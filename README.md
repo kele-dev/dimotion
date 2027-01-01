@@ -19,6 +19,11 @@ Pembuat video cerita kartun tegak (9:16): drama keluarga, tetangga, sekolah, tem
 - **Naskah dengan 3 pilihan pembuka:** dibaca dan diubah dulu, atau langsung dikerjakan.
 - **Cerita berseri:** tokoh dan suaranya tetap, kejadian episode sebelumnya diingat, dan ada layar "Bersambung" di akhir.
 - **Akting dan kamera:** tokoh masuk, pergi, menoleh ke lawan bicara, dan menyerahkan barang. Gambarnya berpindah ke wajah yang disindir, dan wajah di tepi tidak terpotong.
+- **Musik latar:** mengikuti suasana tiap adegan dan mengecil saat tokoh bicara. Pakai lagu MP3 atau WAV sendiri, atau musik AI berbayar sesudah kamu menyetujui perkiraan biayanya.
+- **Sunting sendiri:** adegan, akting, kamera, suasana, rupa, dan suara tiap tokoh bisa diubah sebelum videonya digambar.
+- **Tokoh tamu antar seri:** waktu melanjutkan seri, satu tokoh dari seri lain bisa diundang. Catatannya untuk seri asalnya bisa kamu sunting, simpan, atau tolak.
+- **Kartun 3D Konyol:** gaya gambaran 3D untuk genre parodi, dengan contoh yang bisa langsung diputar.
+- **Folder proyek:** tiap folder punya daftar video, antrean, dan jadwal sendiri.
 - **46 ide cerita:** buatan sendiri, dikelompokkan menurut tempatnya.
 - **Tokoh otomatis:** rupa, suara, dan emosi dipilih dari ceritanya, lalu latarnya digambar sesuai tempat di naskah.
 - **Berita dan fakta juga bisa:** topik dari RSS media lengkap dengan sumbernya, angka besar, dan kartu berita di layar.
