@@ -277,9 +277,20 @@
   const dasarKini = () => Object.fromEntries(['akun', ...(p.asal?.musik === 't' ? ['musik'] : []), 'lagu', 'dinamis', 'volEfek', 'volMusik', 'tempo', 'modelSuara', 'caraSuara', 'suaraNarator', 'suaraNaratorApi', 'suaraNaratorEleven', 'namaNaratorEleven', 'gayaNarator', 'nadaNarator'].filter(k => p[k] !== undefined).map(k => [k, p[k]]));
   const konfirmasiMainan = pesan => confirm(pesan + '\nSuara mainan dibuat di perangkat, bukan oleh Gemini atau ElevenLabs. Tetap lanjutkan?');
   const cekSuaraAntre = () => adaSuara() && kini.bersuara !== false || konfirmasiMainan('Dialog yang dibacakan akan memakai suara mainan.');
+  // G7: satu tempat untuk memperlihatkan penyedia, perkiraan pemakaian, dan data yang dikirim sebelum antrean mulai.
+  const konfirmasiBiaya = (daftar, o) => {
+    const ai = adaAi(), suara = adaSuara() && kini.bersuara !== false, pihak = [];
+    if (ai) pihak.push(o && o.butuhAi ? 'Google Gemini untuk menulis naskahnya' : 'Google Gemini untuk merapikan tokoh dan arahannya');
+    if (suara) pihak.push(`${namaSumber(server.layanan)} untuk suara dialog${server.layanan === 'eleven' ? `, kira-kira ${ribu(S.hurufEleven(server.modelEleven, S.kiraHuruf(kini.panjang)))} huruf per video` : ''}`);
+    if (ai && kini.teliti !== false) pihak.push('Google Gemini untuk memeriksa naskah, suara, dan gambar');
+    if (!pihak.length) return true;
+    const kirim = (o && o.butuhAi ? 'ide, genre, panjang, dan pilihanmu' : 'naskah, pilihan tokoh, dan arahannya') + (suara ? ', lalu teks dialognya' : '');
+    return confirm(`Membuat ${daftar.length} video. Yang diminta ke penyedia AI:\n· ${pihak.join('\n· ')}\n\nPerkiraan pemakaian: ${ai ? 'satu permintaan naskah per video, panjangnya mengikuti lamanya video. ' : ''}suara dihitung per huruf dialog yang dibacakan. Pemakaian pastinya tampil di Antrean sesudah selesai.\n\nYang dikirim: ${kirim}. Video, sampul, dan caption dibuat di komputer ini.\n\nBatal berarti tidak ada satu pun permintaan. Lanjutkan?`);
+  };
   const masukAntre = async (daftar, o) => {
     if (kerjaMusik) { kabar('Tunggu sampai musik selesai dulu.'); return false; }
     if (o && o.butuhAi && !server.kunci) { keKunci(); return false; }
+    if (!konfirmasiBiaya(daftar, o)) return false;
     if (!cekSuaraAntre()) return false;
     try { await kirimKe('api/antrean', 'POST', { daftar, panjang: kini.panjang, nada: kini.nada, ajakan: kini.ajakan, bentuk: kini.bentuk, akhir: kini.akhir, bersuara: kini.bersuara !== false, teliti: kini.teliti !== false, mutu: kini.mutuAntre, pemain, dasar: dasarKini() }); } catch (e) { kabar(e.message, 8000); return false; }
     kini.masalah = null; kini.tab = 'antrean'; antre = null; panel(); window.scrollTo && $('#panel').scrollIntoView && $('#panel').scrollIntoView({ block: 'nearest' }); pantau(); return true;
