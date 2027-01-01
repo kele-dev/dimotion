@@ -53,7 +53,7 @@ dimotion memeriksa rilis terbaru saat dibuka dan menampilkan tombol **Perbarui**
 | --- | --- |
 | `Pasang dimotion.bat` | Pemasang Windows |
 | `dimotion/` | Aplikasinya. Mulai dari `dimotion.mjs` (server) dan `aplikasi.js` (layar) |
-| `uji/` | Uji pemasang dan pembuatan video di Windows, dijalankan otomatis sebelum tiap rilis |
+| `uji/` | Uji pemasang dan pembuatan video di Windows, dijalankan otomatis sebelum tiap rilis. Uji mesinnya sendiri: `node uji/jalan.mjs` |
 | `CHANGELOG.md` | Perubahan tiap versi |
 
 ## Bagian dari orang lain

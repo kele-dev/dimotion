@@ -1,0 +1,17 @@
+# Menjalankan uji mesin (uji/*.mjs) di setiap push dan pull request.
+name: Uji mesin
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mesin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Periksa sintaks
+        run: for f in dimotion/*.js dimotion/*.mjs; do node --check "$f"; done
+      - name: Uji mesin
+        run: node uji/jalan.mjs
