@@ -4,6 +4,7 @@ Nomor versi ditahan di 0.1.x selama dimotion masih tahap awal.
 
 ## Belum dirilis
 
+- Di HP, video yang diulang kini menampilkan catatan permintaan ulangmu dan tombol untuk memutar versi aslinya di samping versi barunya, tanpa menggambar ulang atau memakai jatah AI.
 - Sebelum antrean mulai, dimotion menampilkan penyedia AI yang akan diminta, perkiraan pemakaiannya, dan data yang dikirim. Batal berarti tidak ada satu pun permintaan.
 - Saat melanjutkan seri, kamu melihat ingatan episode sebelumnya dan tokoh yang kembali. Kalau rupa atau suara salah tokoh terlanjur kamu ubah, satu tombol mengembalikannya seperti di serinya sebelum video digambar.
 - Latar mengikuti naskah: tempatnya bebas, dan gambarnya dirancang AI dari naskah yang sudah kamu setujui, tepat sebelum videonya dibuat. Dua puluh latar bawaan dihapus. Tiap video memakai satu permintaan AI tambahan. Tanpa AI, tempat yang umum dikenali dari namanya, dan yang tidak dikenali memakai latar polos.
