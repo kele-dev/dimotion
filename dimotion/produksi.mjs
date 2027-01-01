@@ -3,19 +3,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { bacaKunci, bacaLayanan, buatSuara, berkasSuara, rumah } from './suara-api.mjs';
-import { isiEleven } from './eleven.mjs';
-import { aturCerita } from './atur-api.mjs';
-import { muatMesin, siapkanFolder, render, campur, lengkapi, hookTerakhir, namaBebas, pindah, status } from './film.mjs';
+import { bacaKunci, bacaLayanan, buatSuara as _buatSuara, berkasSuara as _berkasSuara, rumah } from './suara-api.mjs';
+import { isiEleven as _isiEleven } from './eleven.mjs';
+import { aturCerita as _aturCerita } from './atur-api.mjs';
+import { muatMesin, siapkanFolder as _siapkanFolder, render as _render, campur as _campur, lengkapi as _lengkapi, hookTerakhir, namaBebas, pindah, status as _status } from './film.mjs';
 import { UMUM, dataRuang, hasilRuang, urlHasil, daftarIdRuang } from './ruang.mjs';
 import { catatSalah } from './periksa.mjs';
-import { tanyaNilai, periksaSuara, periksaGambar, cekVideo } from './nilai.mjs';
+import { tanyaNilai as _tanyaNilai, periksaSuara as _periksaSuara, periksaGambar as _periksaGambar, cekVideo as _cekVideo } from './nilai.mjs';
 
 const FOLDER = (r = UMUM) => path.join(dataRuang(r), 'antrean'), PEMAIN = (r = UMUM) => path.join(dataRuang(r), 'pemain.json'), BUKU = (r = UMUM) => path.join(dataRuang(r), 'cerita.json'), JEDA = () => path.join(rumah(), 'antrean', '_jeda.json');
 const tulis = (f, o) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.baru', JSON.stringify(o)); fs.renameSync(f + '.baru', f); };
 const baca = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const LANGKAH = ['naskah', 'latar', 'suara', 'video', 'sampul'];
 let kerja = new Map(), jeda = null, kini = null, jam = null;
+// Langkah luar (jaringan, ffmpeg, berkas hasil) bisa diganti lewat alat saat diuji; produksi tetap memakai aslinya.
+export const alat = { status: _status, siapkanFolder: _siapkanFolder, campur: _campur, render: _render, lengkapi: _lengkapi, cekVideo: _cekVideo, buatSuara: _buatSuara, berkasSuara: _berkasSuara, aturCerita: _aturCerita, isiEleven: _isiEleven, tanyaNilai: _tanyaNilai, periksaSuara: _periksaSuara, periksaGambar: _periksaGambar };
+const status = (...a) => alat.status(...a), siapkanFolder = (...a) => alat.siapkanFolder(...a), campur = (...a) => alat.campur(...a), render = (...a) => alat.render(...a), lengkapi = (...a) => alat.lengkapi(...a), cekVideo = (...a) => alat.cekVideo(...a), buatSuara = (...a) => alat.buatSuara(...a), berkasSuara = (...a) => alat.berkasSuara(...a), aturCerita = (...a) => alat.aturCerita(...a), isiEleven = (...a) => alat.isiEleven(...a), tanyaNilai = (...a) => alat.tanyaNilai(...a), periksaSuara = (...a) => alat.periksaSuara(...a), periksaGambar = (...a) => alat.periksaGambar(...a);
 
 // Jatah harian Google terisi lagi tengah malam waktu Pasifik.
 export const jamJatah = () => { const n = new Date(), v = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(n).map(x => [x.type, +x.value])); return new Date(n.getTime() + (1440 - v.hour * 60 - v.minute + 5) * 6e4).toISOString(); };
